@@ -1,0 +1,16 @@
+# Only reviewed source types and documentation belong here.
+*
+!*/
+!/.gitignore
+!/LICENSE
+!*.md
+!*.blood
+!*.sh
+!*.py
+!*.tear.test.mjs
+!/assets/banner.svg
+.local/
+__pycache__/
+build/
+node_modules/
+.env*

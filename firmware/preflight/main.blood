@@ -1,0 +1,37 @@
+namespace bluecheck
+
+// C6 USB Serial/JTAG EP1, not an external UART. No GPIO or Wi-Fi writes.
+// Only write a short, bounded packet when the IN FIFO advertises space.
+extern service Esp {
+    fn mmio_read32(addr: u32) -> u32 = "esp_mmio_read32"
+    fn mmio_write32(addr: u32, val: u32) -> () = "esp_mmio_write32"
+    fn delay_us(us: u32) -> () = "esp_delay_us"
+    fn cpu_freq_mhz() -> u32 = "esp_cpu_freq_mhz"
+}
+
+priv fn report(s: str) needs { Esp } {
+    if s.len() <= 60 && (Esp.mmio_read32(0x6000_F004) & 2) != 0 {
+        for i in 0..s.len() {
+            Esp.mmio_write32(0x6000_F000, s.byte(i).to_u32())
+        }
+        Esp.mmio_write32(0x6000_F004, 1)
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bluecheck.Esp } {
+        for i in 0..12 {
+            Esp.delay_us(250000)
+            if Esp.cpu_freq_mhz() == 160 {
+                if (i & 1) == 0 {
+                    report("BLUECHECK BLOOD C6 160 A\r\n")
+                } else {
+                    report("BLUECHECK BLOOD C6 160 B\r\n")
+                }
+            } else {
+                report("BLUECHECK CLOCK OTHER\r\n")
+            }
+        }
+        0
+    }
+}

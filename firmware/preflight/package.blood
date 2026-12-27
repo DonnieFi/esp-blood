@@ -1,0 +1,6 @@
+Package {
+    name: "bluecheck"
+    version: "0.1.0"
+    entry: "bluecheck.main"
+    ffi: Ffi { symbols: ["esp_*"] }
+}

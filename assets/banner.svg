@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="384" viewBox="0 0 1280 384" role="img" aria-labelledby="title description">
+<title id="title">esp-blood · Blue Eyes</title>
+<desc id="description">Standalone Blood bring-up on ESP32-C6. Twelve alternating A and B heartbeats over USB, one every quarter second.</desc>
+<defs>
+<linearGradient id="bg" x2="1" y2=".22"><stop stop-color="#06182e"/><stop offset="1" stop-color="#112e4b"/></linearGradient>
+</defs>
+<rect width="1280" height="384" rx="22" fill="url(#bg)"/>
+<g font-family="DejaVu Sans, sans-serif">
+<g fill="#1a80ff" stroke="#a4d8ff" stroke-width="3"><circle cx="69" cy="68" r="11"/><circle cx="102" cy="68" r="11"/></g>
+<text x="138" y="75" font-size="21" font-weight="bold" letter-spacing="3.5" fill="#ffbe6a">BLUE EYES  /  01  PREFLIGHT</text>
+<text x="55" y="177" font-size="88" letter-spacing="-2.6" font-weight="bold" fill="#f4f8ff">esp-blood</text>
+<text x="59" y="235" font-size="30" fill="#d1e3f6">Boot Blood on an ESP32-C6.</text>
+<g font-family="DejaVu Sans Mono, monospace" font-size="19" fill="#c3ddf7">
+<rect x="59" y="287" width="5" height="30" rx="2.5" fill="#ffbe6a"/>
+<text x="82" y="309">RV32   /   4 MiB   /   NO WI-FI OR GATEWAY</text>
+</g>
+
+</g>
+<g font-family="DejaVu Sans Mono, monospace"><rect x="829" y="64" width="418" height="257" rx="16" fill="#0c223c" stroke="#3b5874" stroke-width="1.5"/><circle cx="858" cy="96" r="5" fill="#58e3cc"/><text x="875" y="102" fill="#bad1e6" font-size="16" letter-spacing="1">USB SERIAL/JTAG</text><text x="1223" y="102" text-anchor="end" fill="#ffbe6a" font-size="16">12/12</text>
+<path d="M847 140 H1226 M847 220 H1226" stroke="#35516e" stroke-width="1.5" stroke-dasharray="3 5"/><path d="M851 180H868V140h29V220h29V140h29V220h29V140h29V220h29V140h29V220h29V140h29V220h29V140h29V220h29V180H1228" stroke="#b6cde4" fill="none" stroke-width="2.5" stroke-linejoin="round"/>
+<g transform="translate(882 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(911 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<g transform="translate(940 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(969 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<g transform="translate(998 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(1027 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<g transform="translate(1056 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(1085 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<g transform="translate(1114 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(1143 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<g transform="translate(1172 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="140" r="5.6" fill="#ffbe6a"/><text y="257" text-anchor="middle" font-size="16" fill="#ffbe6a">A</text></g>
+<g transform="translate(1201 0)"><line y1="140" y2="220" stroke="#29445f" stroke-width="1.2" stroke-dasharray="4 4"/><circle cy="220" r="5.6" fill="#63e1cf"/><text y="257" text-anchor="middle" font-size="16" fill="#63e1cf">B</text></g>
+<path d="M858 288H939M1131 288H1213" stroke="#425e7b" stroke-width="2"/><text x="1034" y="294" fill="#c1d8ed" font-size="15" text-anchor="middle">250 ms nominal</text></g>
+</svg>
