@@ -1,0 +1,110 @@
+namespace radioqueue
+
+extern service Radio {
+    fn next(reply: u32) -> u32 = "mock_radio"
+}
+
+priv const RX: u32 = 0x10000
+priv const RUN: u32 = 0x20000
+priv const RELEASE: u32 = 0x30000
+priv const OK: u32 = 0
+priv const EMPTY: u32 = 1
+priv const FULL: u32 = 2
+priv const NO_MEMORY: u32 = 3
+priv const INVALID: u32 = 4
+
+priv const FREE: u8 = 0
+priv const QUEUED: u8 = 1
+priv const TASK: u8 = 2
+
+priv struct Queue {
+    owner: [u8; 3]
+    tag: [u8; 3]
+    ready: [u8; 2]
+    head: u8
+    count: u8
+}
+
+priv fn Queue.new() -> Queue {
+    Queue { owner: [FREE; 3], tag: [0u8; 3], ready: [0u8; 2], head: 0, count: 0 }
+}
+
+// One callback or one cooperative task operation per step. A ticket pairs a
+// one-based pool slot with the callback's byte tag.
+@budget(max_heap_allocs: 0)
+priv fn step(mut q: Queue, request: u32) -> u32 {
+    if q.head >= 2 { return INVALID }
+    if request >= RX && request <= RX + 255 {
+        // Reserve neither a slot nor a queue entry until both are available.
+        if q.count >= 2 { return FULL }
+        for i in 0..3 {
+            if q.owner[i] == FREE {
+                q.owner[i] = QUEUED
+                q.tag[i] = (request & 255).to_u8()
+                q.ready[((q.head + q.count) % 2).to_u64()] = i.to_u8()
+                q.count += 1
+                return OK
+            }
+        }
+        return NO_MEMORY
+    }
+    if request == RUN {
+        if q.count == 0 { return EMPTY }
+        let i = q.ready[q.head.to_u64()].to_u64()
+        if i >= 3 || q.owner[i] != QUEUED { return INVALID }
+        q.head = 1 - q.head
+        q.count -= 1
+        q.owner[i] = TASK
+        return ((i.to_u32() + 1) << 8) | q.tag[i].to_u32()
+    }
+    if request >= RELEASE + 0x100 && request <= RELEASE + 0x3ff {
+        let i = ((request - RELEASE) >> 8).to_u64() - 1
+        if q.owner[i] == TASK && q.tag[i].to_u32() == (request & 255) {
+            q.owner[i] = FREE
+            return OK
+        }
+    }
+    INVALID
+}
+
+pub fn main() -> u8 {
+    provide { radioqueue.Radio } {
+        let q = Queue.new()
+        let request = Radio.next(OK)
+        while request != 0 {
+            request = Radio.next(step(mut q, request))
+        }
+        0
+    }
+}
+
+test "callback burst, full, FIFO wrap, empty" {
+    let q = Queue.new()
+    assert step(mut q, RUN) == EMPTY
+    assert step(mut q, RX | 9) == OK
+    assert step(mut q, RX | 4) == OK
+    assert step(mut q, RX | 7) == FULL
+    assert step(mut q, RUN) == 0x109
+    assert step(mut q, RX | 7) == OK
+    assert step(mut q, RUN) == 0x204
+    assert step(mut q, RUN) == 0x307
+    assert step(mut q, RUN) == EMPTY
+}
+
+test "only a handed-off buffer can be released; freed slots are reused" {
+    let q = Queue.new()
+    assert step(mut q, RX | 5) == OK
+    assert step(mut q, RELEASE | 0x105) == INVALID
+    assert step(mut q, RUN) == 0x105
+    assert step(mut q, RX | 6) == OK
+    assert step(mut q, RX | 7) == OK
+    assert step(mut q, RUN) == 0x206
+    assert step(mut q, RX | 8) == NO_MEMORY
+    assert step(mut q, RELEASE | 0x105) == OK
+    assert step(mut q, RELEASE | 0x105) == INVALID
+    assert step(mut q, RX | 8) == OK
+    assert step(mut q, RUN) == 0x307
+    assert step(mut q, RUN) == 0x108
+    assert step(mut q, RELEASE | 0x105) == INVALID
+    assert step(mut q, RELEASE | 0x108) == OK
+}

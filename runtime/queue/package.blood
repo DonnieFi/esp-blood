@@ -1,0 +1,6 @@
+Package {
+    name: "radioqueue"
+    version: "0.1.0"
+    entry: "radioqueue.main"
+    ffi: Ffi { symbols: ["mock_radio"] }
+}
