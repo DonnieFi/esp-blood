@@ -1,0 +1,227 @@
+{
+  "offline_simulation": true,
+  "elf_sha256": "c67c60c03a51eac5132f6de24785c2684ba2fd17fc9c9eeb69de54f6b23743a7",
+  "unicorn": "2.1.4",
+  "pyelftools": "0.32",
+  "pulse_ns": [
+    [
+      300,
+      900
+    ],
+    [
+      700,
+      600
+    ]
+  ],
+  "explicit_low_us": 280,
+  "cases": {
+    "idle": {
+      "samples": 6,
+      "stop": "next sample",
+      "result": null,
+      "polls": [
+        3
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": false
+    },
+    "held_at_entry": {
+      "samples": 6,
+      "stop": "next sample",
+      "result": null,
+      "polls": [
+        3,
+        3
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          1,
+          "0c0401",
+          "01040c"
+        ]
+      ],
+      "aborted": false
+    },
+    "two_presses": {
+      "samples": 11,
+      "stop": "next sample",
+      "result": null,
+      "polls": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          3,
+          "0c0401",
+          "01040c"
+        ],
+        [
+          5,
+          "000000",
+          "000000"
+        ],
+        [
+          7,
+          "0c0401",
+          "01040c"
+        ],
+        [
+          10,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": false
+    },
+    "last_poll": {
+      "samples": 6,
+      "stop": "next sample",
+      "result": null,
+      "polls": [
+        1024
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": false
+    },
+    "initial_timeout": {
+      "samples": 0,
+      "stop": "park",
+      "result": 1,
+      "polls": [
+        1024
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": true
+    },
+    "initial_error": {
+      "samples": 0,
+      "stop": "park",
+      "result": 1,
+      "polls": [
+        1
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": true
+    },
+    "press_timeout": {
+      "samples": 3,
+      "stop": "park",
+      "result": 1,
+      "polls": [
+        3,
+        1024
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          3,
+          "0c0401",
+          "01040c"
+        ]
+      ],
+      "aborted": true
+    },
+    "press_error": {
+      "samples": 3,
+      "stop": "park",
+      "result": 1,
+      "polls": [
+        3,
+        1
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          3,
+          "0c0401",
+          "01040c"
+        ]
+      ],
+      "aborted": true
+    },
+    "release_error_and_done": {
+      "samples": 5,
+      "stop": "park",
+      "result": 1,
+      "polls": [
+        3,
+        3,
+        1
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          3,
+          "0c0401",
+          "01040c"
+        ],
+        [
+          5,
+          "000000",
+          "000000"
+        ]
+      ],
+      "aborted": true
+    }
+  },
+  "rejected_controls": {
+    "timing": "wrong EC20 timing",
+    "color": "wrong GRB colors",
+    "latch": "wrong low latch",
+    "terminator": "missing terminator",
+    "route": "missing GPIO8 RMT route",
+    "start": "unexpected park",
+    "rd_reset": "missing transmitter pointer reset",
+    "apb_reset": "missing APB pointer reset"
+  }
+}

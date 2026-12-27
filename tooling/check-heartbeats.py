@@ -4,6 +4,8 @@ import sys
 seen = 0
 for line in sys.stdin.buffer:
     marker = line.rstrip(b"\r\n")
+    if seen and marker.lstrip().startswith((b"ROM boot", b"ESP-ROM:", b"rst:0x")):
+        sys.exit(f"reset banner after marker {seen}; use a single boot")
     if not marker.startswith(b"BLUECHECK"):
         continue
     expected = b"BLUECHECK BLOOD C6 160 " + (b"B" if seen % 2 else b"A")

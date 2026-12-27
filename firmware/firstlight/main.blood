@@ -1,0 +1,115 @@
+namespace firstlight
+
+extern service Esp {
+    fn mmio_read32(addr: u32) -> u32 = "esp_mmio_read32"
+    fn mmio_write32(addr: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+priv fn update(addr: u32, clear: u32, set: u32) needs { Esp } {
+    Esp.mmio_write32(addr, (Esp.mmio_read32(addr) & ~clear) | set)
+}
+
+// Never replay write-trigger bits read back from RMT_CH0CONF0.
+priv fn command(bits: u32) needs { Esp } {
+    update(0x6000_6010, 0x0100_0087, bits)
+}
+
+priv fn reset_pointer() needs { Esp } {
+    command(2)
+    command(0)
+    command(4)
+    command(0)
+}
+
+priv fn init() needs { Esp } {
+    // Disable both pins before routing; GPIO9 (BOOT) stays input-only.
+    Esp.mmio_write32(0x6009_1028, 0x300)
+    Esp.mmio_write32(0x6009_100c, 0x100)
+    update(0x6009_0028, 0x7380, 0x1300)
+
+    // Enable RMT, select F80M / 1, and power direct-access symbol RAM.
+    update(0x6009_602c, 2, 1)
+    update(0x6009_6030, 0x007f_ffff, 0x0050_0000)
+    update(0x6000_6068, 7, 0x8000_000b)
+    update(0x6000_6040, 0x1111, 0)
+    update(0x6000_606c, 1, 0)
+    update(0x6000_6058, 0x000f_fe00, 0)
+    // TX0: one shot, two blocks, idle low, no carrier or wrap, /8.
+    update(0x6000_6010, 0x0127_ffbf, 0x0002_0840)
+    reset_pointer()
+    command(0x0100_0000)
+    Esp.mmio_write32(0x6000_6070, 1)
+    Esp.mmio_write32(0x6000_6044, 0x1111)
+
+    // Route RMT output 0 to GPIO8, then enable its driver.
+    update(0x6009_1574, 0x7ff, 0x247)
+    update(0x6009_0024, 0x7000, 0x1000)
+    Esp.mmio_write32(0x6009_1024, 0x100)
+}
+
+// Both bases are fixed below. Exactly 24 increments of four bytes per pixel.
+@overflow(wrap)
+priv fn pixel(base: u32, rgb: u32) needs { Esp } {
+    let grb = ((rgb & 0xff00) << 8) | ((rgb & 0xff0000) >> 8) | (rgb & 0xff)
+    let mask: u32 = 0x800000
+    let addr = base
+    while mask != 0 {
+        // EC20, MSB first, 100 ns ticks: 1 = 7 high/6 low, 0 = 3 high/9 low.
+        let pulse: u32 = if (grb & mask) != 0 { 0x0006_8007 } else { 0x0009_8003 }
+        Esp.mmio_write32(addr, pulse)
+        addr += 4
+        mask = mask >> 1
+    }
+}
+
+priv fn abort() needs { Esp } {
+    command(0x80)
+    command(0x0100_0080)
+    reset_pointer()
+    Esp.mmio_write32(0x6000_6044, 0x1111)
+}
+
+// Only the poll counter increments; it cannot exceed 1024.
+@overflow(wrap)
+priv fn send(held: bool) -> bool needs { Esp } {
+    reset_pointer()
+    pixel(0x6000_6400, if held { 0x0c0401 } else { 0 })
+    pixel(0x6000_6460, if held { 0x01040c } else { 0 })
+    // Two 140 us low halves, then the zero terminator. Order RAM before start.
+    Esp.mmio_write32(0x6000_64c0, 0x0578_0578)
+    Esp.mmio_write32(0x6000_64c4, 0)
+    let _barrier = Esp.mmio_read32(0x6000_64c4)
+    Esp.mmio_write32(0x6000_6044, 0x1111)
+    command(0x0100_0000)
+    command(1) // TX_START
+
+    let polls: u32 = 0
+    while polls < 1024 {
+        let flags = Esp.mmio_read32(0x6000_6038)
+        // TX_ERR wins even if TX_END is also set.
+        if (flags & 0x10) != 0 { abort(); return false }
+        if (flags & 1) != 0 {
+            Esp.mmio_write32(0x6000_6044, 0x1111)
+            return true
+        }
+        polls += 1
+    }
+    abort()
+    false
+}
+
+pub fn main() -> u8 {
+    provide { firstlight.Esp } {
+        init()
+        let held = false
+        let ok = send(false)
+        while ok {
+            let sample = (Esp.mmio_read32(0x6009_103c) & 0x200) == 0
+            if sample != held {
+                ok = send(sample)
+                held = sample
+            }
+        }
+        1
+    }
+}

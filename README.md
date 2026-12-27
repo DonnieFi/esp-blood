@@ -2,6 +2,8 @@
 
 # esp-blood
 
+**Research branch: [First Light](docs/firstlight/README.md)** runs button-to-eyes logic in a separate RV32 simulator executable. It has no linked C runtime, but still uses assembly and generated entry code. **It is not a flash image.** The original hardware-tested USB preflight below uses the upstream C runtime.
+
 **Can this 4 MiB board boot a Blood application?** This small example answers that question before you add Wi-Fi or an OpenClaw Gateway. On a [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4 it produced all twelve markers in order, then stopped.
 
 Looking for the networked application and the two-pixel light show? See **[openclaw-esp-blood](https://github.com/DonnieFi/openclaw-esp-blood)**.
@@ -23,9 +25,10 @@ Tested on Linux x86-64 with [Blood 0.0.25](https://github.com/anomalyco/blood/re
 ```sh
 bash tooling/build-preflight.sh "$BE"
 (cd .local/preflight && sha256sum -c SHA256SUMS)
+python3 tests/preflight_evidence.py
 ```
 
-The [build script](tooling/build-preflight.sh) checks the toolchain and repacks the ELF for **4 MiB, DIO, 80 MHz**. The app is `.local/preflight/bluecheck-4m.bin`. The other BIN in the upstream output directory uses a 16 MiB header. **Do not flash it to this board.** The script does not open the serial port or write flash.
+The [build script](tooling/build-preflight.sh) checks the toolchain, repacks the ELF for **4 MiB, DIO, 80 MHz** and checks the app against the [bench digest](firmware/preflight/SHA256SUMS). The app is `.local/preflight/bluecheck-4m.bin`. The other BIN in the upstream output directory uses a 16 MiB header. **Do not flash it to this board.** The script does not open the serial port or write flash.
 
 This is an application, not a complete flash dump. Before installation verify the device, flash size, bootloader, partition table, app offset and rollback copy. Our board used a 1,536,000-byte factory slot at `0x10000`; other boards may differ. Avoid a full-chip erase.
 
@@ -57,7 +60,7 @@ BLUECHECK BLOOD C6 160 B
 python3 tooling/check-heartbeats.py < capture.txt
 ```
 
-The checker ignores unrelated boot lines and rejects missing, extra, out-of-order or unexpected markers. `BLUECHECK CLOCK OTHER` means the runtime did not report 160 MHz. A short capture is inconclusive: the firmware skips a report if the endpoint is full. A and B are USB text, not pin levels.
+The checker allows boot banners before the first marker. It rejects recognizable reset banners after the sequence starts, as well as missing, extra, out-of-order or unexpected markers. Use an uninterrupted capture: resets that emit no banner cannot be detected this way. `BLUECHECK CLOCK OTHER` means the runtime did not report 160 MHz. A short capture is inconclusive: the firmware skips a report if the endpoint is full. A and B are USB text, not pin levels.
 
 | One physical run · 27 Dec 2026 | Result |
 |---|---:|

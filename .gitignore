@@ -15,3 +15,10 @@ __pycache__/
 build/
 node_modules/
 .env*
+!/firmware/firstlight-abi/entry.s
+!/firmware/firstlight-abi/ram.ld
+!/firmware/preflight/SHA256SUMS
+!/docs/firstlight/symbols.txt
+!/docs/firstlight/firstlight.map
+!/docs/firstlight/provenance.json
+!/docs/firstlight/simulation.json

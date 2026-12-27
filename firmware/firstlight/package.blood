@@ -1,0 +1,6 @@
+Package {
+    name: "firstlight"
+    version: "0.1.0"
+    entry: "firstlight.main"
+    ffi: Ffi { symbols: ["esp_mmio_read32", "esp_mmio_write32"] }
+}

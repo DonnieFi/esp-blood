@@ -14,5 +14,7 @@ cd "$out"
 esptool --chip esp32c6 elf2image --flash-mode dio --flash-freq 80m --flash-size 4MB -o bluecheck-4m.bin upstream/bluecheck.elf
 esptool --chip esp32c6 image-info bluecheck-4m.bin
 llvm-size -A upstream/bluecheck.elf
+# A freshly generated manifest checks storage, not equivalence to the bench run.
+sha256sum -c ../../firmware/preflight/SHA256SUMS
 sha256sum upstream/bluecheck.elf bluecheck-4m.bin > SHA256SUMS
 sha256sum -c SHA256SUMS
