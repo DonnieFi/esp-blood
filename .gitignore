@@ -22,3 +22,4 @@ node_modules/
 !/docs/firstlight/firstlight.map
 !/docs/firstlight/provenance.json
 !/docs/firstlight/simulation.json
+!/runtime/entry.s

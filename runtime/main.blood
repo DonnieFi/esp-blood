@@ -1,0 +1,36 @@
+namespace clockprobe
+
+extern service Clock {
+    fn high() -> u32 = "cycle_hi"
+    fn low() -> u32 = "cycle_lo"
+}
+
+// Count even torn samples against the budget. Unsigned elapsed time includes
+// time spent in a handler, assuming less than one full 64-bit counter period.
+@overflow(wrap)
+priv fn wait_cycles(delay: u64) -> u8 needs { Clock } {
+    let attempts: u32 = 0
+    let start: u64 = 0
+    let started = false
+    while attempts < 16 {
+        attempts += 1
+        let hi = Clock.high()
+        let lo = Clock.low()
+        if hi == Clock.high() {
+            let now = (hi.to_u64() << 32) | lo.to_u64()
+            if !started {
+                start = now
+                started = true
+            } else if now - start >= delay {
+                return 0
+            }
+        }
+    }
+    1
+}
+
+pub fn main() -> u8 {
+    provide { clockprobe.Clock } {
+        wait_cycles(8)
+    }
+}
