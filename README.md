@@ -2,6 +2,8 @@
 
 # esp-blood
 
+**[Runtime independence: what still isn't Blood](runtime/feasibility.md)** · Clock, traps, storage, task handoff and radio-frame experiments are offline and separate from the tested firmware.
+
 **Research branch: [First Light](docs/firstlight/README.md)** runs button-to-eyes logic in a separate RV32 simulator executable. It has no linked C runtime, but still uses assembly and generated entry code. **It is not a flash image.** The original hardware-tested USB preflight below uses the upstream C runtime.
 
 **Can this 4 MiB board boot a Blood application?** This small example answers that question before you add Wi-Fi or an OpenClaw Gateway. On a [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4 it produced all twelve markers in order, then stopped.
