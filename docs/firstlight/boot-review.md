@@ -41,6 +41,10 @@ a simulated press, TX timeout and recovery clear reached park with `a0=1`
 and restored SP. Acknowledgement does not prove dark LEDs; a clock fault
 or failed clear can leave them lit.
 
+The [separate startup experiment](../../tests/startup/README.md) links the
+same application object under a simulated trap vector. It does not establish
+bootloader handoff, physical fault delivery or a watchdog policy.
+
 ## Blockers before packing
 
 - **Loader.** ROM starts the existing second stage, not this ELF. Confirm its
