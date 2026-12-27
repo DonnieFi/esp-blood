@@ -91,7 +91,7 @@ untimed ELF is rejected by this receiver for a missing start timestamp.
 
 ## Before hardware
 
-**Do not flash this ELF.** The fixture reads RMT RAM on TX start and supplies
+**Do not flash this ELF.** See the [boot and recovery review](boot-review.md). The fixture reads RMT RAM on TX start and supplies
 status. It does not transmit. Validate clock and reset state, electrical timing,
 trap and watchdog handling, the boot image layout, a fresh private backup and
 app-only rollback with the operator present before considering a board trial.
