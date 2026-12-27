@@ -12,6 +12,10 @@ Looking for the networked application and the two-pixel light show? See **[openc
 
 The entry point and heartbeat loop are Blood. The existing bootloader stays on the board. The [upstream runtime](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/compiler/rt) provides assembly startup, C services, memory layout and hardware access. **This is a board example, not a compiler fork or an all-Blood binary.**
 
+### How this differs from nskier’s example
+
+[Upstream blinky](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/blinky/main.blood) prints UART diagnostics and measures checksum and GPIO register operations. This example uses the same upstream compiler pipeline and runtime, but sends a short, countable sequence over native USB Serial/JTAG. The 4 MiB repack and offline capture checker are specific to this project. It does not change the runtime or add a network stack.
+
 ## Build without flashing
 
 Tested on Linux x86-64 with [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25), Clang/LLVM/LLD 19.1.7 with the RISC-V backend, Python 3.13 and esptool 5.7.0. Put the tools on `PATH`. Set `BE` to the absolute path of a clean [nskier/blood-esp checkout](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) at `39098ca5f6d9c5b92ae1b49b77b263cda110ee06`. The builder checks this revision.
@@ -24,6 +28,21 @@ bash tooling/build-preflight.sh "$BE"
 The [build script](tooling/build-preflight.sh) checks the toolchain and repacks the ELF for **4 MiB, DIO, 80 MHz**. The app is `.local/preflight/bluecheck-4m.bin`. The other BIN in the upstream output directory uses a 16 MiB header. **Do not flash it to this board.** The script does not open the serial port or write flash.
 
 This is an application, not a complete flash dump. Before installation verify the device, flash size, bootloader, partition table, app offset and rollback copy. Our board used a 1,536,000-byte factory slot at `0x10000`; other boards may differ. Avoid a full-chip erase.
+
+## Inspect the linked application
+
+[symbols.txt](symbols.txt) is the complete output of LLVM 19.1.7 `llvm-nm` on the tested application ELF. Look for `blood$bluecheck_bluecheck.main` and `blood$bluecheck_bluecheck.report` alongside the upstream `_start`, `esp_app_main` and `esp_delay_us`. The separate second-stage bootloader is not part of this ELF.
+
+After building, check the snapshot without overwriting it:
+
+```sh
+llvm-nm .local/preflight/upstream/bluecheck.elf | cmp - symbols.txt
+```
+
+| Artifact | SHA-256 |
+|---|---|
+| `bluecheck.elf` | `78d5f2acc121b7101c8198fb69327e1419dea771f72e2c8fd7144c1791492811` |
+| `symbols.txt` | `1bc377e1335ce96ea63d677c75154df907f0512d14e7a672250f5dd8c75d6310` |
 
 ## Read the result
 
