@@ -1,5 +1,5 @@
      VMA      LMA     Size Align Out     In      Symbol
-40800000 40800000      4f2    16 .text
+40800000 40800000      700    16 .text
 40800000 40800000       1c     1         entry.o:(.text.start)
 40800000 40800000        0     1                 .Lpcrel_hi0
 40800000 40800000        0     1                 $x
@@ -9,19 +9,22 @@
 40800018 40800018        4     1                 esp_mmio_write32
 4080001c 4080001c        0     2         entry.o:(.text)
 4080001c 4080001c        0     2         app.o:(.text)
-4080001c 4080001c      4d6     2         app.o:(.flash.text)
+4080001c 4080001c      6e4     2         app.o:(.flash.text)
 4080001c 4080001c        0     1                 $x
-4080001c 4080001c       14     1                 esp_app_main
-40800030 40800030       4e     1                 blood$firstlight_firstlight.main$d1075364f3b52319b1bded92489f4255
-4080007e 4080007e      154     1                 blood$firstlight_firstlight.init$1877945a5a02ffd0a6ba6144d6bf05c4
-408001d2 408001d2       ec     1                 blood$firstlight_firstlight.send$602c7d04e6308d189ee248874072be21
-408002be 408002be       82     1                 blood$firstlight_firstlight.reset_pointer$5989d701f8285610a1d4c42c3b797d42
-40800340 40800340       6c     1                 blood$firstlight_firstlight.pixel$73f665ed94e89c6b98d59a51f172c122
-408003ac 408003ac       3a     1                 blood$firstlight_firstlight.command$1d6c967fd671ebf44f16abfdef56bf26
-408003e6 408003e6       d6     1                 blood$firstlight_firstlight.abort$ea3170b04d43e2c5cde48effab3d1503
-408004bc 408004bc       36     1                 blood$firstlight_firstlight.update$0d24492b06345644fb6c84ba56d02a3e
-408004f2 408004f2        0     1
-408004f2 408004f2        0     1
+4080001c 4080001c       16     1                 esp_app_main
+40800032 40800032       da     1                 blood$firstlight_firstlight.main$d1075364f3b52319b1bded92489f4255
+4080010c 4080010c      154     1                 blood$firstlight_firstlight.init$1877945a5a02ffd0a6ba6144d6bf05c4
+40800260 40800260       58     1                 blood$firstlight_firstlight.Clock.low$386173ffba517745030f33b82262ec0a
+408002b8 408002b8       48     1                 blood$firstlight_firstlight.send$602c7d04e6308d189ee248874072be21
+40800300 40800300       8e     1                 blood$firstlight_firstlight.Clock.read$2d1e82700baecff192710fb7a0724125
+4080038e 4080038e      13e     1                 blood$firstlight_firstlight.transmit$85bb02a60f89001ab6fb50676f0044d3
+408004cc 408004cc       82     1                 blood$firstlight_firstlight.reset_pointer$5989d701f8285610a1d4c42c3b797d42
+4080054e 4080054e       6c     1                 blood$firstlight_firstlight.pixel$73f665ed94e89c6b98d59a51f172c122
+408005ba 408005ba       3a     1                 blood$firstlight_firstlight.command$1d6c967fd671ebf44f16abfdef56bf26
+408005f4 408005f4       d6     1                 blood$firstlight_firstlight.abort$ea3170b04d43e2c5cde48effab3d1503
+408006ca 408006ca       36     1                 blood$firstlight_firstlight.update$0d24492b06345644fb6c84ba56d02a3e
+40800700 40800700        0     1
+40800700 40800700        0     1
 4080c000 4080c000     4000    16 .stack
 4080c000 4080c000     4000    16         entry.o:(.stack)
 4080c000 4080c000        0     1                 $d
@@ -31,9 +34,9 @@
        0        0       49     1         <internal>:(.riscv.attributes)
        0        0       1a     1 .comment
        0        0       1a     1         <internal>:(.comment)
-       0        0      150     4 .symtab
-       0        0      150     4         <internal>:(.symtab)
+       0        0      180     4 .symtab
+       0        0      180     4         <internal>:(.symtab)
        0        0       43     1 .shstrtab
        0        0       43     1         <internal>:(.shstrtab)
-       0        0      289     1 .strtab
-       0        0      289     1         <internal>:(.strtab)
+       0        0      35e     1 .strtab
+       0        0      35e     1         <internal>:(.strtab)

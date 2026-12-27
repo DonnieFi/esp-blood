@@ -14,7 +14,7 @@
   "retarget_sha256": "0d86272e5f1cdc08a6e470d39d2eec2ae38d532c360bf6544883d4a911279141",
   "generated_entry": "@blood$firstlight_firstlight.main$d1075364f3b52319b1bded92489f4255",
   "inputs": {
-    "firmware/firstlight/main.blood": "66f18798d699950f17bd68eb67caad346c2f20cb72ac903f1e50bce668f6ebd2",
+    "firmware/firstlight/main.blood": "2fb0aa5367aa11de75f2c02908fa9f76a6d5d224b95dff66b9b679192cf957c8",
     "firmware/firstlight/package.blood": "ffc49d820dd1fcef3233c6cb307530a64a49a526f1c3e9c0dd9d34ca25e8d98d",
     "firmware/firstlight-abi/entry.s": "f489aec70924bc6cd22a93d369f96ac73c147304d19e989e5b6cd9a3bc774133",
     "firmware/firstlight-abi/ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
@@ -29,14 +29,14 @@
     "esp_mmio_write32"
   ],
   "sha256": {
-    "entry.ll": "afe090c3a386f8991436b2abba9e2c50d3870301fb61927d8c219cd5e735b1b9",
-    "0022-shard_0.ll": "783489c6d34cc488f0d80aedbe5a623dc9cde1bf7e085c74801382f37ed71311",
-    "firstlight.ll": "ffae287f9963d724f7fb2047cc3edd394cb8d08dd5a44579701e355d9e38a523",
-    "app.o": "d5c668b03e6a7360494746d95b49b711be38fe823e0895f904b7469f7183bd51",
+    "entry.ll": "17a20bccc68bf64e9feb17187c99cc8359cbb5b8b04afc6d6d4c1f898c2dde3b",
+    "0022-shard_0.ll": "f9b1815dd84c8052740b81f3c3feced900952a994dde68060f6c7af1d752b03e",
+    "firstlight.ll": "c0781a323d637a9c512a27cbc7b0d17bbb49d257c2e22df2ee75c5604939ce8e",
+    "app.o": "9aabee07f260d1f49c9f4b867d39f292aa716afa8741541989b987a5afbd08d2",
     "entry.o": "c3ba2f6f179d25593ee4c8fb13eb1231a5e8b9bb3bbab96a9585aa5876dddcb5",
-    "symbols.txt": "aa5e70fbb51938199af9b0eb54488da2dbaf0f047d1bc51cb393e6090ad8d550",
-    "firstlight.map": "f9289827972629a7016697e7b81c97fca5bdc9dce66fc31f1e4cf05bad9c99f8",
-    "disassembly.txt": "4df4fdf15b276cd3ab6a500df3a38a63290568ff6a36e434944c010bcae47085",
-    "firstlight.elf": "c67c60c03a51eac5132f6de24785c2684ba2fd17fc9c9eeb69de54f6b23743a7"
+    "symbols.txt": "ed9d5e56db42586d330dd171467bd9eb90f67832765ad81cd6c0a8364a3ed801",
+    "firstlight.map": "428aa208fedac149997d2ba02535715701dd64c786f7c93696a8ce4f73ca1ff5",
+    "disassembly.txt": "9c6fd590ade0040033c031ec655adf9691fff8e3b4a6ebea7f2d1197d1aef12c",
+    "firstlight.elf": "7ab01f6e0f32021a6e7532cef6636fad3c0541556fdb0f6460999daf021891b0"
   }
 }

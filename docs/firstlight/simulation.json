@@ -1,43 +1,15 @@
 {
   "offline_simulation": true,
-  "elf_sha256": "c67c60c03a51eac5132f6de24785c2684ba2fd17fc9c9eeb69de54f6b23743a7",
+  "elf_sha256": "7ab01f6e0f32021a6e7532cef6636fad3c0541556fdb0f6460999daf021891b0",
   "unicorn": "2.1.4",
   "pyelftools": "0.32",
-  "pulse_ns": [
-    [
-      300,
-      900
-    ],
-    [
-      700,
-      600
-    ]
-  ],
-  "explicit_low_us": 280,
+  "assumed_timer_hz": 16000000,
   "cases": {
-    "idle": {
-      "samples": 6,
-      "stop": "next sample",
-      "result": null,
-      "polls": [
-        3
-      ],
-      "starts": [
-        [
-          0,
-          "000000",
-          "000000"
-        ]
-      ],
-      "aborted": false
-    },
-    "held_at_entry": {
-      "samples": 6,
-      "stop": "next sample",
-      "result": null,
-      "polls": [
-        3,
-        3
+    "held_bounce_press_release": {
+      "samples": 21,
+      "snapshots": 33,
+      "guard_ticks": [
+        4481
       ],
       "starts": [
         [
@@ -46,75 +18,47 @@
           "000000"
         ],
         [
-          1,
-          "0c0401",
-          "01040c"
-        ]
-      ],
-      "aborted": false
-    },
-    "two_presses": {
-      "samples": 11,
-      "stop": "next sample",
-      "result": null,
-      "polls": [
-        3,
-        3,
-        3,
-        3,
-        3
-      ],
-      "starts": [
-        [
-          0,
-          "000000",
-          "000000"
-        ],
-        [
-          3,
+          14,
           "0c0401",
           "01040c"
         ],
         [
-          5,
-          "000000",
-          "000000"
-        ],
-        [
-          7,
-          "0c0401",
-          "01040c"
-        ],
-        [
-          10,
+          20,
           "000000",
           "000000"
         ]
       ],
-      "aborted": false
-    },
-    "last_poll": {
-      "samples": 6,
-      "stop": "next sample",
-      "result": null,
       "polls": [
-        1024
+        2,
+        2,
+        2
       ],
-      "starts": [
-        [
-          0,
-          "000000",
-          "000000"
-        ]
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        },
+        {
+          "start_low": 1910406,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        },
+        {
+          "start_low": 2876809,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        }
       ],
-      "aborted": false
+      "aborts": 0,
+      "stop": "next sample",
+      "result": null
     },
-    "initial_timeout": {
+    "done_before": {
       "samples": 0,
-      "stop": "park",
-      "result": 1,
-      "polls": [
-        1024
+      "snapshots": 5,
+      "guard_ticks": [
+        4481
       ],
       "starts": [
         [
@@ -123,14 +67,25 @@
           "000000"
         ]
       ],
-      "aborted": true
+      "polls": [
+        1
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 15999,
+          "raw": 1
+        }
+      ],
+      "aborts": 0,
+      "stop": "next sample",
+      "result": null
     },
-    "initial_error": {
+    "done_at_wrap": {
       "samples": 0,
-      "stop": "park",
-      "result": 1,
-      "polls": [
-        1
+      "snapshots": 6,
+      "guard_ticks": [
+        4481
       ],
       "starts": [
         [
@@ -139,15 +94,26 @@
           "000000"
         ]
       ],
-      "aborted": true
-    },
-    "press_timeout": {
-      "samples": 3,
-      "stop": "park",
-      "result": 1,
       "polls": [
-        3,
-        1024
+        2
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 16000,
+          "raw": 1
+        }
+      ],
+      "aborts": 0,
+      "stop": "next sample",
+      "result": null
+    },
+    "late_done": {
+      "samples": 0,
+      "snapshots": 11,
+      "guard_ticks": [
+        4481,
+        4481
       ],
       "starts": [
         [
@@ -156,20 +122,126 @@
           "000000"
         ],
         [
-          3,
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "polls": [
+        1,
+        2
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 16001,
+          "raw": 1
+        },
+        {
+          "start_low": 4482,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        }
+      ],
+      "aborts": 1,
+      "stop": "park",
+      "result": 1
+    },
+    "timeout_at": {
+      "samples": 0,
+      "snapshots": 12,
+      "guard_ticks": [
+        4481,
+        4481
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          0,
+          "000000",
+          "000000"
+        ]
+      ],
+      "polls": [
+        2,
+        2
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 16000,
+          "raw": 0
+        },
+        {
+          "start_low": 4481,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        }
+      ],
+      "aborts": 1,
+      "stop": "park",
+      "result": 1
+    },
+    "press_error_and_done": {
+      "samples": 14,
+      "snapshots": 28,
+      "guard_ticks": [
+        4481,
+        4481
+      ],
+      "starts": [
+        [
+          0,
+          "000000",
+          "000000"
+        ],
+        [
+          14,
           "0c0401",
           "01040c"
+        ],
+        [
+          14,
+          "000000",
+          "000000"
         ]
       ],
-      "aborted": true
-    },
-    "press_error": {
-      "samples": 3,
-      "stop": "park",
-      "result": 1,
       "polls": [
-        3,
-        1
+        2,
+        1,
+        2
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        },
+        {
+          "start_low": 1910406,
+          "elapsed_ticks": 6400,
+          "raw": 17
+        },
+        {
+          "start_low": 1921287,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        }
+      ],
+      "aborts": 1,
+      "stop": "park",
+      "result": 1
+    },
+    "retry_failure": {
+      "samples": 14,
+      "snapshots": 28,
+      "guard_ticks": [
+        4481,
+        4481
       ],
       "starts": [
         [
@@ -178,50 +250,85 @@
           "000000"
         ],
         [
-          3,
+          14,
           "0c0401",
           "01040c"
+        ],
+        [
+          14,
+          "000000",
+          "000000"
         ]
       ],
-      "aborted": true
-    },
-    "release_error_and_done": {
-      "samples": 5,
-      "stop": "park",
-      "result": 1,
       "polls": [
-        3,
-        3,
+        2,
+        2,
         1
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 6400,
+          "raw": 1
+        },
+        {
+          "start_low": 1910406,
+          "elapsed_ticks": 16000,
+          "raw": 0
+        },
+        {
+          "start_low": 1930887,
+          "elapsed_ticks": 6400,
+          "raw": 16
+        }
+      ],
+      "aborts": 2,
+      "stop": "park",
+      "result": 2
+    },
+    "counter_stuck": {
+      "samples": 0,
+      "snapshots": 260,
+      "guard_ticks": [
+        4481
       ],
       "starts": [
         [
           0,
           "000000",
           "000000"
-        ],
-        [
-          3,
-          "0c0401",
-          "01040c"
-        ],
-        [
-          5,
-          "000000",
-          "000000"
         ]
       ],
-      "aborted": true
+      "polls": [
+        256
+      ],
+      "observations": [
+        {
+          "start_low": 4294951296,
+          "elapsed_ticks": 0,
+          "raw": 0
+        }
+      ],
+      "aborts": 1,
+      "stop": "park",
+      "result": 2
+    },
+    "never_valid": {
+      "samples": 0,
+      "snapshots": 1,
+      "guard_ticks": [],
+      "starts": [],
+      "polls": [],
+      "observations": [],
+      "aborts": 0,
+      "stop": "park",
+      "result": 2
     }
   },
-  "rejected_controls": {
-    "timing": "wrong EC20 timing",
-    "color": "wrong GRB colors",
-    "latch": "wrong low latch",
-    "terminator": "missing terminator",
-    "route": "missing GPIO8 RMT route",
-    "start": "unexpected park",
-    "rd_reset": "missing transmitter pointer reset",
-    "apb_reset": "missing APB pointer reset"
+  "summary": {
+    "passed": 9,
+    "guard_us": 280,
+    "deadline_us": 1000,
+    "debounce_ms": 20
   }
 }

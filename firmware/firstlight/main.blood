@@ -69,47 +69,111 @@ priv fn abort() needs { Esp } {
     Esp.mmio_write32(0x6000_6044, 0x1111)
 }
 
-// Only the poll counter increments; it cannot exceed 1024.
+// Offline C6 model: SYSTIMER unit 0 already running at 16 MHz. Use the
+// wrapping low word only. All deadlines are much shorter than half its range.
+priv struct Clock {
+    at: u32
+    repeats: u32
+    valid: bool
+}
+
 @overflow(wrap)
-priv fn send(held: bool) -> bool needs { Esp } {
+priv fn Clock.read(mut c: Clock) -> bool needs { Esp } {
+    Esp.mmio_write32(0x6000_a004, 0x4000_0000)
+    let n: u32 = 0
+    while n < 64 {
+        if (Esp.mmio_read32(0x6000_a004) & 0x2000_0000) != 0 {
+            let t = Esp.mmio_read32(0x6000_a044)
+            if c.valid && t - c.at >= 0x8000_0000 { return false }
+            if c.valid && t == c.at {
+                c.repeats += 1
+                if c.repeats >= 256 { return false }
+            } else { c.repeats = 0 }
+            c.valid = true
+            c.at = t
+            return true
+        }
+        n += 1
+    }
+    false
+}
+
+@overflow(wrap)
+priv fn Clock.low(mut c: Clock) -> bool needs { Esp } {
+    if !c.read() { return false }
+    let start = c.at
+    while c.at - start < 280 * 16 {
+        if !c.read() { return false }
+    }
+    true
+}
+
+// 0: acknowledged, 1: TX fault (safe to attempt recovery), 2: clock invalid.
+@overflow(wrap)
+priv fn transmit(mut c: Clock, held: bool) -> u8 needs { Esp } {
     reset_pointer()
     pixel(0x6000_6400, if held { 0x0c0401 } else { 0 })
     pixel(0x6000_6460, if held { 0x01040c } else { 0 })
-    // Two 140 us low halves, then the zero terminator. Order RAM before start.
     Esp.mmio_write32(0x6000_64c0, 0x0578_0578)
     Esp.mmio_write32(0x6000_64c4, 0)
     let _barrier = Esp.mmio_read32(0x6000_64c4)
     Esp.mmio_write32(0x6000_6044, 0x1111)
     command(0x0100_0000)
-    command(1) // TX_START
+    if !c.read() { return 2 }
+    let start = c.at
+    command(1)
 
-    let polls: u32 = 0
-    while polls < 1024 {
+    // A 48-bit frame plus reset takes at most 342.4 us at the modelled rate.
+    // Time the observation, not the number of CPU instructions spent polling.
+    while true {
         let flags = Esp.mmio_read32(0x6000_6038)
-        // TX_ERR wins even if TX_END is also set.
-        if (flags & 0x10) != 0 { abort(); return false }
+        if !c.read() { abort(); return 2 }
+        let elapsed = c.at - start
+        if (flags & 0x10) != 0 || elapsed > 16000 { abort(); return 1 }
         if (flags & 1) != 0 {
             Esp.mmio_write32(0x6000_6044, 0x1111)
-            return true
+            return 0
         }
-        polls += 1
+        if elapsed == 16000 { abort(); return 1 }
     }
-    abort()
-    false
+    2
 }
 
+// A failed transfer may have partially updated the strip. Never replay ON.
+// Park after one recovery clear: 1 = confirmed recovery, 2 = output unknown.
+priv fn send(mut c: Clock, held: bool) -> u8 needs { Esp } {
+    let result = transmit(mut c, held)
+    if result != 1 { return result }
+    if c.low() && transmit(mut c, false) == 0 { return 1 }
+    2
+}
+
+@overflow(wrap)
 pub fn main() -> u8 {
     provide { firstlight.Esp } {
         init()
+        let clock = Clock { at:0, repeats:0, valid:false }
+        if !clock.low() { return 2 }
+        let result = send(mut clock, false)
+        let armed = false
         let held = false
-        let ok = send(false)
-        while ok {
+        let raw = false
+        let edge = clock.at
+        while result == 0 {
             let sample = (Esp.mmio_read32(0x6009_103c) & 0x200) == 0
-            if sample != held {
-                ok = send(sample)
-                held = sample
+            if !clock.read() { return 2 }
+            if sample != raw {
+                edge = clock.at
+                raw = sample
+            } else if clock.at - edge >= 20000 * 16 {
+                // A strap held during reset must be released before it can light.
+                if !sample { armed = true }
+                if armed && sample != held {
+                    result = send(mut clock, sample)
+                    held = sample
+                }
             }
         }
-        1
+        result
     }
 }

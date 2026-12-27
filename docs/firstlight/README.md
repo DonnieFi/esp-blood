@@ -17,7 +17,7 @@ set -euo pipefail
 name=firstlight
 python3 tooling/build-firstlight.py "$BE" --name "$name"
 out=".local/$name"
-python3 tests/firstlight_rv32.py "$out/firstlight.elf" > "$out/simulation.json"
+python3 tests/timed_rv32.py "$out/firstlight.elf" > "$out/simulation.json"
 for artifact in symbols.txt provenance.json simulation.json; do
     cmp "$out/$artifact" "docs/firstlight/$artifact"
 done
@@ -32,7 +32,7 @@ reports. Investigate differences before accepting a new baseline.
 ## What runs
 
 The [Blood program](../../firmware/firstlight/main.blood) sends an initial clear.
-A low on GPIO9 requests pixel 0 RGB `0c0401` and pixel 1 RGB `01040c`.
+A stable release arms GPIO9. A subsequent stable low requests pixel 0 RGB `0c0401` and pixel 1 RGB `01040c`.
 Holding the input steady does not retransmit. Release requests a clear.
 The Blue Eyes EC20 register and timing choices follow the
 [reference node driver](https://github.com/DonnieFi/openclaw-esp-blood/blob/80265a22a4350fa761125abe633f59639c2b9d52/blood-node/led/lamps.blood),
@@ -49,37 +49,50 @@ reserves a separate 16 KiB writable stack. No ROM services are linked.
 
 | Executable code in this build | Bytes |
 |---|---:|
-| Eight Blood functions | 1,218 |
-| Generated `esp_app_main` wrapper | 20 |
+| Eleven Blood functions | 1,742 |
+| Generated `esp_app_main` wrapper | 22 |
 | Assembly startup, park and register access | 28 |
-| **Total .text** | **1,266** |
+| **Total .text** | **1,792** |
 
 These counts describe code, not ELF file length or stack space. No linked C
 runtime does not mean 100% Blood. Two fresh output directories yielded the
-same ELF SHA-256: `c67c60c03a51eac5132f6de24785c2684ba2fd17fc9c9eeb69de54f6b23743a7`.
+same ELF SHA-256: `7ab01f6e0f32021a6e7532cef6636fad3c0541556fdb0f6460999daf021891b0`.
 
 [Link map](firstlight.map) · [Symbols](symbols.txt) · [Build inputs and hashes](provenance.json) · [Simulated traces](simulation.json)
 
 ## What was checked
 
-The [receiver](../../tests/firstlight_rv32.py) starts at the ELF entry and
-executes the compiled load/store routines. It supplies GPIO and peripheral
-responses, not the expected application output. It decodes GRB words on TX
-start and checks the GPIO8 route, input-only GPIO9, pointer-reset commands,
-clock settings and a 280 µs explicit low interval assuming an 80 MHz source.
-Nine cases cover idle, held, two presses, completion on poll 1,024, timeouts
-and errors. Eight negative controls must fail: wrong timing, colour, latch
-or terminator; missing route, start, transmitter reset or APB pointer reset.
+The [timed receiver](../../tests/timed_rv32.py) reuses the original RV32
+loader, register checks and independent GRB decoder. Unicorn runs the ELF.
+The fixture supplies GPIO9 and peripheral responses, including a running
+16 MHz SYSTIMER unit 0 and 80 MHz RMT source. Time advances at snapshots;
+the results are **not** optical measurements or CPU cycle counts.
+
+- Hold low for at least 280 µs before the first transfer and recovery.
+  Require 20 ms of stable samples to arm, press or release. A button held
+  at startup must be released first. A held press does not repeat.
+- A frame including reset needs at most 342.4 µs at the assumed rate. Allow
+  1,000 µs from just before TX start through observation of completion.
+  TX error takes priority. Completion at the deadline counts; a late
+  acknowledgement or missing completion does not.
+- Bound each snapshot to 64 VALID reads. Reject 256 unchanged readings or
+  an ambiguous delta (at least half a low-word period). This assumes no
+  unobserved full wrap between snapshots.
+- After a TX fault, stop, wait low and attempt **one** clear, never another
+  colour. Park with return code 1 for an acknowledged recovery or 2 for
+  unknown output. An invalid clock also parks with 2, aborting an active TX.
+  An acknowledgement cannot prove that both physical LEDs are dark.
+
+Nine scenarios cover held/bouncing input, the deadline before, at and after
+low-word wrap, timeout, simultaneous error and completion, failed recovery,
+a stalled clock and missing VALID. The [original poll-count baseline](https://github.com/DonnieFi/esp-blood/tree/cfd3bee3d26163cb8ce2214840e9d8d2ddab9e17/docs/firstlight)
+retains its own ELF hash, nine scenarios and eight negative controls. Its
+untimed ELF is rejected by this receiver for a missing start timestamp.
 
 ## Before hardware
 
-**Do not flash this ELF.** The receiver reads RAM on TX start and synthesizes
-status. It does not perform a peripheral transmission. A 48-bit frame with its
-latch needs roughly 338–342 µs. The 1,024-poll guard bounds a simulation;
-it is not a measured deadline. On error, the application aborts and parks.
-That does not prove the LEDs went dark.
-
-Still required: validate elapsed-time deadlines and fail-safe clear, initial low
-time, button debounce, actual clock and reset states, interrupt and watchdog
-policy, boot image layout, a fresh private backup and app-only rollback with
-the operator present. No radio, flash writes, pairing or networking are included.
+**Do not flash this ELF.** The fixture reads RMT RAM on TX start and supplies
+status. It does not transmit. Validate clock and reset state, electrical timing,
+trap and watchdog handling, the boot image layout, a fresh private backup and
+app-only rollback with the operator present before considering a board trial.
+No radio, flash writes, pairing or networking are included.
