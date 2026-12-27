@@ -1,0 +1,113 @@
+namespace abstore
+
+// Offsets are relative to the two-slot region. Reads must be reliable and
+// stable between writes. A failed erase or program may have changed bytes.
+pub trait Flash {
+    fn read(n: Self, at: u64) -> u8
+    fn erase(mut n: Self, at: u64) -> bool
+    fn program(mut n: Self, at: u64, src: [u8]) -> bool
+}
+
+priv const SLOT: u64 = 16384
+priv const HEADER: u64 = 16
+priv const MAGIC: u32 = 0x42435356
+
+@derive(Copy)
+priv struct Record {
+    base: u64
+    seq: u32
+    len: u64
+}
+
+priv fn word<T: Flash>(n: T, at: u64) -> u32 {
+    let value = 0u32
+    for i in 0u64..4 {
+        value |= n.read(at + i).to_u32() << (8 * i).to_u32()
+    }
+    value
+}
+
+priv fn put(mut dst: [u8], at: u64, value: u32) {
+    for i in 0u64..4 {
+        dst[at + i] = ((value >> (8 * i).to_u32()) & 255).to_u8()
+    }
+}
+
+priv fn crc_step(crc: u32, byte: u8) -> u32 {
+    let c = crc ^ byte.to_u32()
+    for _ in 0..8 {
+        if (c & 1) == 1 { c = (c >> 1) ^ 0xedb88320 }
+        else { c = c >> 1 }
+    }
+    c
+}
+
+priv fn inspect<T: Flash>(n: T, base: u64) -> Option<Record> {
+    if word(n, base) != MAGIC { return .None }
+    let seq = word(n, base + 4)
+    let len = word(n, base + 8).to_u64()
+    if seq == 0 || seq == 0xffffffff || len > SLOT - HEADER { return .None }
+
+    let crc = 0xffffffffu32
+    for i in 0..len { crc = crc_step(crc, n.read(base + HEADER + i)) }
+    if (crc ^ 0xffffffff) != word(n, base + 12) { return .None }
+    .Some(Record { base, seq, len })
+}
+
+// Compare serial numbers modulo 2^32; ties and the half-range favor A.
+@overflow(wrap)
+priv fn latest<T: Flash>(n: T) -> Option<Record> {
+    let .Some(a) = inspect(n, 0) else { return inspect(n, SLOT) }
+    let .Some(b) = inspect(n, SLOT) else { return .Some(a) }
+    let delta = b.seq - a.seq
+    if delta > 0 && delta < 0x80000000 { .Some(b) } else { .Some(a) }
+}
+
+pub fn load<T: Flash>(n: T, mut dst: [u8]) -> i32 {
+    let .Some(record) = latest(n) else { return 0 }
+    if record.len > dst.len() { return -2 }
+    for i in 0..record.len { dst[i] = n.read(record.base + HEADER + i) }
+    record.len.to_i32()
+}
+
+pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
+    if src.len() > SLOT - HEADER { return -2 }
+    let base = 0u64
+    let seq = 1u32
+    if latest(n) is .Some(record) {
+        base = SLOT - record.base
+        if record.seq != 0xfffffffe { seq = record.seq + 1 }
+    }
+
+    let sector = base
+    while sector < base + HEADER + src.len() {
+        if !n.erase(sector) { return -4 }
+        sector += 4096
+    }
+
+    let crc = 0xffffffffu32
+    let off = 0u64
+    while off < src.len() {
+        let at = base + HEADER + off
+        let count = 256 - at % 256
+        if count > src.len() - off { count = src.len() - off }
+        let page = [0xffu8; 256]
+        for i in 0..count {
+            page[i] = src[off + i]
+            crc = crc_step(crc, page[i])
+        }
+        let padded = ((count + 3) / 4) * 4
+        if !n.program(at, page[..padded]) { return -5 }
+        off += count
+    }
+
+    // Program the magic separately and last, even when the CRC ends in ff.
+    let header = [0u8; 16]
+    put(mut header, 0, MAGIC)
+    put(mut header, 4, seq)
+    put(mut header, 8, src.len().to_u32())
+    put(mut header, 12, crc ^ 0xffffffff)
+    if !n.program(base + 4, header[4..]) { return -6 }
+    if !n.program(base, header[..4]) { return -6 }
+    0
+}
