@@ -32,8 +32,8 @@ there are no GP/TP references. No stack payload belongs in flash.
 
 Both fit the ESP-IDF 5.4.2 C6 reference application SRAM window
 `[0x40800000, 0x4086e610)` (see `esp_system/ld/esp32c6/memory.ld.in` and
-`bootloader/subproject/main/ld/esp32c6/bootloader.ld`). The installed
-loader's reservations and permissions remain unverified.
+`bootloader/subproject/main/ld/esp32c6/bootloader.ld`). The [saved v5.5.7 loader](loader-reference.md) has no packed segment
+overlap, but the installed loader's reservations and permissions remain unverified.
 
 Nine timed RV32 scenarios reproduced. [layout.py](../../tests/layout.py)
 also checks physical addresses and sections. With a stack full of `0xa5`,
