@@ -93,3 +93,31 @@ reset semantics. There is no measurement of the real reset state, LP/fast
 clock ratio, stack bound or LED output. An expiry can interrupt any
 operation or cause repeated entry. The [hardware decision](boot-review.md)
 remains NO-GO.
+
+## Countdown and restart limits
+
+```sh
+python3 tests/direct_counter.py "$elf"
+```
+
+An [external observer](../../tests/direct_counter.py) separates the compiled
+program's strobe requests from the *effects* of those requests. It advances
+at scripted LP sample times, with an optional stall before a scalar write.
+The program never sees the observer or its expiry. This is not a cycle model.
+
+- The last sample before arm is 1,297. For both a full initial period
+  and an unobserved stale remainder of 20,000 ticks, all eight subsets
+  of effective service give identical bus histories through sample 11,497.
+  The firmware requests service at 4,570, 7,290 and 10,011. All sixteen
+  reach the same terminal loop. Expiry wins at the deadline in each model.
+  A frozen countdown also reaches the same loop but never expires.
+- A stall before each service strobe can end the observation with the key
+  still open. Hidden remainders of 1, 200, 500 and 7,000 ticks with no
+  effective service cut off before enable of GPIO8, after enable but
+  before a frame, after clear, and after colour respectively. **There
+  is no guaranteed final clear.**
+- Fresh CPU instances supplied with the same power-on profile repeat
+  the entire output. An observed [system RTC watchdog cause 0x10](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/include/soc/reset_reasons.h),
+  a flashboot profile, or an already enabled RTC instead refuses before
+  any peripheral write. These are independent starts, **not** reset
+  propagation, a retained attempt counter or a recovery demonstration.
