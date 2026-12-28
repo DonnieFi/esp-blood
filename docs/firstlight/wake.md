@@ -96,3 +96,27 @@ and incorrect replies under two RAM fills. Run after the reference above:
 python3 -B tooling/build_wake.py "$BE" wake1
 python3 -B tests/wake_contract.py .local/lease-wake1 .local/wake-wake1
 ```
+
+## Same input, different result
+
+Run the [two-image checks](../../tests/wake_reset.py) after the builds above:
+
+```sh
+python3 -B tests/wake_reset.py "$ROM_ELF" .local/lease-wake1 .local/wake-wake1
+```
+
+The candidate has its own digest and ROM trace. Repeat all 26,498
+host rejection cases. For each fill run **15 original-ROM starts**:
+
+| Starts | Observation |
+|---:|---|
+| 2 | Zero and dirty headers return 1 without calling the port. |
+| 1 | A successful turn leaves an old matching response, 1. |
+| 4 | The same page with and without old outputs goes into both images. The reference stages DISCOVER twice. The candidate clears the old echo, reads 0 and returns 2 twice, with only port start and MAC calls. |
+| 1 | Deliberately echo 1 **without replacing the data**. DISCOVER is staged again. This is the live-producer limitation, not a successful refusal. |
+| 4 | Keep TX 1 pending. Silence, a missing final echo, and an incorrect echo preserve all 24 KiB of port state including TX plus the prior report. A correctly published completion and OFFER release TX and RX ticket 47. |
+| 3 | With no payload but a ticket, dropped and wrong replies do not release it. A matching reply allows ingress to release ticket 91 before rejecting the malformed descriptor. |
+
+All of the last three malformed-input trials return 2. We check the
+call sequence, data accesses and ownership, not just the return code.
+The initial mode and turn count still come from the synthetic page.
