@@ -1,0 +1,13 @@
+--- a/main.blood
++++ b/main.blood
+@@ -152,6 +152,10 @@
+             let odd = if (turn & 1) == 1 && turn < 7 { turn + 1 } else { 0 }
+             let sent = if turn < 7 { turn + 1 } else { 7 }
+             if Link.read(ATTEMPTS) != sent { return 12 }
++            // A busy slot can already carry the ticket we hoped to publish.
++            // Require accepted sends on the correct endpoint, not just attempts.
++            if station.stats.tx_frames != ((sent + 1) >> 1)
++                || host.stats.tx_frames != (sent >> 1) { return 10 }
+             if Link.read(EVEN) != even || Link.read(ODD) != odd { return 10 }
+             turn += 1
+         }

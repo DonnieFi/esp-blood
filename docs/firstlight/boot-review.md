@@ -60,6 +60,16 @@ reports submission. A fault can leave a fragment. Neither the ROM's
 banner nor an app marker is proof of silicon reset containment. No
 change to the installed loader or recovery scope is approved here.
 
+## Separate decision · self-contained network demo
+
+[Duet](duet.md) runs two Blood stacks with a synthetic scheduler on one
+emulated C6. The original ROM loads two sections and makes the call.
+**Not a physical trial candidate.** The application does not qualify
+clocks or service the inherited watchdog. The model has no countdown,
+asynchronous execution, Wi-Fi hardware or proof of physical SRAM
+ownership. A successful simulation at the sampled register values
+does not establish that a board would finish even the initial scrub.
+
 ## Separate decision · RAM-only diagnostic
 
 **NO-GO for hardware.** A [virtual host and the original C6 ROM](ram-usb.md)
