@@ -129,7 +129,7 @@ def verify(rom, app):
                 check(banner(clear, port) == banner(flagged, port), "flag changed console")
             check((clear.pcs == flagged.pcs) == (cause != 1), "unexpected flag branch")
             print(f"fill {fill:#x} cause {cause:#x}: {len(clear.pcs)}/{len(flagged.pcs)} hooks; "
-                  f"{clear.app.index}/{flagged.app.index} reads; both park 34, no app writes")
+                  f"{clear.app.index}/{flagged.app.index} reads; both park 34, no app MMIO writes")
 
 
 if __name__ == "__main__":

@@ -46,3 +46,42 @@ RTC check. The other seven inputs stopped earlier. The model leaves RTC
 CONFIG0 at `0x13214`, hold at 200,000 and both group watchdog words at
 `0x4c000`. This is not evidence of the counter's remaining time or
 even that it is advancing. The [physical gate](boot-review.md) stays closed.
+
+## How much lifetime was available?
+
+**Unknown.** The fixed register values above do not supply a lower
+bound. A [second test](../../tests/rom_expiry.py) applies an instruction
+allowance that the firmware cannot read. It does not emulate a watchdog
+countdown, predict its rate or assert a reset.
+
+```sh
+python3 -B tests/rom_expiry.py "$ROM_ELF" "$app"
+```
+
+For unflagged reason 1 on each SRAM fill, take a reference through
+refusal and a control without an instruction cutoff (both have host
+timeouts). Repeat just before, at and after 11 observation points:
+two ROM polling sites, first payload load, first and last copied word,
+ROM call, entry, first application load, RTC CONFIG0 load, return and
+arrival at park. The overlapping neighborhoods produce **29 distinct
+allowances per fill**. Check each exact instruction-address prefix,
+integer register file, selected CSRs, full SRAM digest, peripheral
+history, ordered flash events and completed app reads.
+
+| Observed step allowance | Difference at that boundary |
+| ---: | --- |
+| 55,030 → 55,031 | No copied bytes → first word copied |
+| 86,039 → 86,040 | 11,276 → 11,280 copied; no reread yet |
+| 121,395 → 121,396 | ROM call → first app address; all 11,280 reread |
+| 121,644 → 121,645 | 23 → 24 app reads; RTC CONFIG0 now sampled |
+| 121,667 → 121,668 | PC already at park → stop hook observes result 34 |
+
+The last two have the same recorded PC list. Neither establishes
+execution of the park loop. There were no app **peripheral** writes;
+stack memory was used.
+
+Separately, the two flag variants of cause 9 were stopped before and
+after their twentieth load on both fills. The PC sequences match,
+yet register `a0` changes from the reset-register address to 9 or 41.
+Swapping those expectations must fail. This checks the data loaded
+by compiled code, not just the fixture dictionary.
