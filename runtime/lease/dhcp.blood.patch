@@ -1,0 +1,96 @@
+--- a/dhcp.blood
++++ b/dhcp.blood
+@@ -562,0 +563,5 @@
++    // Cooperative client: only a previously accepted transmission can
++    // license a reply. The current turn's RX predates this poll's TX.
++    pub submitted: bool
++    pub eligible: bool
++    pub renewing: bool
+@@ -576,0 +582,3 @@
++        submitted: false,
++        eligible: false,
++        renewing: false,
+@@ -596,0 +605,3 @@
++        submitted: false,
++        eligible: false,
++        renewing: false,
+@@ -741,0 +753,8 @@
++            if !cli.renewing {
++                // One new transaction per renewal, not per retry. The
++                // low four bits already distinguish the 16 lab sessions.
++                cli.xid += 256
++                cli.renewing = true
++                cli.submitted = false
++                cli.eligible = false
++            }
+@@ -773 +792,2 @@
+-    if !cli.enabled || udp.dst_port != DHCP_CLIENT_PORT {
++    if !cli.enabled || !cli.eligible || udp.src_port != DHCP_SERVER_PORT
++        || udp.dst_port != DHCP_CLIENT_PORT {
+@@ -804,2 +824,2 @@
+-    let siaddr = Ipv4Addr.read_from(rx, payload_off + 20)
+-
++    // A directly attached, single-server test link. Require an explicit
++    // server identifier and duration; never invent the missing lease.
+@@ -807 +827,5 @@
+-    let srv_id = if !siaddr.is_zero() { siaddr } else { ip.src }
++    let srv_id = Ipv4Addr.ZERO
++    let has_type = false
++    let has_server = false
++    let has_duration = false
++    let ended = false
+@@ -810 +834 @@
+-    let lease_secs: u32 = 3600
++    let lease_secs: u32 = 0
+@@ -820,0 +845 @@
++            ended = true
+@@ -823,3 +848 @@
+-        if opt_pos + 2 > opt_end {
+-            break
+-        }
++        if opt_pos + 2 > opt_end { return 0 }
+@@ -827,4 +850,4 @@
+-        if opt_pos + 2 + olen > opt_end {
+-            break
+-        }
+-        if code == 53 && olen == 1 {
++        if opt_pos + 2 + olen > opt_end { return 0 }
++        if code == 53 {
++            if has_type || olen != 1 { return 0 }
++            has_type = true
+@@ -832 +855,3 @@
+-        } else if code == 54 && olen == 4 {
++        } else if code == 54 {
++            if has_server || olen != 4 { return 0 }
++            has_server = true
+@@ -838 +863,3 @@
+-        } else if code == 51 && olen == 4 {
++        } else if code == 51 {
++            if has_duration || olen != 4 { return 0 }
++            has_duration = true
+@@ -844 +871,9 @@
+-    if msg_type == DHCP_MSG_OFFER && cli.state == DHCPC_DISCOVERING && !yiaddr.is_zero() {
++    if !ended || !has_type || !has_server || srv_id.is_zero() || srv_id.b[0] >= 224 || srv_id != ip.src {
++        return 0
++    }
++    if msg_type == DHCP_MSG_OFFER || msg_type == DHCP_MSG_ACK {
++        if !has_duration || lease_secs == 0 || yiaddr.is_zero() || yiaddr.b[0] >= 224 { return 0 }
++    }
++    if msg_type == DHCP_MSG_OFFER && cli.state == DHCPC_DISCOVERING {
++        cli.eligible = false
++        cli.submitted = false
+@@ -862 +897,7 @@
+-    if msg_type == DHCP_MSG_ACK && !yiaddr.is_zero() {
++    let waiting = cli.state == DHCPC_REQUESTING || (cli.state == DHCPC_BOUND && cli.renewing)
++    if !waiting || srv_id != cli.server_ip { return 0 }
++
++    if msg_type == DHCP_MSG_ACK && yiaddr == cli.offered_ip {
++        cli.submitted = false
++        cli.eligible = false
++        cli.renewing = false
+@@ -878 +919,4 @@
+-    if msg_type == DHCP_MSG_NAK {
++    if msg_type == DHCP_MSG_NAK && yiaddr.is_zero() {
++        cli.submitted = false
++        cli.eligible = false
++        cli.renewing = false
