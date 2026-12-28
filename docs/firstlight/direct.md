@@ -46,3 +46,41 @@ exclusive use or the absence of a reset loop. The model assumes accessible,
 bounded reads. A device can hang on an inaccessible register or reset in
 park. This diagnostic is **not** a replacement for the simulator's grant.
 The [hardware decision](boot-review.md) remains NO-GO.
+
+## Direct SRAM envelope
+
+This is a different experiment from the [factory app frame](image.md).
+The [in-memory fixture](../../tests/direct_capsule.py) uses esptool 5.7.0
+to pack a single executable load. It has no second SDK stage, partition
+search, mapped payloads, stack bytes, app descriptor or mailbox. Blood
+takes the role of the first mutable code **in this model**. There is no
+flash reader in that program. A host supplies the ROM loading effect;
+it does not run the chip's mask ROM or validate a secure boot chain.
+
+```sh
+python3 tests/direct_entry.py .local/supervised-arrival-a1/supervised.elf
+# With Node.js 24+ and @anomaly/tear 0.4.0:
+TEAR_ROOT="$(npm root -g)/@anomaly/tear" node --test tests/ram.tear.test.mjs
+```
+
+- The entry is 0x40800000. Load 1,294 executable bytes plus two word
+  padding bytes. Leave the stack range 0x4080c000–0x4080ffff dirty.
+  This stays below the high SRAM uses in the
+  [C6 SDK link description](https://github.com/espressif/esp-idf/blob/v5.5.7/components/bootloader/subproject/main/ld/esp32c6/bootloader.ld).
+  The 32 KiB frame cap is a test policy, not a statement about the ROM.
+- esptool round-trips the bytes. A [separate reader](../../tests/ram_format.py)
+  checks entry, metadata, single load, sizes, tail, checksum and digest,
+  then requires byte identity to text from a separately pinned ELF.
+  The last check is the host's, not authentication by the firmware.
+  The 1,376-byte frame hashes to
+  `d598a7b9ebb8ac63f5c2e44ca148035c5a8bb63893d28020962c29a456c374b3`.
+- [Checks](../../tests/direct_entry.py) reject all 11,008 individual bit
+  changes, all 1,376 strict prefixes, three extensions and seven changes
+  with recomputed public check fields. Tear varies synthetic text lengths,
+  padding and bytes separately. No serialized image is saved.
+- Only the selected segment bytes populate simulated instruction memory.
+  Four profiles reach report 33; a cold inactive SYSTIMER, initial
+  interrupt and late LP conflict stop at 16, 16 and 32. All begin at the
+  packed entry. RX and RW permissions, cycle progress, SRAM access and
+  ROM handoff are assumptions. This shows **neither** hardware boot
+  **nor** permission to replace the installed loader.
