@@ -11,10 +11,10 @@ plus esptool 5.7.0. We checked the same SHA-256 in two installations of
 788e1d38724aeb8fd974fa10c4a7b089c02627d35342ce84b9e0b12b239f3551
 ```
 
-[Map only the pinned regions](../../tests/c6_rom.py): the 270,742-byte
+[Load the two pinned regions](../../tests/c6_rom.py): the 270,742-byte
 executable load at 0x40000000 and the 24,488-byte constant region at
 0x40048400. Both are read-only, with execute permission only on the
-former. Do not treat the extra flash segment or zero-fill RAM as mask
+former. Emulator pages are rounded outwards. Do not treat the extra flash segment or zero-fill RAM as mask
 ROM. All executable bytes here are **vendor ROM**, beyond
 [the app ledger](direct-owned.json). No source-language split of ROM is
 inferred. REA independently identified the reference as little-endian RV32.
@@ -76,8 +76,9 @@ size and non-overlap. The CPU, not the host, initializes SRAM.
 
 - Two reset-cause inputs, three strap samples and two poison fills give
   12 independent runs. They exercise the normal reset prefix, not deep-sleep
-  resume. Verify the exact strap-dependent mux operations and PLIC requests.
-- Check 37 copy and 36 clear records including zero-length entries. Verify
+  resume. Verify the strap-dependent GPIO18–23 IO_MUX operations on supplied
+  values and the PLIC requests.
+- Count 37 copy and 36 clear records. Check the nonempty extents. Verify
   every one of the 1,435 word stores: 1,032 initialized bytes and 4,708
   cleared bytes. Compare **all** 512 KiB of SRAM at main. The 332-byte
   `.bss_slc` section and the 568-byte gap between `_dram0_0_end` and
@@ -93,3 +94,36 @@ size and non-overlap. The CPU, not the host, initializes SRAM.
 
 This is an independent reset-prefix experiment. There is no flash load,
 peripheral driver, board or application handoff in this test.
+
+## Standard SPI flash selection
+
+```sh
+python3 tests/rom_main.py "$ROM_ELF"
+```
+
+[Continue on one CPU](../../tests/rom_main.py) from 0x40000000 through
+ROM main with reset cause 1 and [strap sample 0xc](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/include/soc/boot_mode.h).
+Check the reset-prefix postconditions in place, without setting PC.
+Constrain all ROM instruction blocks and data reads to the pinned
+ranges including section-backed initializers. Carry the earlier MMIO
+writes forward. Other register inputs come from a narrow allowlist with
+explicit values and zero for unspecified fields. These are **not**
+measurements or a complete peripheral model.
+
+- Require the original call into `ets_run_flash_bootloader` at 0x4001ac7e,
+  RA 0x40018bd0 and SP 0x4087e5f0. Reject reads of uninitialized stack
+  or retained bytes. For each console state verify two different fills
+  and the entire ordered main trace: direction, register, value and PC.
+- USB ready: 733 reads and 324 writes. The UART and USB models receive
+  the same 95-byte ROM banner. USB busy: 783 reads and 229 writes,
+  no USB output; UART still receives the banner. The latter models
+  100 cycle reads for 50 delay calls at a fixed increment, **not** a
+  measured rate. Neither run writes the modeled flashboot controls.
+- Simulate the UART update bit not self-clearing, and separately the
+  SPI transaction queue not reporting empty. Each case remains in a
+  distinct ROM poll at a 160,000-instruction cap, including at least
+  512 consecutive identical reads. No host timeout. The experiment
+  observes no expiry or recovery, and no external I/O.
+
+This checkpoint stops **before** reading a flash image. It establishes
+the selected routine, not successful loading or physical boot.
