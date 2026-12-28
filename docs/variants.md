@@ -1,6 +1,17 @@
 # Three ways to use Blood on the ESP32-C6
 
-**Want a working Wi-Fi device? Start with [native10][node]. Want to read the first instructions after ROM? Start with [Flight + Duet](firstlight/c6-roots.md).** They answer different questions. No tested image combines both results.
+**Want a working Wi-Fi device? Start with [native10][node]. Want to read the first instructions after ROM? Start with [Flight + Duet](firstlight/physical-pair.md).** They answer different questions. No tested image combines both results.
+
+## How much is Blood?
+
+| Build | Implementation files in the node app | Blood-named function bytes / executable bytes |
+| --- | ---: | ---: |
+| native10 | 23 / 23 | 322,274 / 694,468 · **46.4%** |
+| native16 | 26 / 26 | 326,440 / 698,568 · **46.7%** |
+
+Both apps are written entirely in Blood. The right column counts functions whose names begin with `blood$` in the linked application, including the vendor libraries in the denominator. The separate bootloader and ROM are excluded. Optimization can mix languages inside a function, so this is not a language breakdown.
+
+**Flight + Duet uses a different measure.** We traced all 25,682 core instruction bytes to Blood source, plus 2,056 bytes of test-only reporting code in the [hardware run](firstlight/physical-pair.md). That excludes ROM, alignment and data. These are not three points on one scale.
 
 ## 1. native10 — a connected device
 
@@ -32,9 +43,11 @@ The [ledger](firstlight/c6-roots.md#what-changed) covers the two programs after 
 
 ## What happened on the board?
 
-On 28 December 2026 the ROM acknowledged a **separate instrumented RAM build** (27,096 bytes) and the command to start it. No application PONG arrived over USB within three seconds. We cannot tell whether Flight reached Duet or where reporting stopped. The RAM load issued no flash-write commands. After a manual reset the installed native10 node reconnected and reported station mode. That was native10’s connection, not Duet’s.
+**28 December 2026 · [FD2 succeeded](firstlight/physical-pair.md).** The ROM loaded 28,028 bytes into SRAM. Flight checked the payload and started Duet. Over USB, the chip returned 14 bytes of ROM acknowledgement plus 196 bytes from Blood, including both complete PING and PONG frames. After RESET, native10 came back on Wi-Fi. Its connection is not Duet’s.
 
-RAM describes **where code is loaded**. It does not prevent radio use. This payload had no radio driver. Its USB receipt would have tested local execution, not Wi-Fi.
+**Earlier attempt.** The ROM acknowledged a different 27,096-byte build, but no application PONG arrived within three seconds. Where it stopped is unknown. Neither trial wrote flash.
+
+RAM describes **where code is loaded**. It does not prevent radio use. This payload had no radio driver. To try a simpler no-Wi-Fi program with the existing bootloader, see the [standalone USB preflight](../README.md#what-runs-on-the-board).
 
 **What would prove the combined goal?** Identify the exact image and its linked inputs, observe a physical startup through the Blood path, then get a fresh response through the C6 radio from an independent network peer. Report any second-stage loader separately. A ROM acknowledgement, an SRAM exchange or another image reconnecting cannot substitute for that result.
 

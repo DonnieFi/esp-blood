@@ -9,6 +9,7 @@
 !*.py
 !*.tear.test.mjs
 !/assets/banner.svg
+!/assets/flight-duet.svg
 !/symbols.txt
 .local/
 __pycache__/

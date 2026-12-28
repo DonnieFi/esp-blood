@@ -1,5 +1,7 @@
 # Duet · two Blood network stacks on one RV32 CPU
 
+> This page describes the offline control. See [the separate instrumented run on a physical ESP32-C6](physical-pair.md).
+
 **A deterministic offline self-test. Not Wi-Fi or a hardware result.**
 The [previous test](wake.md) needed two CPUs and a synchronous host
 producer. [This application](../../runtime/duet/main.blood) owns both

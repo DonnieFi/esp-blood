@@ -1,5 +1,7 @@
 # The C6 proof of concept, from Blood source
 
+> This page describes the offline control. See [the separate instrumented run on a physical ESP32-C6](physical-pair.md).
+
 **Offline.** The fixed [Flight loader](flight.md) and [Duet application](duet.md)
 now have Blood source for **25,682 of 25,682 instruction bytes**. The new
 build keeps their machine instructions identical. The change is that the

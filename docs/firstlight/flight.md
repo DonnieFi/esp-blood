@@ -1,5 +1,7 @@
 # Flight · a fixed Blood loader for Duet
 
+> This page describes the offline control. See [the separate instrumented run on a physical ESP32-C6](physical-pair.md).
+
 **Offline only.** This is a loader for one known pair of sections, not
 a general image format, an update mechanism, a signature verifier or a
 hardware proposal. The [board decision](boot-review.md) is unchanged.

@@ -1,32 +1,40 @@
+![Flight + Duet on an ESP32-C6. Two peers exchange PING and PONG through shared SRAM.](assets/flight-duet.svg)
+
 # esp-blood
 
-**Blood before `main()` on the ESP32-C6.** [Flight](firmware/flight/main.blood) checks and loads a program. [Duet](runtime/duet/main.blood) runs two network peers on one RISC-V core. Even the [startup code](firmware/c6boot/entry/main.blood) and [trap handler](firmware/c6boot/trap/fault.blood) are written in Blood.
+**Flight brings it to life. Duet makes it talk.** On a real ESP32-C6, the factory ROM started **Flight** in RAM. Our Blood loader checked, copied and started **Duet**. The board returned two complete Ethernet frames over USB, carrying the UDP payloads `PING` and `PONG`.
 
-**Does Blood work over Wi-Fi on a real C6? Yes.** Our [native10 node](https://github.com/DonnieFi/openclaw-esp-blood) opens an outbound TCP connection, signs in and runs a two-pixel light show. It still uses C and assembly. **Did it boot through Flight? No.** Flight + Duet exchanged seven frames through shared memory in RV32 simulation, not over the air.
+[Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board)
 
-## Three variants
+<a name="three-variants"></a>
+## Three ways to use Blood on the ESP32-C6
 
-| What do you want to try? | Start here | What is proven |
+| I want to… | Start here | What ran |
 | --- | --- | --- |
-| A Blood app with real Wi-Fi | [native10 · hardware](https://github.com/DonnieFi/openclaw-esp-blood/blob/b4473b22fbc94a39c01d05f992856fddc39d6d94/BUILD.md) | A physical C6 joined Wi-Fi and answered [25/25 requests](https://github.com/DonnieFi/openclaw-esp-blood/blob/b4473b22fbc94a39c01d05f992856fddc39d6d94/blood-node/docs/hardware10.md). ESP-IDF bootloader, assembly startup, C services and Espressif libraries remain. |
-| More of the runtime in Blood | [native16 · offline only](https://github.com/DonnieFi/openclaw-esp-blood/tree/b4473b22fbc94a39c01d05f992856fddc39d6d94/candidates/native16) | Blood decodes the clock setting and manages two settings slots. The storage medium is simulated. C and assembly remain. **Never flash this build.** |
-| Firmware written in Blood | [Flight + Duet · source proof](docs/firstlight/c6-roots.md) | No linked C runtime, handwritten assembly, SDK second stage or vendor radio in this pair. No confirmed physical run. |
+| **Build a Wi-Fi device** | [native10 · build guide][build] | A real C6 answered [25/25 requests][hardware] and played four light shows. **46.4%** of linked code in Blood-named functions. |
+| **Move more of the runtime into Blood** | [native16 · offline lab][candidate] | Blood reads clock settings and manages two settings slots. **46.7%** by the same measure. Storage is simulated. **Never flash it.** |
+| **Start from the chip’s ROM** | [Flight + Duet · hardware proof](docs/firstlight/physical-pair.md) | **100%** of the pair’s instruction bytes traced to Blood. Two peers exchanged packets in RAM, **not over Wi-Fi**. |
 
-These are three experiments across two repositories, not three installable releases. [Compare the layers, the Rust bare-metal example and the remaining hardware test](docs/variants.md).
+**What are we counting?** Both node apps have **100% Blood application source** (23/23 and 26/26 implementation files). Their percentages above measure named functions in executable sections, including vendor code in the total. They are not exact language shares. Flight + Duet uses a [separate source ledger](docs/firstlight/c6-roots.md#what-changed), excluding ROM, data and padding.
+
+These are three experiments, not three releases. **Only native10 used real Wi-Fi. It did not start through Flight.** [Compare the layers and the Rust bare-metal example](docs/variants.md).
 
 ## What we added to blood-esp
 
-[@nskier’s blood-esp](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) already provides the RV32 toolchain, HAL, [Blood network stack](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/net/blood_net) and [Wi-Fi echo example](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/wifi_echo/main.blood). Our question is how much firmware **below the application** can be expressed in Blood.
+Thanks to [@nskier’s blood-esp][upstream] for the compiler tools, hardware support, Blood TCP/IP stack and [Wi-Fi echo server][echo]. That server listens for an incoming connection. Our [node][node] calls out, signs in over WebSocket and plays an eight-second light show from one command or a BOOT press.
 
-- Before the application starts, Blood masks interrupts, installs and checks the trap vector, clears the workspace and sets the stack. Our [C6 target pass](tooling/c6target/main.blood) and LLVM turn those operations into machine code.
-- Flight checks the layout and CRC of two fixed sections, copies them, checks the copy and transfers control to Duet. Duet’s peers complete DHCP, ARP and a UDP PING/PONG over SRAM. They need neither a Gateway nor a radio.
-- The [instruction ledger](docs/firstlight/c6-roots.md#what-changed) traces **724 Flight + 24,958 Duet = 25,682 instruction bytes** to Blood source. It excludes 208 alignment bytes and the chip’s boot ROM. This is not a count of instructions executed, a percentage of native10 or a stock-compiler result.
+Here we went in the other direction: **below the app**. Blood sets up the [stack and trap vector](firmware/c6boot/entry/main.blood). [Flight](firmware/flight/main.blood) checks the payload before and after copying it. [Duet](runtime/duet/main.blood) runs two peers on one core: four DHCP messages, one ARP frame and a UDP round trip. Our [custom C6 target pass](tooling/c6target/main.blood) and LLVM compile the pair without a linked C runtime, handwritten assembly or vendor radio libraries.
 
-**Physical attempt:** The C6 ROM acknowledged a separate, instrumented RAM upload. [The expected application PONG never arrived](docs/variants.md#what-happened-on-the-board). That confirms transfer, not execution or Wi-Fi.
+[build]: https://github.com/DonnieFi/openclaw-esp-blood/blob/6067f3728d1d355ab58ffaa2730df95edb556528/BUILD.md
+[hardware]: https://github.com/DonnieFi/openclaw-esp-blood/blob/6067f3728d1d355ab58ffaa2730df95edb556528/blood-node/docs/hardware10.md
+[candidate]: https://github.com/DonnieFi/openclaw-esp-blood/tree/6067f3728d1d355ab58ffaa2730df95edb556528/candidates/native16
+[upstream]: https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06
+[echo]: https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/wifi_echo/main.blood
+[node]: https://github.com/DonnieFi/openclaw-esp-blood
 
 ## What ran where?
 
-The [USB preflight](#what-runs-on-the-board) ran on hardware. The remaining experiments in the index below are offline. The preflight is a separate board check, not Flight or Duet.
+Two separate hardware checks are documented here: the [Flight → Duet RAM run](docs/firstlight/physical-pair.md) and the [12-marker USB preflight](#what-runs-on-the-board) under the existing bootloader. The index below also includes offline controls and earlier trials. The build commands on this page target those controls or the preflight, not the instrumented hardware pair.
 
 <details>
 <summary>Open the full experiment index, with controls and reproduction steps</summary>
