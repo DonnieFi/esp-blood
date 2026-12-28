@@ -1,0 +1,53 @@
+namespace healthprobe
+
+priv fn at(tick: u32, scheduler: u32, worker: u32) -> Sample {
+    Sample { tick: tick, scheduler: scheduler, worker: worker, faults: 0 }
+}
+
+priv fn config() -> Handoff {
+    Handoff { status: 7, remaining: 20, period: 3, deadline: 5 }
+}
+
+test "require a valid handoff, including on replacement" {
+    let s = Supervisor {}
+    assert observe(mut s, at(1, 1, 1)) == DENY
+    assert reinit(mut s, config(), at(2, 4, 2)) == WAIT
+    let h = config()
+    h.status = 0
+    assert reinit(mut s, h, at(3, 4, 3)) == DENY
+    assert observe(mut s, at(5, 5, 4)) == DENY
+}
+
+test "consume both sources once; neither early nor repeated snapshots suffice" {
+    let s = Supervisor {}
+    assert reinit(mut s, config(), at(0, 2, 9)) == WAIT
+    assert observe(mut s, at(1, 3, 9)) == WAIT
+    assert observe(mut s, at(2, 3, 10)) == WAIT
+    assert observe(mut s, at(3, 3, 10)) == WAIT
+    assert observe(mut s, at(4, 4, 10)) == SERVICE
+    assert observe(mut s, at(7, 4, 11)) == WAIT
+    assert observe(mut s, at(8, 5, 11)) == SERVICE
+}
+
+test "partial progress cannot postpone exact expiry; reinit takes a new baseline" {
+    let s = Supervisor {}
+    assert reinit(mut s, config(), at(10, 0, 0)) == WAIT
+    assert observe(mut s, at(13, 1, 0)) == WAIT
+    assert observe(mut s, at(14, 2, 0)) == WAIT
+    assert observe(mut s, at(15, 2, 1)) == DENY
+    assert observe(mut s, at(16, 3, 2)) == DENY
+    assert reinit(mut s, config(), at(17, 3, 2)) == WAIT
+    assert observe(mut s, at(20, 3, 3)) == WAIT
+    assert observe(mut s, at(21, 4, 3)) == SERVICE
+}
+
+test "a fault wins over progress and clearing the fault is not a reinit" {
+    let s = Supervisor {}
+    assert reinit(mut s, config(), at(0, 1, 1)) == WAIT
+    let bad = at(3, 2, 2)
+    bad.faults = 1
+    assert observe(mut s, bad) == DENY
+    assert observe(mut s, at(4, 3, 3)) == DENY
+    assert reinit(mut s, config(), at(5, 3, 3)) == WAIT
+    assert observe(mut s, at(8, 4, 4)) == SERVICE
+}

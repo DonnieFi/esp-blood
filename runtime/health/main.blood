@@ -1,0 +1,32 @@
+namespace healthprobe
+
+extern service Probe {
+    fn next(reply: u32) -> u32 = "health_next"
+}
+
+priv const READ: u32 = 3
+
+pub fn main() -> u8 {
+    provide { healthprobe.Probe } {
+        let s = Supervisor {}
+        let reply = DENY
+        for i in 0..32 {
+            let op = Probe.next(reply)
+            if op == 0 { return 0 }
+            let sample = Sample {
+                tick: Probe.next(READ), scheduler: Probe.next(READ),
+                worker: Probe.next(READ), faults: Probe.next(READ),
+            }
+            if op == 1 {
+                let h = Handoff {
+                    status: Probe.next(READ), remaining: Probe.next(READ),
+                    period: Probe.next(READ), deadline: Probe.next(READ),
+                }
+                reply = reinit(mut s, h, sample)
+            } else if op == 2 {
+                reply = observe(mut s, sample)
+            } else { return 1 }
+        }
+        1
+    }
+}

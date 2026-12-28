@@ -1,0 +1,74 @@
+namespace healthprobe
+
+priv const WAIT: u32 = 0
+priv const SERVICE: u32 = 1
+priv const DENY: u32 = 2
+priv const BOTH: u32 = 3
+
+@derive(Copy)
+priv struct Handoff {
+    status: u32
+    remaining: u32
+    period: u32
+    deadline: u32
+}
+
+@derive(Copy)
+priv struct Sample {
+    tick: u32
+    scheduler: u32
+    worker: u32
+    faults: u32
+}
+
+@derive(Copy)
+priv struct Supervisor {
+    last: Sample = Sample { tick: 0, scheduler: 0, worker: 0, faults: 0 }
+    pending: u32 = BOTH
+    limit: u32 = 0  // Exclusive; zero denies every sample until reinit.
+    period: u32 = 0
+    deadline: u32 = 0
+    epoch: u32 = 0
+}
+
+// Require exactly: active watchdog, known clock, all budgets accounted for.
+// The complete remaining interval must fit without a tick rollover.
+@overflow(wrap)
+priv fn reinit(mut s: Supervisor, h: Handoff, baseline: Sample) -> u32 {
+    s.limit = 0
+    if h.status != 7 || baseline.faults != 0 || h.period == 0 ||
+       h.period >= h.deadline || h.deadline >= h.remaining ||
+       h.remaining > 0x7fffffff || h.remaining > 0xffffffffu32 - baseline.tick {
+        return DENY
+    }
+    s.limit = baseline.tick + h.remaining
+    s.period = h.period
+    s.deadline = h.deadline
+    s.epoch = baseline.tick
+    s.last = baseline
+    s.pending = BOTH
+    WAIT
+}
+
+@overflow(wrap)
+priv fn observe(mut s: Supervisor, sample: Sample) -> u32 {
+    let age = sample.tick - s.epoch
+    if sample.faults != 0 || sample.tick >= s.limit ||
+       sample.tick <= s.last.tick || age >= s.deadline ||
+       sample.scheduler < s.last.scheduler || sample.worker < s.last.worker {
+        s.limit = 0
+        return DENY
+    }
+
+    let advanced: u32 = 0
+    if sample.scheduler > s.last.scheduler { advanced |= 1 }
+    if sample.worker > s.last.worker { advanced |= 2 }
+    s.pending &= ~advanced
+    s.last = sample
+    if advanced == 0 || s.pending != 0 || age < s.period { return WAIT }
+
+    // Consume both credits. A decision is not a feed: never renew limit.
+    s.pending = BOTH
+    s.epoch = s.last.tick
+    SERVICE
+}
