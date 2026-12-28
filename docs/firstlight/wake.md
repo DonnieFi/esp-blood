@@ -120,3 +120,33 @@ host rejection cases. For each fill run **15 original-ROM starts**:
 All of the last three malformed-input trials return 2. We check the
 call sequence, data accesses and ownership, not just the return code.
 The initial mode and turn count still come from the synthetic page.
+
+## Two peers from reset
+
+The [paired checks](../../tests/wake_peers.py) start **both CPUs at ROM
+reset** with complementary RAM fills. An OPEN barrier supplies only
+the other CPU's published bytes from the preceding turn. There are no
+scripted packet replies. Time, link and local TX refusal inputs are
+still synthetic. Independently constructed packet bytes are assertions,
+never input. Compare each peer's ABI calls, attempts, staged copies,
+received bytes, reports, releases and lease history with the previous
+station run directly on RV32.
+
+- 14 pairs: normal acquisition, each of the first five sends refused
+  locally in turn, and no client delivery at all, on two fill pairs.
+- Eight pairs: normal renewal, each of the two renewal packets refused
+  locally and a second renewal crossing the old deadline, on both fills.
+- Total for the ROM-started candidate: **22 pairs, 620 OPENs, 134 frames,
+  37,428 bytes** delivered. No live packet capture or radio.
+
+[Five further app-only comparisons](../../tests/wake_edges.py) check
+renewal at 60,020 ms, retry at 65,020 ms (not one millisecond earlier),
+zero and valid durations, duplicate ACKs, re-entry after a link change,
+and stale versus valid TX completions. An ACK at 61,000 ms keeps the
+address at 120,020 ms, but the duplicate at 61,001 does not keep it at
+181,000 ms. These are **simulated timestamps**, not timing benchmarks.
+
+```sh
+python3 -B tests/wake_edges.py .local/lease-wake1 .local/wake-wake1
+python3 -B tests/wake_peers.py "$ROM_ELF" .local/lease-wake1 .local/wake-wake1
+```
