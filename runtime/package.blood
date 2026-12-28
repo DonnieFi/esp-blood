@@ -1,0 +1,6 @@
+Package {
+    name: "clockprobe"
+    version: "0.1.0"
+    entry: "clockprobe.main"
+    ffi: Ffi { symbols: ["cycle_hi", "cycle_lo"] }
+}

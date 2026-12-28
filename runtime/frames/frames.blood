@@ -1,0 +1,64 @@
+namespace frames
+
+priv struct Frame {
+    data: [u8; 1536] = [0u8; 1536]
+    len: u64 = 0
+}
+
+pub struct Radio {
+    rx: [Frame; 12] = [
+        Frame {}, Frame {}, Frame {}, Frame {},
+        Frame {}, Frame {}, Frame {}, Frame {},
+        Frame {}, Frame {}, Frame {}, Frame {},
+    ]
+    head: u64 = 0
+    count: u64 = 0
+    tx: Frame = Frame {}
+    pub link_up: bool = false
+    pub tx_rc: i32 = 0
+}
+
+priv fn copy(mut dst: [u8], src: [u8], n: u64) {
+    for i in 0..n { dst[i] = src[i] }
+}
+
+// As in wifi_rx_cb_ap, invalid frames are discarded with status zero.
+pub fn Radio.receive(mut r: Radio, frame: [u8]) -> i32 {
+    let n = frame.len()
+    let tail = (r.head + r.count) % r.rx.len()
+    if n == 0 || n > r.rx[tail].data.len() { return 0 }
+    if r.count == r.rx.len() { return 0x101 }
+    copy(mut r.rx[tail].data, frame, n)
+    r.rx[tail].len = n
+    r.count += 1
+    0
+}
+
+pub fn Radio.poll_rx(mut r: Radio, mut dst: [u8], max_len: u32) -> u32 {
+    if r.count == 0 || max_len == 0 || dst.len() == 0 { return 0 }
+    let n = r.rx[r.head].len
+    if n > max_len.to_u64() { n = max_len.to_u64() }
+    if n > dst.len() { n = dst.len() }
+    copy(mut dst, r.rx[r.head].data, n)
+    r.head = (r.head + 1) % r.rx.len()
+    r.count -= 1
+    n.to_u32()
+}
+
+pub fn Radio.send_tx(mut r: Radio, frame: [u8], len: u32) -> u32 {
+    let n = len.to_u64()
+    if !r.link_up || n < 14 || n > r.tx.data.len() || n > frame.len() { return 0 }
+    if r.tx.len != 0 || r.tx_rc != 0 { return 0 }
+    copy(mut r.tx.data, frame, n)
+    r.tx.len = n
+    1
+}
+
+// Test peer: a short drain buffer must not release the pending TX slot.
+pub fn Radio.take_tx(mut r: Radio, mut dst: [u8]) -> u32 {
+    let n = r.tx.len
+    if n > dst.len() { return 0 }
+    copy(mut dst, r.tx.data, n)
+    r.tx.len = 0
+    n.to_u32()
+}

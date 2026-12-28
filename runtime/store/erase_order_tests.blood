@@ -1,0 +1,18 @@
+namespace abstore
+
+test "a skipped first erase must not revive a corrupt newer slot" {
+    let n = SilentCut {}
+    assert save(mut n, b"prior") == 0
+    let data = [0x5au8; 4084]
+    for i in 4080..4084 { data[i] = 0xff }
+    assert save(mut n, data) == 0
+
+    // Erasing B's second sector alone would restore the payload CRC.
+    n.nor.image[SLOT + 4096] ^= 1
+    let dst = [0u8; 4084]
+    assert load(n, mut dst) == 5 && dst[..5] == b"prior"
+
+    n.nor.left = 0
+    assert save(mut n, data) == -4
+    assert load(n, mut dst) == 5 && dst[..5] == b"prior"
+}

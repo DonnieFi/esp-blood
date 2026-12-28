@@ -1,0 +1,6 @@
+// Package boundary: build via tests/store_rv32.py with the staged store and RAM NOR.
+Package {
+    name: "abstore"
+    version: "0.1.0"
+    caps: []
+}

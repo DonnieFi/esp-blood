@@ -1,0 +1,81 @@
+namespace frames
+
+test "RX ignores invalid lengths but owns all 1536 bytes of a valid frame" {
+    let r = Radio {}
+    let src = [0xa5u8; 1537]
+    let dst = [0x5au8; 1537]
+    assert r.receive(b"") == 0
+    assert r.receive(src) == 0
+    for i in 0..1536 { src[i] = (i % 256).to_u8() }
+    assert r.receive(src[..1536]) == 0
+    src[0] = 8
+    src[1535] = 9
+    assert r.poll_rx(mut dst, 0) == 0 && dst[0] == 0x5a
+    assert r.poll_rx(mut dst[..0], 1) == 0
+    assert r.poll_rx(mut dst, 1537) == 1536
+    for i in 0..1536 { assert dst[i] == (i % 256).to_u8() }
+    assert dst[1536] == 0x5a
+    assert r.poll_rx(mut dst, 1) == 0 && dst[0] == 0
+}
+
+test "RX truncates to both limits and consumes the whole frame, not the next one" {
+    let r = Radio {}
+    let dst = [0u8; 4]
+    assert r.receive(b"abcd") == 0
+    assert r.receive(b"efgh") == 0
+    assert r.poll_rx(mut dst, 2) == 2 && dst[..2] == b"ab" && dst[2] == 0
+    assert r.poll_rx(mut dst[..3], 4) == 3 && dst[..3] == b"efg" && dst[3] == 0
+    assert r.poll_rx(mut dst, 4) == 0
+}
+
+test "RX full returns ESP_ERR_NO_MEM without replacing the oldest; drain and wrap" {
+    let r = Radio {}
+    let tag = [0u8; 1]
+    for i in 0..12 {
+        tag[0] = i.to_u8()
+        assert r.receive(tag) == 0
+    }
+    assert r.receive(b"") == 0
+    assert r.receive(b"x") == 0x101
+    assert r.poll_rx(mut tag, 1) == 1 && tag[0] == 0
+    tag[0] = 12
+    assert r.receive(tag) == 0
+    for i in 1..13 {
+        assert r.poll_rx(mut tag, 1) == 1 && tag[0] == i.to_u8()
+    }
+    assert r.poll_rx(mut tag, 1) == 0
+}
+
+test "TX rejects a down link, bad lengths and nonzero driver returns without enqueueing" {
+    let r = Radio {}
+    let src = [1u8; 1537]
+    let dst = [0u8; 1536]
+    assert r.send_tx(src, 14) == 0
+    r.link_up = true
+    assert r.send_tx(src, 13) == 0
+    assert r.send_tx(src[..14], 15) == 0
+    assert r.send_tx(src, 1537) == 0
+    r.tx_rc = 0x101
+    assert r.send_tx(src, 14) == 0
+    r.tx_rc = -1
+    assert r.send_tx(src, 14) == 0
+    assert r.take_tx(mut dst) == 0
+    r.tx_rc = 0
+    assert r.send_tx(src, 1536) == 1
+    assert r.take_tx(mut dst) == 1536 && dst == src[..1536]
+}
+
+test "TX copies exactly the declared prefix and stays busy until drained" {
+    let r = Radio { link_up: true }
+    // Local addresses, experimental EtherType, one byte past the header.
+    let src: [u8; 15] = [2, 0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 1, 0x88, 0xb5, 7]
+    let dst = [0u8; 15]
+    assert r.send_tx(src, 14) == 1
+    src[0] = 8
+    assert r.send_tx(src, 15) == 0
+    assert r.take_tx(mut dst[..13]) == 0
+    assert r.take_tx(mut dst) == 14
+    assert dst[0] == 2 && dst[13] == 0xb5 && dst[14] == 0
+    assert r.send_tx(src, 15) == 1
+    assert r.take_tx(mut dst) == 15 && dst == src
+}

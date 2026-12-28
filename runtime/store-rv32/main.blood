@@ -1,0 +1,23 @@
+namespace abstore
+
+pub fn main() -> u8 {
+    let n = Nor {}
+    let old = [0u8; 336]
+    for i in 0..old.len() { old[i] = (i % 256).to_u8() }
+    if save(mut n, old) != 0 { return 1 }
+    let dst = [0u8; 336]
+    if load(n, mut dst) != 336 || dst != old { return 2 }
+
+    // Cut the second save one byte short of publishing its magic.
+    let newer = [0xa5u8; 336]
+    n.left = 4096 + 336 + 12 + 3
+    if save(mut n, newer) != -6 { return 3 }
+    // Use a fresh buffer: a no-op load must not look like recovery.
+    let recovered = [0u8; 336]
+    if load(n, mut recovered) != 336 || recovered != old { return 4 }
+
+    n.left = 4096 + 336 + 16
+    if save(mut n, newer) != 0 { return 5 }
+    if load(n, mut dst) != 336 || dst != newer { return 6 }
+    0
+}

@@ -1,0 +1,120 @@
+namespace abstore
+
+priv struct Nor {
+    image: [u8; 32768] = [0xffu8; 32768]
+    left: u64 = 65536
+}
+
+impl Flash for Nor {
+    fn read(n: Nor, at: u64) -> u8 { n.image[at] }
+
+    fn erase(mut n: Nor, at: u64) -> bool {
+        assert at % 4096 == 0
+        for i in 0u64..4096 {
+            if n.left == 0 { return false }
+            n.left -= 1
+            n.image[at + i] = 0xff
+        }
+        true
+    }
+
+    fn program(mut n: Nor, at: u64, src: [u8]) -> bool {
+        assert at % 4 == 0 && src.len() % 4 == 0
+        assert at % 256 + src.len() <= 256
+        for i in 0..src.len() {
+            if n.left == 0 { return false }
+            n.left -= 1
+            n.image[at + i] &= src[i]
+        }
+        true
+    }
+}
+
+test "336-byte payload matches the pinned little-endian header and IEEE CRC" {
+    let n = Nor {}
+    let data = [0u8; 336]
+    for i in 0..data.len() { data[i] = (i % 256).to_u8() }
+    let dst = [0u8; 336]
+    assert load(n, mut dst) == 0
+    assert save(mut n, data) == 0
+    let header: [u8; 16] = [0x56, 0x53, 0x43, 0x42, 1, 0, 0, 0, 0x50, 1, 0, 0, 0xfe, 0xf3, 0x91, 0xbb]
+    for i in 0..header.len() { assert n.image[i] == header[i] }
+    assert load(n, mut dst) == 336
+    for i in 0..data.len() {
+        assert n.image[16 + i] == data[i]
+        assert dst[i] == data[i]
+    }
+}
+
+test "a torn erase and every program cut preserve the last committed slot" {
+    let n = Nor {}
+    assert save(mut n, b"older") == 0
+    assert save(mut n, b"prior") == 0
+    let data = [0xa5u8; 336]
+    data[335] = 26 // CRC 0xffbb33f2: an erased final byte could look complete.
+    let dst = [0u8; 5]
+
+    n.left = 7
+    assert save(mut n, data) == -4
+    assert n.image[6] == 0xff && n.image[7] == 0
+    assert load(n, mut dst) == 5 && dst == b"prior"
+
+    for cut in 0u64..352 {
+        n.left = 4096 + cut
+        let rc = save(mut n, data)
+        if cut < 336 { assert rc == -5 }
+        else { assert rc == -6 }
+        assert load(n, mut dst) == 5 && dst == b"prior"
+    }
+    n.left = 4096 + 352
+    assert save(mut n, data) == 0
+    let restored = [0u8; 336]
+    assert load(n, mut restored) == 336 && restored == data
+}
+
+test "corrupt newer payload neither hides nor displaces the sole valid copy" {
+    let n = Nor {}
+    assert save(mut n, b"prior") == 0
+    assert n.image[21] == 0xff
+    assert save(mut n, b"longer") == 0
+    let dst = [0u8; 5]
+    assert load(n, mut dst) == -2
+    n.image[16384 + 16] ^= 1
+    assert load(n, mut dst) == 5 && dst == b"prior"
+
+    n.left = 4097
+    assert save(mut n, b"new") == -5
+    assert load(n, mut dst) == 5 && dst == b"prior"
+    n.image[12] ^= 1
+    assert load(n, mut dst) == 0
+}
+
+test "skip reserved sequences and advance through rollover without losing the new copy" {
+    let n = Nor {}
+    let dst = [0u8; 1]
+    assert save(mut n, b"a") == 0
+    put(mut n.image, 4, 0)
+    assert load(n, mut dst) == 0
+    put(mut n.image, 4, 0xffffffff)
+    assert load(n, mut dst) == 0
+    put(mut n.image, 4, 0xfffffffe)
+    assert save(mut n, b"b") == 0
+    assert word(n, 16384 + 4) == 1
+    assert load(n, mut dst) == 1 && dst == b"b"
+    assert save(mut n, b"c") == 0
+    assert word(n, 4) == 2
+    assert load(n, mut dst) == 1 && dst == b"c"
+}
+
+test "full slot fits, oversize is rejected, malformed length cannot escape the slot" {
+    let n = Nor {}
+    let data = [42u8; 16369]
+    let dst = [0u8; 16368]
+    assert save(mut n, data[..16368]) == 0
+    assert save(mut n, data) == -2
+    assert load(n, mut dst) == 16368 && dst[16367] == 42
+    assert save(mut n, b"") == 0
+    assert load(n, mut dst) == 0
+    put(mut n.image, 16384 + 8, 16369)
+    assert load(n, mut dst) == 16368
+}
