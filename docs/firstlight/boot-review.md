@@ -7,9 +7,10 @@ partition table on the native10 board, not a First Light boot.
 
 The separate [timer variant now has an offline image fixture](image.md).
 The [original SDK path from factory selection to First Light](sdk-handoff.md)
-also runs in RV32 with modeled ROM and peripherals. This resolves the layout
-and transfer for that simulated profile, not SDK early initialization, the
-live device or permission to install it. The original measurements and gaps follow.
+also runs in RV32 with modeled ROM and peripherals. The [supervised probe now runs from SDK CPU entry](sdk-entry.md) with
+modeled ROM calls and peripherals. This resolves the layout, early-init
+path and transfer for a simulated profile only. No board boot or permission
+to install is implied. The original measurements and gaps follow.
 
 ## Verified offline
 
