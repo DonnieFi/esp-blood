@@ -1,0 +1,82 @@
+namespace relay
+
+// Fixed two-section Duet payload in emulated SRAM. Nothing in the header
+// is ever used to compute an address, the number of stores or the target.
+extern service Stage {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn sync() -> () = "rv_sync"
+    fn enter() -> () = "firstlight_start"
+}
+
+priv const HEADER: u32 = 0x4086_1000
+priv const SOURCE: u32 = 0x4086_1030
+priv const CODE: u32 = 0x4080_0000
+priv const DATA: u32 = 0x4080_c000
+priv const TEXT: u32 = 25108
+priv const SPAN: u32 = 25124
+priv const CHECK: u32 = 0x0b38_dc38
+
+@inline(never)
+priv fn layout() -> bool needs { Stage } {
+    if Stage.read(HEADER) != 0x314c_5544 || Stage.read(HEADER + 4) != 48 { return false }
+    if Stage.read(HEADER + 8) != CODE || Stage.read(HEADER + 12) != 2 { return false }
+    if Stage.read(HEADER + 16) != CODE || Stage.read(HEADER + 20) != TEXT { return false }
+    if Stage.read(HEADER + 24) != DATA || Stage.read(HEADER + 28) != 14 { return false }
+    if Stage.read(HEADER + 32) != SPAN || Stage.read(HEADER + 36) != CHECK { return false }
+    if Stage.read(HEADER + 40) != 0 || Stage.read(HEADER + 44) != 0 { return false }
+    (Stage.read(SOURCE + SPAN - 4) >> 16) == 0
+}
+
+// Only called on aligned offsets below SPAN. Skip the non-loaded gap.
+priv fn destination(offset: u32) -> u32 {
+    if offset < TEXT { return CODE + offset }
+    DATA + (offset - TEXT)
+}
+
+// Reflected CRC-32 over the code, constants and two zero pad bytes.
+// Detects accidental damage only. This is not authentication.
+@inline(never)
+@overflow(wrap)
+priv fn update(state: u32, word: u32) -> u32 {
+    let c = state ^ word
+    let n: u32 = 0
+    while n < 32 {
+        if (c & 1) == 1 { c = (c >> 1) ^ 0xedb8_8320 } else { c = c >> 1 }
+        n += 1
+    }
+    c
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { relay.Stage } {
+        if !layout() { return 1 }
+        let offset: u32 = 0
+        let crc: u32 = 0xffff_ffff
+        while offset < SPAN {
+            crc = update(crc, Stage.read(SOURCE + offset))
+            offset += 4
+        }
+        if (crc ^ 0xffff_ffff) != CHECK { return 2 }
+        offset = 0
+        while offset < SPAN {
+            Stage.write(destination(offset), Stage.read(SOURCE + offset))
+            offset += 4
+        }
+        offset = 0
+        crc = 0xffff_ffff
+        while offset < SPAN {
+            let actual = Stage.read(destination(offset))
+            if actual != Stage.read(SOURCE + offset) { return 3 }
+            crc = update(crc, actual)
+            offset += 4
+        }
+        if (crc ^ 0xffff_ffff) != CHECK { return 4 }
+        if !layout() { return 5 }
+        Stage.sync()
+        Stage.enter()
+        while true {}
+        0
+    }
+}

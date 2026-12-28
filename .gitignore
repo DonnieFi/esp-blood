@@ -52,3 +52,5 @@ node_modules/
 !/docs/firstlight/duet-sized.json
 !/runtime/duet/tally.blood.patch
 !/docs/firstlight/duet-confirmed.json
+!/firmware/flight/ram.ld
+!/docs/firstlight/flight.json

@@ -70,6 +70,14 @@ asynchronous execution, Wi-Fi hardware or proof of physical SRAM
 ownership. A successful simulation at the sampled register values
 does not establish that a board would finish even the initial scrub.
 
+[Flight](flight.md) instead asks that same ROM to load a fixed Blood
+loader and an embedded Duet payload. Flight copies and checks the two
+Duet sections and makes the second call itself. Both paths yield the
+same seven-frame simulation. **The physical decision is unchanged.**
+Flight adds work before Duet starts, does not qualify any watchdog
+interval and cannot rule out writes after its last comparison. Its
+emulator page guards are not evidence of hardware protection.
+
 ## Separate decision · RAM-only diagnostic
 
 **NO-GO for hardware.** A [virtual host and the original C6 ROM](ram-usb.md)
