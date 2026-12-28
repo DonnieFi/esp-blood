@@ -1,0 +1,15 @@
+--- a/main.blood
++++ b/main.blood
+@@ -120,7 +120,12 @@
+ @inline(never)
+ @overflow(wrap)
+ priv fn latch(index: u32, mode: u32) -> bool needs { Port } {
++    // Synchronous SRAM lab only. The producer fills the turn on OPEN,
++    // then echoes its index last. Never trust a retained echo.
++    let published = PAGE + 88
++    Port.write(published, 0)
+     Port.write(OPEN, index + 1)
++    if Port.read(published) != index + 1 { return false }
+     let lo = Port.read(LO)
+     let hi = Port.read(HI)
+     let up = Port.read(LINK)

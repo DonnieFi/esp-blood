@@ -49,3 +49,50 @@ python3 -B tooling/build_lease.py "$BE" wake1
 python3 -B tests/wake_capsule.py .local/lease-wake1
 python3 -B tests/rom_wake.py "$ROM_ELF" .local/lease-wake1
 ```
+
+## A synchronous response, not a radio protocol
+
+A [separate build](../../tooling/build_wake.py) applies one
+[Blood change](../../runtime/wake/main.blood.patch) to the **staged**
+application. The [previous build](lease.md) remains the control.
+
+1. Blood clears a response word at page offset 88, then writes the
+   one-based turn number to OPEN (offset 8).
+2. A synchronous producer, if present, supplies descriptor, fault input
+   and any payload during the OPEN store hook, then echoes the turn at
+   offset 88 **last**. Contents must remain stable for that turn.
+3. Blood checks the word before reading even the low timestamp. A
+   mismatch returns 2. It does not wait, issue a second OPEN on session
+   re-entry, or acknowledge the missing descriptor.
+
+This is not an authentication mechanism, a boot nonce or a concurrent
+queue. Old producers that do not send the echo are incompatible.
+The header can still start the port and cause OPEN. Indices
+restart at 1. Old report bytes and READY can remain visible after a
+refusal. A late or dishonest live producer could echo stale contents.
+Do not use this design for an asynchronous device or as proof of delivery.
+
+The [candidate ledger](wake.json) and [reference ledger](lease.json)
+use the same tool, upstream and ABI pins. Of the **26,388 RX bytes**:
+
+| Linked category | Before | With response |
+|---|---:|---:|
+| Blood roots | 26,144 | 26,172 |
+| Blood standard library | 132 | 132 |
+| Generated glue | 42 | 42 |
+| Handwritten assembly | 36 | 36 |
+| Alignment | 34 | 6 |
+| C runtime / vendor / unknown | 0 / 0 / 0 | 0 / 0 / 0 |
+
+The 28 additional Blood bytes consume alignment space. No change to
+the 28 bytes of read-only constants. These are linked byte ranges,
+not a fraction of the chip or of the ROM. Neither image links a radio.
+The [comparison](../../tests/wake_contract.py) reverses the staged patch,
+compares stack inputs and unchanged IR, reruns ABI and queue controls,
+compares live calls, packets and reports, then tests absent, dropped
+and incorrect replies under two RAM fills. Run after the reference above:
+
+```sh
+python3 -B tooling/build_wake.py "$BE" wake1
+python3 -B tests/wake_contract.py .local/lease-wake1 .local/wake-wake1
+```

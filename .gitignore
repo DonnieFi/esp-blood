@@ -45,3 +45,5 @@ node_modules/
 !/runtime/lease/stack.blood.patch
 !/docs/firstlight/beacon.json
 !/docs/firstlight/beacon-relay.json
+!/runtime/wake/main.blood.patch
+!/docs/firstlight/wake.json
