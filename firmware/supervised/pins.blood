@@ -1,0 +1,117 @@
+namespace supervised
+
+priv const GPIO: u32 = 0x6009_1000
+priv const MUX8: u32 = 0x6009_0024
+priv const MUX9: u32 = 0x6009_0028
+priv const ROUTE8: u32 = 0x6009_1574
+priv const ROUTE9: u32 = 0x6009_1578
+priv const PCR_RMT: u32 = 0x6009_602c
+priv const RMT: u32 = 0x6000_6000
+priv const SYS_IDLE: u32 = 0x0500_0010
+priv const CLK_IDLE: u32 = 0x0050_1000
+priv const TX_IDLE: u32 = 0x0071_0200
+
+// All 94 documented input selectors in v5.5.7 gpio_reg.h; skip holes.
+// Bit 7 connects the GPIO matrix. Inversion does not break a connection.
+@overflow(wrap)
+priv fn inputs_clear(start: u32, last: u32) -> bool needs { Bus } {
+    let i = start
+    while i <= last {
+        let selected = Bus.read(GPIO + 0x154 + 4 * i) & 0xbf
+        if selected == 0x88 || selected == 0x89 { return false }
+        // Refuse pre-routed RX inputs too, even if sourced from another pin.
+        if (i == 71 || i == 72) && (selected & 0x80) != 0 { return false }
+        i += 1
+    }
+    true
+}
+
+@overflow(wrap)
+priv fn unaliased() -> bool needs { Bus } {
+    // Only GPIO0..30 are valid outputs on this chip.
+    let pin: u32 = 0
+    while pin < 31 {
+        if pin != 8 && pin != 9 {
+            let sel = Bus.read(GPIO + 0x554 + 4 * pin) & 0xff
+            if sel == 71 || sel == 72 { return false }
+        }
+        pin += 1
+    }
+    inputs_clear(0, 0) && inputs_clear(6, 17) && inputs_clear(19, 19)
+        && inputs_clear(28, 35) && inputs_clear(40, 42) && inputs_clear(45, 73)
+        && inputs_clear(77, 77) && inputs_clear(81, 82) && inputs_clear(87, 95)
+        && inputs_clear(97, 124)
+}
+
+priv fn pads(enable: u32) -> bool needs { Bus } {
+    if (Bus.read(0x600b_019c) & 0x0400_8000) != 0x0400_8000 { return false }
+    if (Bus.read(0x600b_0198) & 0x1020_0000) != 0x1020_0000 { return false }
+    if (Bus.read(0x6009_60e8) & 3) != 1 { return false }
+    if (Bus.read(0x6009_60ec) & 0x0070_0000) != 0x0070_0000 { return false }
+    if (Bus.read(GPIO + 0x62c) & 1) != 1 { return false }
+    if (Bus.read(0x600b_102c) & 0x300) != 0 { return false }
+    if (Bus.read(0x600b_0114) & 2) != 0 { return false }
+    if (Bus.read(0x600b_0010) & 0x0c00_0000) != 0 { return false }
+    if (Bus.read(0x600b_0044) & 0x0c00_0000) != 0 { return false }
+    if (Bus.read(0x600b_0078) & 0x0c00_0000) != 0 { return false }
+    // Initial function is digital GPIO. No sleep selection, filter,
+    // conflicting pulls, open drain, IRQ, wake or input sync override.
+    if (Bus.read(MUX8) & 0xf183) != 0x1000 { return false }
+    if (Bus.read(MUX9) & 0xf083) != 0x1000 { return false }
+    if (Bus.read(GPIO + 0x94) & 0x3ff9f) != 0 { return false }
+    if (Bus.read(GPIO + 0x98) & 0x3ff9f) != 0 { return false }
+    if (Bus.read(GPIO + 0x44) & 0x300) != 0 { return false }
+    if (Bus.read(GPIO + 4) & 0x100) != 0 { return false }
+    (Bus.read(GPIO + 0x20) & 0x300) == enable
+}
+
+// TX0 uses two memory blocks; checking TX0 alone cannot establish ownership.
+// Read PCR before RMT. Compare control bits, never replay trigger readbacks.
+priv fn group_idle(source: u32, memory: u32, tx: u32) -> bool needs { Bus } {
+    if (Bus.read(PCR_RMT) & 3) != 1 { return false }
+    if (Bus.read(PCR_RMT + 4) & 0x007f_ffff) != source { return false }
+    if (Bus.read(RMT + 0x68) & 0x87ff_ffff) != memory { return false }
+    if (Bus.read(RMT + 0x6c) & 7) != 0 { return false }
+    if (Bus.read(RMT + 0x40) & 0x3fff) != 0 { return false }
+    if (Bus.read(RMT + 0x38) & 0x3fff) != 0 { return false }
+    if (Bus.read(RMT + 0x10) & 0x0077_fff8) != tx { return false }
+    if (Bus.read(RMT + 0x14) & 0x0077_fff8) != TX_IDLE { return false }
+    if (Bus.read(RMT + 0x18) & 0x33ff_ffff) != 0x30ff_ff02 { return false }
+    if (Bus.read(RMT + 0x1c) & 0x3ff9) != 0x1e8 { return false }
+    if (Bus.read(RMT + 0x20) & 0x33ff_ffff) != 0x30ff_ff02 { return false }
+    if (Bus.read(RMT + 0x24) & 0x3ff9) != 0x1e8 { return false }
+    if (Bus.read(RMT + 0x28) & 0x00e0_0e00) != 0 { return false }
+    if (Bus.read(RMT + 0x2c) & 0x00e0_0e00) != 0 { return false }
+    if (Bus.read(RMT + 0x30) & 0x0fc0_0000) != 0 { return false }
+    if (Bus.read(RMT + 0x34) & 0x0fc0_0000) != 0 { return false }
+    if (Bus.read(RMT + 0x58) & 0x002f_ffff) != 128 { return false }
+    if (Bus.read(RMT + 0x5c) & 0x002f_ffff) != 128 { return false }
+    if (Bus.read(RMT + 0x60) & 0x1ff) != 128 { return false }
+    (Bus.read(RMT + 0x64) & 0x1ff) == 128
+}
+
+priv fn pristine() -> bool needs { Cpu, Bus } {
+    quiet() && pads(0) && group_idle(CLK_IDLE, SYS_IDLE, TX_IDLE) && unaliased()
+}
+
+priv fn disconnect(reg: u32, original: u32) -> bool needs { Bus } {
+    if (Bus.read(GPIO + 0x20) & 0x300) != 0 || Bus.read(reg) != original { return false }
+    if original == 0x280 { return true }
+    if original != 0x80 { return false }
+    Bus.write(reg, 0x280)
+    Bus.read(reg) == 0x280
+}
+
+// Explicit external exclusive handoff still required. Readback cannot prove
+// pad voltage, the absence of a forced hold, or an atomic snapshot.
+priv fn claim_pins() -> u8 needs { Cpu, Bus } {
+    if !pristine() { return 3 }
+    let a = Bus.read(ROUTE8)
+    if a != 0x80 && a != 0x280 { return 3 }
+    let b = Bus.read(ROUTE9)
+    if b != 0x80 && b != 0x280 { return 3 }
+    if !pristine() || Bus.read(ROUTE8) != a || Bus.read(ROUTE9) != b { return 4 }
+    if !disconnect(ROUTE8, a) || !disconnect(ROUTE9, b) { return 4 }
+    if !pristine() || Bus.read(ROUTE8) != 0x280 || Bus.read(ROUTE9) != 0x280 { return 4 }
+    0
+}
