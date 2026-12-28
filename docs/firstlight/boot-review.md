@@ -6,8 +6,10 @@ device. A [later readback](loader-reference.md) confirmed the loader and
 partition table on the native10 board, not a First Light boot.
 
 The separate [timer variant now has an offline image fixture](image.md).
-That resolves framing for a specific loader profile, not the live device or
-permission to install it. The original measurements and gaps follow.
+The [original SDK path from factory selection to First Light](sdk-handoff.md)
+also runs in RV32 with modeled ROM and peripherals. This resolves the layout
+and transfer for that simulated profile, not SDK early initialization, the
+live device or permission to install it. The original measurements and gaps follow.
 
 ## Verified offline
 

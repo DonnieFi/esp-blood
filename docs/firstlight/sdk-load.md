@@ -50,6 +50,7 @@ loaded SRAM is erased after failure.
   verifier return. It does **not** exercise ROM reset, SDK early init,
   partition selection, final mappings, entry, watchdog service or LEDs.
 
+The [continuous factory test](sdk-handoff.md) covers the next boundary.
 The result is SDK compatibility for one fixture, not authenticity, a
 hardware safety decision, or a reason to replace the existing bootloader.
 See the [physical blockers and operator plan](boot-review.md).

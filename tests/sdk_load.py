@@ -59,7 +59,6 @@ class Loader:
         m.mem_map(SRAM, END - SRAM)
         m.mem_write(SRAM, b"\xa5" * (END - SRAM))
         load_sdk(m, elf, pinned(sdk / "bootloader/bootloader.bin", SDK_BIN))
-        m.mem_write(PART, pack("<II", SLOT, LIMIT - SLOT))
         m.mem_map(0x40000000, 4096, uc.UC_PROT_EXEC | uc.UC_PROT_READ)
         # Return stubs only on the synthetic ROM page, never in the SDK image.
         m.mem_write(0x40000000, pack("<I", 0x00008067) * 1024)
@@ -198,6 +197,7 @@ class Loader:
             m.reg_write(reg, 0xBAD00000 + i)
         m.reg_write(rv.UC_RISCV_REG_SP, SP)
         m.reg_write(RA, RETURN)
+        m.mem_write(PART, pack("<II", SLOT, LIMIT - SLOT))
         m.reg_write(A0, PART)
         m.reg_write(A0 + 1, META)
         m.emu_start(self.entry, RETURN, count=2_000_000, timeout=4_000_000)
