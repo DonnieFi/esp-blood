@@ -25,9 +25,26 @@ in the application. Do not use this as a general calling convention.
 ## Reproduce
 
 Use the [pinned toolchain](../../README.md#build-without-flashing), Unicorn
-2.1.4 and pyelftools 0.32. Run from the repo root with fresh output names:
+2.1.4 and pyelftools 0.32. This comparison needs neither the vendor ROM
+ELF nor a saved SDK build. Set `BE` to a **Git checkout**, not a source
+archive: the [control builder](../../tooling/build-firstlight.py) checks
+its commit and the digest of the upstream RV32 retargeter.
+
+Version numbers alone are not enough. The [standalone builder](../../tooling/build-standalone.py)
+compares the full `blood --version` output and exact LLVM/LLD version lines
+against [the recorded tool banners](provenance.json). These include Blood
+store vintage `#e480e909` and Debian LLVM/LLD 19.1.7. If a check fails,
+inspect the **unversioned** commands on `PATH` before building again:
 
 ```sh
+for tool in blood llvm-link opt llc llvm-mc ld.lld llvm-nm llvm-objdump; do
+    command -v "$tool" && "$tool" --version
+done
+```
+
+Run in Bash from the repository root with fresh output names:
+
+```bash
 python3 tooling/build-firstlight.py "$BE" --name firstlight-control
 python3 tooling/build-standalone.py "$BE" --name standalone-a
 python3 tooling/build-standalone.py "$BE" --name standalone-b

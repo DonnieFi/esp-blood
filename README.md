@@ -1,10 +1,35 @@
-![esp-blood: twelve USB heartbeats from an ESP32-C6](assets/banner.svg)
-
 # esp-blood
 
-**Standalone Blood on the ESP32-C6, from USB bring-up to a C-runtime-free application.**
+**Blood before `main()` on the ESP32-C6.** [Flight](firmware/flight/main.blood) checks and loads a program. [Duet](runtime/duet/main.blood) runs two network peers on one RISC-V core. Even the [startup code](firmware/c6boot/entry/main.blood) and [trap handler](firmware/c6boot/trap/fault.blood) are written in Blood.
 
-**On hardware:** The preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG on a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+**Does Blood work over Wi-Fi on a real C6? Yes.** Our [native10 node](https://github.com/DonnieFi/openclaw-esp-blood) opens an outbound TCP connection, signs in and runs a two-pixel light show. It still uses C and assembly. **Did it boot through Flight? No.** Flight + Duet exchanged seven frames through shared memory in RV32 simulation, not over the air.
+
+## Three variants
+
+| What do you want to try? | Start here | What is proven |
+| --- | --- | --- |
+| A Blood app with real Wi-Fi | [native10 · hardware](https://github.com/DonnieFi/openclaw-esp-blood/blob/b4473b22fbc94a39c01d05f992856fddc39d6d94/BUILD.md) | A physical C6 joined Wi-Fi and answered [25/25 requests](https://github.com/DonnieFi/openclaw-esp-blood/blob/b4473b22fbc94a39c01d05f992856fddc39d6d94/blood-node/docs/hardware10.md). ESP-IDF bootloader, assembly startup, C services and Espressif libraries remain. |
+| More of the runtime in Blood | [native16 · offline only](https://github.com/DonnieFi/openclaw-esp-blood/tree/b4473b22fbc94a39c01d05f992856fddc39d6d94/candidates/native16) | Blood decodes the clock setting and manages two settings slots. The storage medium is simulated. C and assembly remain. **Never flash this build.** |
+| Firmware written in Blood | [Flight + Duet · source proof](docs/firstlight/c6-roots.md) | No linked C runtime, handwritten assembly, SDK second stage or vendor radio in this pair. No confirmed physical run. |
+
+These are three experiments across two repositories, not three installable releases. [Compare the layers, the Rust bare-metal example and the remaining hardware test](docs/variants.md).
+
+## What we added to blood-esp
+
+[@nskier’s blood-esp](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) already provides the RV32 toolchain, HAL, [Blood network stack](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/net/blood_net) and [Wi-Fi echo example](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/wifi_echo/main.blood). Our question is how much firmware **below the application** can be expressed in Blood.
+
+- Before the application starts, Blood masks interrupts, installs and checks the trap vector, clears the workspace and sets the stack. Our [C6 target pass](tooling/c6target/main.blood) and LLVM turn those operations into machine code.
+- Flight checks the layout and CRC of two fixed sections, copies them, checks the copy and transfers control to Duet. Duet’s peers complete DHCP, ARP and a UDP PING/PONG over SRAM. They need neither a Gateway nor a radio.
+- The [instruction ledger](docs/firstlight/c6-roots.md#what-changed) traces **724 Flight + 24,958 Duet = 25,682 instruction bytes** to Blood source. It excludes 208 alignment bytes and the chip’s boot ROM. This is not a count of instructions executed, a percentage of native10 or a stock-compiler result.
+
+**Physical attempt:** The C6 ROM acknowledged a separate, instrumented RAM upload. [The expected application PONG never arrived](docs/variants.md#what-happened-on-the-board). That confirms transfer, not execution or Wi-Fi.
+
+## What ran where?
+
+The [USB preflight](#what-runs-on-the-board) ran on hardware. The remaining experiments in the index below are offline. The preflight is a separate board check, not Flight or Duet.
+
+<details>
+<summary>Open the full experiment index, with controls and reproduction steps</summary>
 
 **ROM → Blood loader → Blood app, in simulation:** On one RV32 core, the [original C6 ROM](docs/firstlight/rom.md) loads [our fixed SRAM relay](docs/firstlight/relay.md), which checks 324 words and calls the [passive diagnostic](docs/firstlight/inherited.md). No SDK second stage or linked C runtime on this path. Both jumps are CPU instructions. The diagnostic reports and parks; it does **not** light the LEDs. The loader adds 816 image bytes versus starting the same app directly. [Reproduce it offline](docs/firstlight/relay.md#reproduce-the-full-chain).
 
@@ -13,10 +38,6 @@
 **First Light, in simulation:** A single [Blood startup and LED application](docs/firstlight/owned.md) runs on an emulated RV32 core with no linked C runtime, SDK stage or grant mailbox. It produced clear → colour → clear in eight modeled profiles. Of 11,278 executable bytes, [10,966 come from Blood roots](docs/firstlight/direct-owned.json), 52 from inline assembly, 28 from glue and 232 from padding. Those eight sessions assume an initially inactive watchdog. In a [separate replay from ROM reset](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood), Espressif’s original RV32 loader copied the same program and jumped into it. Blood **refused the modeled flashboot default** before any peripheral write. No LEDs ran on that path.
 
 **Not for installation.** The [unchanged SDK path](docs/firstlight/rom.md#one-cpu-from-rom-reset-through-sdk-to-blood) reaches Blood but supplies no time grant, so the app stops before LED setup. Only a [separate experiment](docs/firstlight/boot-review.md#repeat-the-offline-checks) supplies such a grant. [Reproduce the SRAM experiment](docs/firstlight/direct.md#run-both-experiments) · [Replay from ROM reset](docs/firstlight/rom.md#repeat-the-offline-suite) · [Why the board test is on hold](docs/firstlight/boot-review.md).
-
-[Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
-
-## What ran where?
 
 | Example | Evidence | What it tests |
 |---|---|---|
@@ -70,15 +91,23 @@
 
 The [runtime inventory](runtime/feasibility.md) covers clocks, traps, task handoff and radio frames. **The offline fixtures are not installation candidates.** The [loader check](docs/firstlight/loader-reference.md) found no overlap with First Light’s SRAM ranges. It cannot tell us how much watchdog time remains at entry. See the [boot review](docs/firstlight/boot-review.md) before considering hardware work.
 
+</details>
+
 ## What runs on the board
+
+![esp-blood: twelve USB heartbeats from an ESP32-C6](assets/banner.svg)
+
+**USB preflight:** A 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4 sent **12/12 markers in order** over built-in USB Serial/JTAG. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+
+[Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
 [The application](firmware/preflight/main.blood) waits 250 ms, checks the runtime’s CPU clock report and writes a short line to the C6’s built-in USB Serial/JTAG peripheral if there is buffer space. It repeats this twelve times. No application GPIO writes, Wi-Fi, pairing or LED commands.
 
-The entry point and heartbeat loop are Blood. The existing bootloader stays on the board. The [upstream runtime](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/compiler/rt) provides assembly startup, C services, memory layout and hardware access. **This is a board example, not a compiler fork or an all-Blood binary.**
+The entry point and heartbeat loop are Blood. The existing bootloader stays on the board. The [upstream runtime](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/compiler/rt) provides assembly startup, C services, memory layout and hardware access. **This is not the Flight + Duet startup path.**
 
 ### How this differs from nskier’s example
 
-[Upstream blinky](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/blinky/main.blood) prints UART diagnostics and measures checksum and GPIO register operations. This example uses the same upstream compiler pipeline and runtime, but sends a short, countable sequence over native USB Serial/JTAG. The 4 MiB repack and offline capture checker are specific to this project. It does not change the runtime or add a network stack.
+[Upstream blinky](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/blinky/main.blood) prints UART diagnostics and measures checksum and GPIO register operations. The USB preflight uses the same upstream compiler pipeline and runtime, but sends a short, countable sequence over native USB Serial/JTAG. The 4 MiB repack and offline capture checker are specific to this project. It does not change the runtime or add a network stack.
 
 ## Build without flashing
 

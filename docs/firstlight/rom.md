@@ -24,9 +24,18 @@ inferred. REA independently identified the reference as little-endian RV32.
 Use the [pinned tools](README.md#reproduce-it), Node.js 24+ and
 `@anomaly/tear` 0.4.0. Set `BE` to the pinned upstream checkout,
 `ROM_ELF` to the matching local C6 reference, and `IDF_BUILD` to the
-[saved SDK build directory](sdk-load.md). Use a fresh lowercase
-alphanumeric tag for the first two commands. They create disjoint output
-directories for the same tag. No board connection is required.
+[saved SDK build directory](sdk-load.md). This is the root of the exact
+ESP-IDF v5.5.7 **build output**, not the SDK installation. Before building,
+check that it contains all five inputs:
+
+- `bootloader/bootloader.bin`, `bootloader/bootloader.elf`, `bootloader/bootloader.map`
+- `bootloader/config/sdkconfig.h`
+- `partition_table/partition-table.bin`
+
+If you lack either reference, run the [direct suite](direct.md#run-both-experiments)
+instead. It tests the SRAM handoff, not the ROM boot path. For the full
+suite, use the same fresh lowercase alphanumeric tag for all three commands.
+The first two create disjoint output directories. No board is required.
 
 ```sh
 bash tooling/check-firstlight.sh recon1 "$BE" --sdk "$IDF_BUILD"
@@ -40,7 +49,6 @@ ledgers and seven ROM test programs; it does not rebuild the ELFs,
 download inputs, read a device or publish images. Do not substitute a
 flash backup, edit the identity pins or interpret a missing file as a
 pass. The saved SDK files and ROM ELF are not distributed here.
-The separate [direct suite](direct.md) needs neither.
 
 | Continuous path | Executable code after ROM | Observed result in the model |
 |---|---|---|
