@@ -51,6 +51,9 @@ cmp .local/lease-{fix1,fix2}/provenance.json
 cmp .local/lease-{fix1,fix2}/air.elf
 python3 -B tests/lease_contract.py .local/airnet-control1 .local/lease-fix1
 python3 -B tests/lease_cases.py .local/airnet-control1 .local/lease-fix2
+python3 -B tests/lease_edges.py .local/lease-fix2
+# With the reference network and station from the frame experiment:
+python3 -B tests/lease_peers.py .local/lease-fix1 .local/network/net.elf .local/station/net.elf
 ```
 
 [The builder](../../tooling/build_lease.py) reads Git objects at the same
@@ -98,3 +101,22 @@ Positive cases cover equal-time polls, rejected and previously accepted
 retries, two consecutive renewal IDs, an accepted NAK and valid traffic
 after 11 ignored replies. The [hardware decision](boot-review.md) is still
 **NO-GO**. This lab uses synthetic descriptors and does not test a PHY.
+
+## Renewal without a scripted server
+
+[Two compiled CPUs](../../tests/lease_peers.py) repeat the 14 initial
+exchange trials and eight additional renewal cases. On each of two RAM
+fills, they exercise a normal renewal, a rejected local REQUEST, a rejected
+local ACK and a second renewal beyond the original deadline. A host check
+constructs the expected on-wire bytes, including UDP checksum, but supplies
+none to either CPU. Only staged bytes are delivered. The eight additional
+runs delivered 72 frames (19,224 bytes). A retry uses the same transaction;
+a second renewal uses a different one.
+
+[Separate scripted checks](../../tests/lease_edges.py) vary the sending
+server, identifier, port, requested address, duration and transaction. They
+observe the 119/120/121 s threshold, a held REQUEST, blocked responses,
+and an exact release after stale completion. At the original deadline
+minus one millisecond a valid renewal can still be accepted. At or after
+the deadline the old descriptor is released unread. These are synthetic
+timer inputs, not elapsed-time measurements or radio trials.
