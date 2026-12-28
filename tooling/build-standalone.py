@@ -83,7 +83,7 @@ def audit(ir, assembly):
     }, "unexpected trap instructions")
 
 
-def build(upstream, name, guard_boot):
+def build(upstream, name, mode):
     check(re.fullmatch(r"standalone(?:-[0-9a-z]+)*", name), "invalid output name")
     rt = base["load_retarget"](upstream)
     reference = json.loads((ROOT / "docs/firstlight/provenance.json").read_text())
@@ -94,9 +94,9 @@ def build(upstream, name, guard_boot):
     out = ROOT / ".local" / name
     out.mkdir(parents=True, exist_ok=False)
     entries = list(ROOTS)
-    if guard_boot:
+    if mode:
         entries[1:2] = [
-            ("machine.guard.main", "esp_app_main", ".flash.text", 2),
+            (f"machine.{mode}.main", "esp_app_main", ".flash.text", 2),
             ("firstlight.main", "firstlight_body", ".flash.text", 2),
         ]
     roots = {r[1]: compile_root(rt, out, *r) for r in entries}
@@ -126,7 +126,8 @@ def build(upstream, name, guard_boot):
                "disassembly.txt", elf]
     proof = {
         "scope": "RV32 SRAM simulation; inline CSR and handoff instructions; not a boot image",
-        "guard_boot": guard_boot, "blood": reference["blood"], "blood-esp": base["REV"],
+        "guard_boot": mode == "guard", "boot_mode": mode or "reference",
+        "blood": reference["blood"], "blood-esp": base["REV"],
         "tools": {tool: reference["tools"][tool] for tool in tools},
         "retarget_sha256": base["RETARGET_SHA"], "roots": roots, "link_trace": [trace],
         "inputs": {str(p.relative_to(ROOT)): digest(p) for p in sources},
@@ -140,6 +141,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blood_esp", type=Path)
     parser.add_argument("--name", default="standalone", help="fresh standalone[-tag] under .local")
-    parser.add_argument("--guard-boot", action="store_true", help="require an input-only GPIO9 handoff")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--guard-boot", dest="mode", action="store_const", const="guard",
+                       help="require an input-only GPIO9 handoff")
+    modes.add_argument("--claim-boot", dest="mode", action="store_const", const="claim",
+                       help="simulate acquiring the exact GPIO9 reset route")
     args = parser.parse_args()
-    build(args.blood_esp.resolve(), args.name, args.guard_boot)
+    build(args.blood_esp.resolve(), args.name, args.mode)

@@ -1,0 +1,36 @@
+namespace machine.claim
+
+extern service Pin {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn application() -> u8 = "firstlight_body"
+}
+
+// SRAM experiment only. Require a stable exclusive handoff. PMU mode
+// policy cannot tell us whether a prior force-hold command is still in effect.
+pub fn main() -> u8 {
+    provide { machine.claim.Pin } {
+        // 3 = refused before takeover, 4 = readback failed. At most two passes.
+        let refusal: u8 = 3
+        while true {
+            if (Pin.read(0x600b_102c) & 0x300) != 0 { return refusal }
+            if (Pin.read(0x600b_0114) & 2) != 0 { return refusal }
+            let mode = Pin.read(0x600b_0010) | Pin.read(0x600b_0044) | Pin.read(0x600b_0078)
+            if (mode & 0x0c00_0000) != 0 { return refusal }
+            if (Pin.read(0x6009_0028) & 0x7003) != 0x1000 { return refusal }
+            if (Pin.read(0x6009_1020) & 0x200) != 0 { return refusal }
+            let route = Pin.read(0x6009_1578)
+            if refusal == 4 {
+                if route != 0x280 { return 4 }
+                return Pin.application()
+            }
+            if route == 0x80 {
+                // Change only OE source, never the enable latch or any hold.
+                Pin.write(0x6009_1578, 0x280)
+                if Pin.read(0x6009_1578) != 0x280 { return 4 }
+            } else if route != 0x280 { return 3 }
+            refusal = 4
+        }
+        4
+    }
+}
