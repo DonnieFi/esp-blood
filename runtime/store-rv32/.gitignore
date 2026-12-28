@@ -1,3 +1,4 @@
 !/.gitignore
 !/entry.s
+!/ledger.json
 !/ram.ld
