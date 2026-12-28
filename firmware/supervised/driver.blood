@@ -126,7 +126,7 @@ priv fn guard_low(mut c: Clock) -> bool needs { Bus } {
 // Pre-poll and post-poll time bounds, a fresh busy observation, an
 // error-free END, W1C readback and an intact path are all mandatory.
 @overflow(wrap)
-priv fn transmit(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+priv fn transfer(mut c: Clock, on: bool, delayed: bool) -> u8 needs { Cpu, Bus } {
     if !wired(GPIO8, RMT0) || !fill(on) { return 22 }
     if !guard_low(mut c) { return 23 }
     if !wired(GPIO8, RMT0) { return 22 }
@@ -140,29 +140,55 @@ priv fn transmit(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
     if !tx_ready() { return 24 }
     if !sample_clock(mut c) { return 26 }
     let sent = c.now
+    if delayed && ((sent - start) & FAST_MASK) > 128 { return 24 }
     let seen = false
+    let witness = false
     let polls: u32 = 0
+    let limit: u32 = if delayed { 512 } else { 256 }
     // ceil((48 * 12 + 2800 + number_of_ones) * 16/10), in SYSTIMER ticks.
     let earliest: u64 = if on { 5415 } else { 5402 }
-    while polls < 256 {
+    while polls < limit {
         let lower = (c.now - sent) & FAST_MASK
+        let last = c.now
+        // After busy at >=256 us, do not sample a potentially straddling
+        // END. Errors are latched. Never credit this wait as a completion.
+        if delayed && witness && lower < earliest {
+            if !sample_clock(mut c) { return 26 }
+            if ((c.now - last) & FAST_MASK) > 512 { return 24 }
+            polls += 1
+            continue
+        }
         let raw = Bus.read(RMT + 0x38) & 0x3fff
         let status = Bus.read(RMT + 0x28)
         if !sample_clock(mut c) { return 26 }
         let upper = (c.now - start) & FAST_MASK
+        if delayed && (upper > earliest + 1280 || ((c.now - last) & FAST_MASK) > 512) { return 24 }
         if (raw & 0x3ffe) != 0 || (status & 0x00e0_0000) != 0 || upper > 16000 { return 24 }
         let busy = (status & 0xe00) != 0
         if raw == 1 {
             // Fail closed even for an ambiguous straddling sample. This
             // can discard a good transfer; END is not a waveform capture.
             if !seen || busy || lower < earliest { return 24 }
+            if delayed && !witness { return 24 }
             Bus.write(RMT + 0x44, 1)
             if !wired(GPIO8, RMT0) { return 24 }
             return 0
         }
         if upper == 16000 { return 24 }
-        if busy { seen = true }
+        if busy {
+            seen = true
+            if delayed && lower >= 4096 && lower < earliest { witness = true }
+        }
         polls += 1
     }
     24
+}
+
+// Keep the original schedule as an explicit negative control.
+priv fn transmit(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+    transfer(mut c, on, false)
+}
+
+priv fn paced(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+    transfer(mut c, on, true)
 }

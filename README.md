@@ -23,6 +23,7 @@
 | [Watchdog budget](docs/firstlight/watchdog.md) | SDK call trace + Blood RV32 simulation | Checks progress and two clocks before requesting RTC service. The SDK timeout is **not** proof of time left at entry. |
 | [Pin ownership](docs/firstlight/ownership.md) | SDK headers + Blood RV32 simulation | Checks both pins, output aliases, 94 input selectors and all RMT channels before a simulated handoff. Leaves both outputs disabled. |
 | [XTAL transmitter](docs/firstlight/transmitter.md) | RV32 simulation | Read back two RMT blocks and decoded off → on → off. The strict control refuses 25/40 valid simulated schedules. |
+| [Paced TX](docs/firstlight/pacing.md) | Responsive RV32 simulation | Same 40 schedules: 40/40 accepted after a late busy observation. Wrong-divider controls refused. No physical waveform measurement. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
@@ -101,7 +102,16 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite, first build the [guarded First Light ELF](docs/firstlight/standalone.md#guarded-boot-variant) and install the simulator dependencies listed there, then run `node --test tests/*.tear.test.mjs`. The BOOT property runs the compiled RV32 program, not a JavaScript copy of the firmware.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build four fresh ELF fixtures before running the five properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+
+```sh
+python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
+python3 tooling/build-standalone.py "$BE" --timer-boot --name standalone-timer
+python3 tooling/build-supervised.py "$BE" --probe clock --name supervised-clock
+python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+node --test tests/*.tear.test.mjs
+```
 
 ## Credits and licence
 

@@ -4,7 +4,7 @@
 deliberately rejects ambiguous completion samples. It refused **25 of
 40 nominal dark frames** in a polling-phase sweep. This is a failure
 of the *sampling schedule*, not a measured defect rate or an LED
-measurement. It is the control for improving that schedule.
+measurement. The [paced path](pacing.md) addresses this schedule.
 
 ## Setup and readback
 
@@ -68,7 +68,8 @@ varies ten polling periods and four phases. A valid END can arrive
 between the previous clock sample and the raw read while the lower
 bound still says "too early". The control refuses it.
 
-Two clean builds matched and REA confirmed little-endian RV32. ELF SHA-256:
+At commit `797b841`, two clean builds matched and REA confirmed little-endian
+RV32. See [pacing](pacing.md) for the current strict build. Original ELF SHA-256:
 `fc8eb6bc7941bc819afbe439adf39b50eba83c2f8000ee20dc6c5a4cdfac53e1`.
 No waveform, latency or recovery on silicon is established. See the
 [physical gate](boot-review.md).
