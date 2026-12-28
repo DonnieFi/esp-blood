@@ -47,3 +47,4 @@ node_modules/
 !/docs/firstlight/beacon-relay.json
 !/runtime/wake/main.blood.patch
 !/docs/firstlight/wake.json
+!/docs/firstlight/duet.json

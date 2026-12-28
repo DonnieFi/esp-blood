@@ -1,0 +1,154 @@
+namespace ether
+
+// Cooperative, half-duplex self-test. No MMIO: all four operations address
+// scrubbed SRAM. No host clock, descriptor input, packet producer or radio.
+pub shareable extern service Link {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn byte(addr: u32) -> u8 = "rv_read8"
+    fn store(addr: u32, value: u8) -> () = "rv_write8"
+}
+
+priv const TURN: u32 = 0x4085_0000
+priv const ATTEMPTS: u32 = TURN + 4
+priv const EVEN: u32 = TURN + 0x800
+priv const ODD: u32 = TURN + 0x1000
+priv const CLIENT: u16 = 41001
+priv const SERVER: u16 = 41002
+
+// A later UDP reply is not evidence that the preceding announcement
+// was correct: the server may already have learned the sender via DHCP.
+@inline(never)
+priv fn announcement(data: [u8]) -> bool {
+    if data.len() < 42 { return false }
+    let mac = blood_net.MacAddr.new(2, 0, 0, 0, 0, 11)
+    let ip = blood_net.Ipv4Addr.new(192, 0, 2, 2)
+    blood_net.MacAddr.read_from(data, 0) == blood_net.MacAddr.BROADCAST
+        && blood_net.MacAddr.read_from(data, 6) == mac
+        && blood_net.read_u16_be(data, 12) == 0x0806
+        && blood_net.read_u16_be(data, 14) == 1
+        && blood_net.read_u16_be(data, 16) == 0x0800
+        && data[18] == 6 && data[19] == 4
+        && blood_net.read_u16_be(data, 20) == 2
+        && blood_net.MacAddr.read_from(data, 22) == mac
+        && blood_net.Ipv4Addr.read_from(data, 28) == ip
+        && blood_net.MacAddr.read_from(data, 32) == blood_net.MacAddr.BROADCAST
+        && blood_net.Ipv4Addr.read_from(data, 38) == ip
+}
+
+// A lab slot checksum, not an Ethernet FCS or authentication.
+priv fn sum(data: [u8], n: u32) -> u32 {
+    blood_net.hot_checksum_finish(blood_net.hot_checksum_add(0, data, 0, n.to_u64())).to_u32()
+}
+
+// Slot: ready ticket (published last), length, checksum, then up to 1,536 bytes.
+// Turns alternate. Read only the preceding turn's committed frame.
+pub layer Wire: blood_net.FrameDev needs { Link } {
+    @overflow(wrap)
+    fn poll_rx(mut dst: [u8]) -> u32 {
+        let turn = Link.read(TURN)
+        if turn == 0 || turn > 7 { return 0 }
+        let slot = if (turn & 1) == 1 { EVEN } else { ODD }
+        if Link.read(slot) != turn { return 0 }
+        let n = Link.read(slot + 4)
+        if n == 0 || n.to_u64() > blood_net.MAX_FRAME || n.to_u64() > dst.len() { return 0 }
+        let i: u32 = 0
+        while i < n {
+            dst[i.to_u64()] = Link.byte(slot + 12 + i)
+            i += 1
+        }
+        if sum(dst, n) != Link.read(slot + 8) { return 0 }
+        if turn == 5 && (n != 42 || !announcement(dst)) { return 0 }
+        Link.write(slot, 0)
+        n
+    }
+
+    @overflow(wrap)
+    fn send_tx(frame: [u8], len: u32) -> bool {
+        let turn = Link.read(TURN)
+        let attempts = Link.read(ATTEMPTS)
+        // Include failed sends. Eight is a sticky overrun for this seven-frame test.
+        Link.write(ATTEMPTS, if attempts < 7 { attempts + 1 } else { 8 })
+        if attempts != turn || turn > 6 || len == 0 || len.to_u64() > blood_net.MAX_FRAME
+            || len.to_u64() > frame.len() { return false }
+        let slot = if (turn & 1) == 0 { EVEN } else { ODD }
+        if Link.read(slot) != 0 { return false }
+        let i: u32 = 0
+        while i < len {
+            Link.store(slot + 12 + i, frame[i.to_u64()])
+            i += 1
+        }
+        Link.write(slot + 4, len)
+        Link.write(slot + 8, sum(frame, len))
+        Link.write(slot, turn + 1)
+        true
+    }
+
+    @overflow(wrap)
+    fn now_ms() -> u64 { Link.read(TURN).to_u64() * 10 }
+}
+
+@inline(never)
+priv fn message(mut net: blood_net.NetStack, pong: bool) -> bool {
+    // Five bytes distinguish a four-byte request from a longer, truncated one.
+    let data: [u8; 5] = [0u8; 5]
+    if net.udp_rx_available() != 1 { return false }
+    let item = net.udp_recv(mut data, 5)
+    if !item.ok || item.len != 4 || net.udp_rx_available() != 0 { return false }
+    if data[0] != 80 || data[2] != 78 || data[3] != 71 { return false }
+    if pong {
+        return item.src_port == CLIENT && item.dst_port == SERVER && data[1] == 79
+            && item.src_ip == blood_net.Ipv4Addr.new(192, 0, 2, 2)
+    }
+    item.src_port == SERVER && item.dst_port == CLIENT && data[1] == 73
+        && item.src_ip == blood_net.Ipv4Addr.new(192, 0, 2, 10)
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { ether.Link, ether.Wire } {
+        if Link.read(TURN) != 0 || Link.read(ATTEMPTS) != 0
+            || Link.read(EVEN) != 0 || Link.read(ODD) != 0 { return 1 }
+        let a = blood_net.Ipv4Addr.new(192, 0, 2, 10)
+        let b = blood_net.Ipv4Addr.new(192, 0, 2, 2)
+        let host = blood_net.NetStack.new(blood_net.MacAddr.new(2, 0, 0, 0, 0, 10), a, 0)
+        let station = blood_net.NetStack.new(blood_net.MacAddr.new(2, 0, 0, 0, 0, 11), blood_net.Ipv4Addr.ZERO, 0)
+        station.enable_dhcp_client()
+        let turn: u32 = 0
+        while turn < 8 {
+            Link.write(TURN, turn)
+            if (turn & 1) == 0 {
+                if turn == 6 { station.set_udp_port(CLIENT) }
+                let polled = station.poll()
+                if (turn == 0 && polled != 0) || (turn != 0 && polled != 1) { return 2 }
+                if turn < 4 && !station.ip_addr().is_zero() { return 3 }
+                if turn >= 4 {
+                    if station.ip_addr() != b || station.dhcp_client.state != blood_net.DHCPC_BOUND
+                        || station.dhcp_client.lease_secs != 3600 { return 4 }
+                }
+                if turn == 6 {
+                    if !message(mut station, false) { return 5 }
+                    let reply: [u8; 4] = [80, 79, 78, 71]
+                    if !station.udp_send_now(a, SERVER, CLIENT, reply, 4) { return 6 }
+                }
+            } else {
+                if turn == 5 { host.set_udp_port(SERVER) }
+                if host.poll() != 1 || host.ip_addr() != a { return 7 }
+                if turn == 5 {
+                    let ping: [u8; 4] = [80, 73, 78, 71]
+                    if !host.udp_send_now(b, CLIENT, SERVER, ping, 4) { return 8 }
+                }
+                if turn == 7 && !message(mut host, true) { return 9 }
+            }
+            let even = if (turn & 1) == 0 { turn + 1 } else { 0 }
+            let odd = if (turn & 1) == 1 && turn < 7 { turn + 1 } else { 0 }
+            let sent = if turn < 7 { turn + 1 } else { 7 }
+            if Link.read(ATTEMPTS) != sent { return 12 }
+            if Link.read(EVEN) != even || Link.read(ODD) != odd { return 10 }
+            turn += 1
+        }
+        if station.stats.tx_frames != 4 || station.stats.rx_frames != 3
+            || host.stats.tx_frames != 3 || host.stats.rx_frames != 4 { return 11 }
+        0
+    }
+}
