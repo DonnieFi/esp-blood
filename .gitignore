@@ -50,3 +50,5 @@ node_modules/
 !/docs/firstlight/duet.json
 !/runtime/duet/extent.blood.patch
 !/docs/firstlight/duet-sized.json
+!/runtime/duet/tally.blood.patch
+!/docs/firstlight/duet-confirmed.json

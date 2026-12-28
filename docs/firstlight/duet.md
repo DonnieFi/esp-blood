@@ -143,3 +143,59 @@ seven slots in time, seven wrong lengths each), the first bad turn
 returns 2 or 7 without a single payload byte read from that slot.
 These deliberate data changes are a simulator-only fault experiment,
 not a second producer in the successful exchange.
+
+## A ticket can be present without a successful send
+
+**Use this candidate for the final self-test.** The length check above
+does not distinguish a successful send from a refused send when the
+occupied outbound slot already carries the ticket the sender expected
+to write. On turns 1–4 the length-only control advances before failing.
+For example, put 2 in the server's otherwise empty ticket field at
+turn 1. The attempt counter reaches 2 but there is no new OFFER.
+The control fails on turn 2. After turn 2 the control reads a prior
+DISCOVER, and after turn 3 a prior OFFER, each 342 bytes. **No matching-ticket run completed normally.**
+
+The [additional Blood check](../../runtime/duet/tally.blood.patch)
+compares the two accepted-frame counters against their separate
+expected values on every turn. The [new builder](../../tooling/build_duet_confirmed.py)
+retains the control and the length guard. The [final ledger](duet-confirmed.json)
+attributes 24,748 bytes to Blood roots, 132 to Blood standard-library
+code, 42 to glue, 36 to handwritten assembly, and 150 to alignment.
+No linked C runtime, vendor object or unattributed byte. The executable
+span remains 25,108 bytes. The separate REA and LLVM checks agree
+on the RV32 artifact.
+
+```sh
+python3 -B tooling/build_duet_confirmed.py "$BE" one
+python3 -B tests/duet_confirmed.py .local/duet-sized-one .local/duet-confirmed-one
+python3 -B tests/duet_faults.py .local/duet-confirmed-one
+python3 -B tests/duet_faults.py .local/duet-confirmed-one --sweep
+export FIRSTLIGHT_DUET_DIR="$PWD/.local/duet-confirmed-one"
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+node --test tests/duet.tear.test.mjs
+```
+
+The [comparison](../../tests/duet_confirmed.py) observes eight delayed
+stops in the reference. On both fills the candidate stops on the
+affected turn, including all seven occupied-slot positions. The
+[host fault injector](../../tests/duet_faults.py) changes one condition
+after a real guest publication and checks the return, ticket state,
+actual payload reads, attempts and any further writes into either
+slot. If a valid input precedes an output failure, its release is
+allowed; a second publication is not. This is **refusal**, not retry
+or recovery.
+
+- 84 deterministic cases cover tickets, lengths, slot checksums, payload
+  bits, occupied destinations and attempt counters.
+- 42 separate changes, one per ARP byte, carry a consistent lab sum.
+  The receiver still refuses each malformed announcement.
+- The sweep alters one bit at each of 1,502 frame-byte positions,
+  starting a new CPU per case. It does not exhaust all possible changes.
+- The [Tear property](../../tests/duet.tear.test.mjs) adds generated cases.
+  It checks the same firmware postconditions on fresh simulated CPUs.
+  The explicit first-turn example failed on the length-only control
+  before the fix and passed on the final ELF.
+
+A successful complete trace still requires two valid peers and an
+exclusive, synchronous link. Nothing here tests RF, real link loss,
+concurrent ownership, physical RAM retention or a board watchdog.
