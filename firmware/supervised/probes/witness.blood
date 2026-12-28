@@ -1,0 +1,64 @@
+namespace supervised
+
+// Diagnostic only. Under a continuous, unwrapped shared slow clock from
+// power-up, the absolute RTC count bounds the age of a later stage-0 arm.
+// The SDK's own buffered samples are AFTER that arm. Never subtract them.
+priv const AGE_LIMIT: u32 = 1224000 - 57344
+
+@inline(never)
+priv fn rtc_profile() -> u8 needs { Cpu, Bus } {
+    if !quiet() { return 80 }
+    if !gates() || Bus.read(SYS) != SYSTIMER_DEFAULT { return 81 }
+    if (Bus.read(0x600b_0404) & 0x4c5) != 0x4c5 { return 82 }
+    if (Bus.read(0x600b_040c) & 0x7000_0000) != 0 { return 82 }
+    if (Bus.read(0x600b_0410) & 0x3f) != 1 { return 82 }
+    if (Bus.read(0x600b_0980) & 0x0003_0000) != 0 { return 82 }
+    let delay = (Bus.read(0x600b_0834) >> 16) & 3
+    // Narrow match to the modeled SDK + ROM return, not an enable recipe.
+    if Bus.read(LOCK) != 0 || Bus.read(WDT) != 0xc007_ea00 { return 83 }
+    if Bus.read(WDT + 4) != (612000u32 >> delay) { return 83 }
+    if Bus.read(WDT + 0x1c) != 0x12c4_0000 || Bus.read(WDT + 0x20) != 0 { return 83 }
+    if (Bus.read(WDT + 0x24) & 0xc000_0000) != 0 { return 84 }
+    if (Bus.read(WDT + 0x2c) & 0xc000_0000) != 0 { return 84 }
+    if (Bus.read(0x600b_0c28) & 0xc000_0000) != 0 { return 84 }
+    if (Bus.read(0x600b_0c30) & 0xc000_0000) != 0 { return 84 }
+    if (Bus.read(0x600b_0c38) & 0xc000_0000) != 0 { return 84 }
+    if (Bus.read(0x600b_0c40) & 0xc000_0000) != 0 { return 84 }
+    96 + delay.to_u8()
+}
+
+// BUF1 must contain the previous BUF0 on both software updates. A count
+// with any high bit set already exceeds the entire allowed boot interval.
+@inline(never)
+priv fn rtc_pair(prior: u32) -> u32 needs { Bus } {
+    if Bus.read(LP) != 0 { return 0 }
+    let old = Bus.read(LP + 12)
+    if Bus.read(LP + 16) != 0 || old == 0 || (prior != 0 && old != prior) { return 0 }
+    let now = Bus.read(LP + 4)
+    if Bus.read(LP + 8) != 0 || now <= old { return 0 }
+    if Bus.read(LP + 12) != old || Bus.read(LP + 16) != 0 { return 0 }
+    if Bus.read(LP + 4) != now || Bus.read(LP + 8) != 0 || Bus.read(LP) != 0 { return 0 }
+    now
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        let profile = rtc_profile()
+        if profile < 96 { return profile }
+        let last = rtc_pair(0)
+        if last == 0 { return 85 }
+        if last > AGE_LIMIT - 2 { return 86 }
+        let remaining: u32 = 2
+        while remaining != 0 {
+            Bus.write(LP, 0x1000_0000)
+            let current = rtc_pair(last)
+            if current == 0 { return 85 }
+            remaining -= 1
+            if current > AGE_LIMIT - remaining { return 86 }
+            if rtc_profile() != profile { return 87 }
+            last = current
+        }
+        // At the last snapshot ONLY. Not a grant, service or pin permission.
+        profile
+    }
+}

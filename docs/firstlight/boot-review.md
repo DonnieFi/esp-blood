@@ -114,6 +114,13 @@ This resolves instruction continuity, **not** hardware inputs or timing.
 | Watchdogs | [Profile and progress guards](watchdog.md); [20 countdown scenarios](watchdog.md#independent-deadline-experiment). Missing grant refuses before pin changes; TG1 flashboot also refuses. | No trusted time issuer. Service writes are not reload receipts. A grant can be well-formed and false. A terminal loop can be followed by watchdog reset and repeated entry. |
 | Pins and lights | [Full simulated takeover checks](ownership.md), [timed TX](pacing.md), hold, bounce, deadline and teardown tests. | Actual strap levels, holds, GPIO8 idle, GPIO9 isolation, RMT ownership, XTAL waveform and visible off after faults. A successful decode does not prove an LED is dark. |
 
+The separate [RTC age witness](witness.md) reads no mailbox. On the pinned
+path all eight loader snapshots follow watchdog enable, so none is a
+start time. Absolute RTC age can bound the interval **at capture only**
+under a shared, uninterrupted history and an effective stage-0 timeout.
+The same observed reads can hide a late capture or a shorter active
+timeout. The diagnostic always parks; it does not supply the missing grant.
+
 **SDK-specific gate:** remove the mailbox from any deployment path.
 Establish a bounded time source and a trustworthy minimum service margin
 before any output, or refuse. Keep startup and recovery independent of
