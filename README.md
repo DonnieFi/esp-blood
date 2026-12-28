@@ -170,3 +170,7 @@ node --test --test-concurrency=1 tests/*.tear.test.mjs
 ## Credits and licence
 
 Original work: [MIT](LICENSE). [blood-esp](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) supplies the C6 toolchain and runtime under its own [MIT licence](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/LICENSE). This repository does not distribute firmware images or private captures.
+
+## Support
+
+If this is useful, you can support it on [Ko-fi](https://ko-fi.com/donniefi).
