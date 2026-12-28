@@ -1,0 +1,46 @@
+namespace nativeentry
+
+// These are target intrinsics, not linked C functions. Selectors and masks
+// must be constants. The vector value itself goes through register allocation.
+extern service Cpu {
+    fn clear_bits(csr: u16, bits: u8) -> () = "__blood_c6_clear_bits"
+    fn write(csr: u16, value: u32, checkpoint: u8) -> () = "__blood_c6_write"
+    fn read(csr: u16) -> u32 = "__blood_c6_read"
+    fn fence_instruction() -> () = "__blood_c6_fence_instruction"
+    fn stack(top: u32, bytes: u32) -> () = "__blood_c6_stack"
+    fn zero(address: u32) -> () = "rv_zero32"
+}
+
+extern service Application {
+    fn enter() -> u8 = "esp_app_main"
+}
+
+priv const MSTATUS: u16 = 0x300
+priv const GLOBAL_ENABLE: u8 = 1 << 3
+priv const MIE: u16 = 0x304
+priv const MTVEC: u16 = 0x305
+priv const ABI_ENTRY: u8 = 1
+
+// No inherited stack. The selected layout must agree with the linked trap
+// and stack; also reject a coerced vector or mode on the running CPU.
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { nativeentry.Cpu, nativeentry.Application } {
+        Cpu.clear_bits(MSTATUS, GLOBAL_ENABLE)
+        Cpu.write(MIE, 0, 0)
+        Cpu.fence_instruction()
+        Cpu.write(MTVEC, VECTOR, ABI_ENTRY)
+        if Cpu.read(MTVEC) != VECTOR { while true {} }
+
+        // Duet and Wake clear a workspace. Keep the low guard page untouched.
+        let cursor: u32 = CLEAR_FROM
+        while cursor < CLEAR_UNTIL {
+            Cpu.zero(cursor)
+            cursor += 4
+        }
+        Cpu.stack(STACK_BASE + STACK_BYTES, STACK_BYTES)
+        let _ = Application.enter()
+        while true {}
+        0
+    }
+}

@@ -1,0 +1,25 @@
+namespace supervised
+
+extern service Cpu {
+    fn read(csr: u16) -> u32 = "__blood_c6_read"
+}
+
+extern service Bus {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+priv const MSTATUS: u16 = 0x300
+priv const MIE: u16 = 0x304
+priv const MTVEC: u16 = 0x305
+priv const MIP: u16 = 0x344
+
+// Keep the original supervisor's checks. VECTOR comes from the same linked
+// layout as the reset root. Do not acknowledge any pending interrupt.
+priv fn quiet() -> bool needs { Cpu, Bus } {
+    if (Cpu.read(MSTATUS) & 8) != 0 || Cpu.read(MIE) != 0 { return false }
+    if Cpu.read(MTVEC) != VECTOR || Cpu.read(MIP) != 0 { return false }
+    if Bus.read(0x2000_1000) != 0 || Bus.read(0x2000_100c) != 0 { return false }
+    if Bus.read(0x6001_0134) != 0 || Bus.read(0x6001_0138) != 0 { return false }
+    Bus.read(0x6001_013c) == 0
+}

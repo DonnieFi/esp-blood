@@ -1,0 +1,9 @@
+Package {
+    name: "c6failure"
+    version: "0.1.0"
+    entry: "c6failure.main"
+    ffi: Ffi { symbols: [
+        "c6_fault_bounds_check", "c6_fault_requires_violation", "c6_fault_integer_overflow",
+        "c6_fault_assertion_failed"
+    ] }
+}

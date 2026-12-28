@@ -1,0 +1,6 @@
+Package {
+    name: "supervised"
+    version: "0.1.0"
+    entry: "supervised.main"
+    ffi: Ffi { symbols: ["__blood_c6_read", "esp_mmio_read32", "esp_mmio_write32"] }
+}

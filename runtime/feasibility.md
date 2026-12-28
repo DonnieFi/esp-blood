@@ -11,6 +11,7 @@ same startup, fault, timing and recovery behavior.
 | --- | --- |
 | Blood application | The USB preflight and [native10 node](https://github.com/DonnieFi/openclaw-esp-blood/blob/80265a22a4350fa761125abe633f59639c2b9d52/README.md) ran on a C6. They use C/assembly platform services. The node is not the old C application calling a Blood effect. |
 | No C runtime linked | [First Light](../docs/firstlight/README.md) demonstrates this in SRAM simulation. Its hand-written startup/MMIO assembly and generated entry wrapper are still executable. This timed ELF is not a boot image. |
+| All instructions in a standalone program have Blood source | [17 offline builds](../docs/firstlight/c6-roots.md), including Flight and Duet (25,682 instruction bytes combined), use explicit Blood CPU operations, addresses and faults. The custom Blood target pass and LLVM are still required. |
 | Every executable part we put in flash authored in Blood | **Not demonstrated.** This includes the mutable second-stage bootloader, all app code, static libraries, assembly and generated executable glue. A partition table, header or checksum is data. Host tools do not run on the device, but any code they insert does. |
 | Only Blood executes from reset | **No.** The immutable silicon boot ROM runs before anything stored in external flash. Report any ROM services separately, even when no ROM implementation bytes are in the app. |
 

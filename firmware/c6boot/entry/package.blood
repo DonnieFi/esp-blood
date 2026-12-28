@@ -1,0 +1,10 @@
+Package {
+    name: "nativeentry"
+    version: "0.1.0"
+    entry: "nativeentry.main"
+    ffi: Ffi { symbols: [
+        "__blood_c6_clear_bits", "__blood_c6_write", "__blood_c6_read",
+        "__blood_c6_fence_instruction", "__blood_c6_stack",
+        "rv_zero32", "esp_app_main"
+    ] }
+}

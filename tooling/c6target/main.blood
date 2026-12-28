@@ -1,0 +1,262 @@
+namespace c6target
+
+// Lower Blood's typed CPU intrinsics for the pinned LLVM 19 backend.
+// Do not synthesize a reset routine, a trap handler or a failure function.
+priv fn replace_once(s: str, old: str, new: str) -> str {
+    assert s.split(old).len() == 2
+    s.replace(old, new)
+}
+
+// Only change the calling convention and give LLVM the register constraint.
+// Both the stack reservation and the value to install come from the program.
+priv fn reset(ir: str) -> str {
+    let src = replace_once(ir, "minsize noinline nounwind", "minsize naked noinline nounwind")
+    // Match the ILP32 result extension of the actual linked Blood application.
+    src = replace_once(src, "call i8 () @esp_app_main()", "call zeroext i8 () @esp_app_main()")
+    src = replace_once(src, "declare i8 @esp_app_main()", "declare zeroext i8 @esp_app_main()")
+    let call = "call void (i32, i32) @__blood_c6_stack("
+    let parts = src.split(call)
+    assert parts.len() == 2
+    let args = parts[1].split(")")[0].clone()
+    let pair = args.split(", ")
+    assert pair.len() == 2 && pair[0].starts_with("i32 ")
+    let size = number(typed(pair[1], "i32 "), 524288)
+    assert size > 0 && size % 16 == 0
+    let s = replace_once(src, "$call$args)", "call void @llvm.write_register.i32(metadata !2, ${pair[0]})")
+    s.push("\n@stack = global [$size x i8] zeroinitializer, section \".stack\", align 16\n")
+    s.push("declare void @llvm.write_register.i32(metadata, i32)\n!2 = !{!\"sp\"}\n")
+    s
+}
+
+// Specialized marker calls carry static selector operands by name. No
+// argument register is reserved for metadata; an ordinary SSA value, when
+// present, is carried through the backend as the sole ABI argument.
+priv const PRIM: str = "@__blood_c6_"
+priv const MARK: str = "__c6op_"
+
+priv fn number(value: str, max: u64) -> u64 {
+    let parsed = try { std.num.parse_u64(value)? } catch {
+        std.Malformed { .. } => { assert false; 0 },
+        std.Overflow {} => { assert false; 0 }
+    }
+    assert parsed <= max
+    parsed
+}
+
+priv fn typed(raw: str, prefix: str) -> str {
+    assert raw.starts_with(prefix)
+    let parts = raw.split(prefix)
+    assert parts.len() == 2 && parts[0].is_empty() && !parts[1].is_empty()
+    parts[1].clone()
+}
+
+priv fn checked_csr(raw: str) -> u64 { number(typed(raw, "i16 zeroext "), 4095) }
+priv fn checked_u8(raw: str, max: u64) -> u64 { number(typed(raw, "i8 zeroext "), max) }
+
+priv struct Primitive {
+    name: str
+    param: str
+    operand: str
+    result: str
+}
+
+priv fn specialize(op: str, signature: str, raw: str) -> Primitive {
+    let args = raw.split(", ")
+    let name = ""
+    let param = ""
+    let operand = ""
+    let result = "void"
+    if op == "fence_instruction" {
+        assert raw.is_empty() && signature == "void ()"
+        name = "${MARK}fence"
+    } else {
+        let csr = checked_csr(args[0])
+        if op == "clear_bits" {
+            assert signature == "void (i16, i8)" && args.len() == 2
+            let field = checked_u8(args[1], 31)
+            name = "${MARK}clear.${csr}.${field}"
+        } else if op == "write" {
+            assert signature == "void (i16, i32, i8)" && args.len() == 3
+            let value = typed(args[1], "i32 ")
+            let checkpoint = checked_u8(args[2], 1)
+            if value == "0" {
+                name = "${MARK}zero.${csr}.${checkpoint}"
+            } else {
+                name = "${MARK}write.${csr}.${checkpoint}"
+                param = "i32"
+                operand = args[1].clone()
+            }
+        } else if op == "read" {
+            assert signature == "i32 (i16)" && args.len() == 1
+            result = "i32"
+            name = "${MARK}read.${csr}"
+        } else {
+            assert op == "snapshot" && signature == "void (i16, i8, i8)" && args.len() == 3
+            let dst = checked_u8(args[1], 31)
+            // Only t0..t2 and t3..t6 are admissible stackless scratch regs.
+            assert (dst >= 5 && dst <= 7) || (dst >= 28 && dst <= 31)
+            let checkpoint = checked_u8(args[2], 2)
+            assert checkpoint != 1
+            name = "${MARK}snapshot.${csr}.${dst}.${checkpoint}"
+        }
+    }
+    Primitive { name: name, param: param, operand: operand, result: result }
+}
+
+priv fn lower_ops(ir: str) -> str {
+    let out = ""
+    let declarations = ""
+    for line in ir.lines() {
+        if !line.contains(PRIM) {
+            out.push(line)
+            out.push("\n")
+            continue
+        }
+        if line.starts_with("declare ") { continue }
+        let halves = line.split(PRIM)
+        assert halves.len() == 2
+        let left = halves[0].split("call ")
+        assert left.len() == 2
+        let right = halves[1].split("(")
+        assert right.len() == 2
+        let raw = right[1].split(")")
+        assert raw.len() == 2 && raw[1].is_empty()
+        let op = specialize(right[0], left[1].trim(), raw[0])
+        let assignment = left[0].clone()
+        assert (assignment == "  " && op.result == "void") || (assignment.ends_with(" = ") && op.result == "i32")
+        out.push("${assignment}call ${op.result} @${op.name}(${op.operand})\n")
+        let decl = "declare ${op.result} @${op.name}(${op.param}) nounwind\n"
+        if !declarations.contains(decl) { declarations.push(decl) }
+    }
+    out.push(declarations)
+    out
+}
+
+priv fn label(checkpoint: str) -> str {
+    if checkpoint == "0" { return "" }
+    if checkpoint == "1" { return ", post-instr-symbol <mcsymbol abi_entry>" }
+    assert checkpoint == "2"
+    ", post-instr-symbol <mcsymbol fault_park>"
+}
+
+priv fn select(marker: str, input: str) -> str {
+    let ty = marker.split(".")
+    let op = ty[0]
+    if op == "fence" {
+        assert ty.len() == 1 && input.is_empty()
+        return "    FENCE_I"
+    }
+    let csr = number(ty[1], 4095)
+    if op == "clear" {
+        assert ty.len() == 3 && input.is_empty()
+        let field = number(ty[2], 31)
+        return "    $$x0 = CSRRCI ${csr}, ${field}"
+    }
+    if op == "write" || op == "zero" {
+        assert ty.len() == 3
+        assert (op == "write" && input.starts_with("%")) || (op == "zero" && input.is_empty())
+        let src = if op == "zero" { "$$x0" } else { input.clone() }
+        let post = label(ty[2])
+        return "    $$x0 = CSRRW ${csr}, ${src}${post}"
+    }
+    assert op == "snapshot" && ty.len() == 4 && input.is_empty()
+    let reg = number(ty[2], 31)
+    assert (reg >= 5 && reg <= 7) || (reg >= 28 && reg <= 31)
+    let post = label(ty[3])
+    "    $$x${reg} = CSRRS ${csr}, $$x0${post}"
+}
+
+// Match the argument copy local to this call, never the first copy in a
+// function. Keep return values in LLVM's own virtual register. Reject a
+// changed pinned-LLVM call shape instead of guessing where the operand went.
+priv fn early(mir: str) -> str {
+    let out = ""
+    let pending_copy = ""
+    let pending_read = ""
+    let call = "    PseudoCALL target-flags(riscv-call) @${MARK}"
+    for line in mir.lines() {
+        if !pending_read.is_empty() {
+            if line.starts_with("    ADJCALLSTACKUP ") {
+                out.push(line)
+                out.push("\n")
+                continue
+            }
+            assert line.starts_with("    %") && line.ends_with(" = COPY $$x10")
+            let dst = line.split(" = COPY ")[0]
+            out.push("${dst} = CSRRS ${pending_read}, $$x0\n")
+            pending_read = ""
+            continue
+        }
+        if line.starts_with(call) {
+            let marker = line.split(call)[1].split(",")[0].clone()
+            if marker.starts_with("write.") {
+                assert pending_copy.starts_with("    $$x10 = COPY %") && line.contains(", implicit $$x10,")
+                let src = pending_copy.split(" COPY ")[1]
+                out.push(select(marker, src))
+                out.push("\n")
+                pending_copy = ""
+                continue
+            }
+            assert pending_copy.is_empty()
+            if marker.starts_with("read.") {
+                assert line.ends_with(", implicit-def $$x10")
+                pending_read = "${number(marker.split(".")[1], 4095)}"
+                continue
+            }
+            out.push(select(marker, ""))
+            out.push("\n")
+            continue
+        }
+        if !pending_copy.is_empty() {
+            out.push(pending_copy)
+            out.push("\n")
+            pending_copy = ""
+        }
+        if line.starts_with("    $$x10 = COPY %") {
+            pending_copy = line.clone()
+        } else {
+            out.push(line)
+            out.push("\n")
+        }
+    }
+    assert pending_read.is_empty() && pending_copy.is_empty()
+    out
+}
+
+// Keep the direct application call through register allocation. The target
+// name comes from the actual MIR call, not a target-side address constant.
+priv fn late(mir: str) -> str {
+    let out = ""
+    let start = false
+    let count = 0u64
+    let prefix = "    PseudoCALL target-flags(riscv-call) @"
+    for line in mir.lines() {
+        if line.starts_with("name:") { start = line.ends_with(" _start") }
+        if start && line.starts_with(prefix) {
+            let dest = line.split(prefix)[1].split(",")[0]
+            assert line.contains(", implicit-def dead $$x1,") && line.contains(", implicit-def $$x2")
+            assert !dest.starts_with(MARK) && !line.contains(", implicit $$x")
+            out.push("    $$x1 = JAL @${dest}, post-instr-symbol <mcsymbol park>\n")
+            count += 1
+        } else {
+            out.push(line)
+            out.push("\n")
+        }
+    }
+    assert count == 1
+    out
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        assert args.len() == 1
+        let src = std.sys.Stdio.read_all_bytes(16 * 1024 * 1024)?.to_str()?
+        let mode = args[0]
+        let code = if mode == "reset" { lower_ops(reset(src)) }
+            else if mode == "ops" { lower_ops(src) }
+            else if mode == "early" { early(src) }
+            else { assert mode == "late"; late(src) }
+        std.sys.Stdio.write_out(code)?
+    }
+}

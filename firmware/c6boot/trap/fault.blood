@@ -1,0 +1,25 @@
+namespace machine.fault
+
+// There is no usable interrupted stack. Preserve each snapshot in its chosen
+// architectural scratch register, rather than returning through the C ABI.
+extern service Capture {
+    fn snapshot(csr: u16, register: u8, checkpoint: u8) -> () = "__blood_c6_snapshot"
+}
+
+priv const MCAUSE: u16 = 0x342
+priv const MEPC: u16 = 0x341
+priv const MTVAL: u16 = 0x343
+priv const T0: u8 = 5
+priv const T1: u8 = 6
+priv const T2: u8 = 7
+priv const FAULT_PARK: u8 = 2
+
+pub fn main() -> u8 {
+    provide { machine.fault.Capture } {
+        Capture.snapshot(MCAUSE, T0, 0)
+        Capture.snapshot(MEPC, T1, 0)
+        Capture.snapshot(MTVAL, T2, FAULT_PARK)
+        while true {}
+        0
+    }
+}

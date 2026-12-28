@@ -1,0 +1,28 @@
+namespace moves
+
+extern service Bytes {
+    fn read(address: u32) -> u8 = "rv_read8"
+    fn write(address: u32, value: u8) -> () = "rv_write8"
+}
+
+// LLVM memcpy: valid non-overlapping live addresses, length capped before access.
+@overflow(wrap)
+@inline(never)
+pub fn copy(dst: u32, src: u32, n: u32) -> u32 needs { Bytes } {
+    assert n <= 336
+    let i: u32 = 0
+    while i < n {
+        Bytes.write(dst + i, Bytes.read(src + i))
+        i += 1
+    }
+    dst
+}
+
+// Frontend reachability only; the link discards this entry.
+pub fn main() -> u8 {
+    provide { moves.Bytes } {
+        let n = Bytes.read(0x100000).to_u32()
+        let dst = copy(0x102000, 0x102200, n)
+        (dst & 255).to_u8()
+    }
+}

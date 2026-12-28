@@ -1,0 +1,5 @@
+Package {
+    name: "c6target"
+    version: "0.1.0"
+    entry: "c6target.main"
+}

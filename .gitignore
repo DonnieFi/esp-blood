@@ -55,5 +55,7 @@ node_modules/
 !/firmware/flight/ram.ld
 !/docs/firstlight/flight.json
 !/docs/firstlight/c6.json
+!/docs/firstlight/c6-roots.json
+!/firmware/c6boot/store/ram.ld
 !/docs/firstlight/witness.json
 !/docs/firstlight/signal.json

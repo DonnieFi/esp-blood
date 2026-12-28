@@ -1,0 +1,38 @@
+namespace c6failure
+
+// The two IDs belong to the compiler ABI. First Light records architectural
+// mcause/mepc/mtval, not the hosted runtime diagnostic payload.
+// Signal-safe C entries lower failed assertions directly to the architectural
+// trap; using ordinary Blood traps here would recurse into these same hooks.
+@c_fn("c6_fault_bounds_check", signal_safe: true)
+@inline(never)
+pub fn bounds_check(_fn_id: u32, _expr_id: u32) -> () {
+    assert false
+}
+
+@c_fn("c6_fault_requires_violation", signal_safe: true)
+@inline(never)
+pub fn requires_violation(_fn_id: u32, _expr_id: u32) -> () {
+    assert false
+}
+
+@c_fn("c6_fault_integer_overflow", signal_safe: true)
+@inline(never)
+pub fn integer_overflow(_fn_id: u32, _expr_id: u32) -> () {
+    assert false
+}
+
+@c_fn("c6_fault_assertion_failed", signal_safe: true)
+@inline(never)
+pub fn assertion_failed(_fn_id: u32, _expr_id: u32) -> () {
+    assert false
+}
+
+// Frontend-only root. Each freestanding link selects the three hooks it needs.
+pub fn main() -> u8 {
+    bounds_check(0, 0)
+    requires_violation(0, 0)
+    integer_overflow(0, 0)
+    assertion_failed(0, 0)
+    0
+}

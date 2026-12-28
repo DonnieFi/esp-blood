@@ -1,5 +1,9 @@
 # A/B store on simulated RV32
 
+For the separate 3,818-byte build with Blood startup, fault hooks and
+bounded copy, see [the C6 source replay](../../docs/firstlight/c6-roots.md).
+The commands and exhaustive cut results below refer to the original build.
+
 From the repository root, use the [First Light tool versions and pinned
 local blood-esp checkout](../../docs/firstlight/README.md#reproduce-it).
 With Blood and LLVM on `PATH`, Unicorn and pyelftools on `PYTHONPATH`,

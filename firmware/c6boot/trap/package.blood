@@ -1,0 +1,6 @@
+Package {
+    name: "machine"
+    version: "0.1.0"
+    entry: "machine.fault.main"
+    ffi: Ffi { symbols: ["__blood_c6_snapshot"] }
+}

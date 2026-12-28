@@ -1,0 +1,22 @@
+namespace nativeentry
+
+// Direct-mode addresses in the pinned First Light layouts. The build
+// selects one constant for both reset and quiet(); the link must agree.
+priv const VECTOR_CPU: u32 = 0x4080_0100
+priv const VECTOR_CLOCK: u32 = 0x4080_0800
+priv const VECTOR_WATCH: u32 = 0x4080_1100
+priv const VECTOR_PINS: u32 = 0x4080_0800
+priv const VECTOR_TX: u32 = 0x4080_1700
+priv const VECTOR_PACE: u32 = 0x4080_1800
+priv const VECTOR_SESSION: u32 = 0x4080_2700
+priv const VECTOR_ARRIVAL: u32 = 0x4080_0500
+priv const VECTOR_OWNED: u32 = 0x4080_2c00
+priv const VECTOR_INHERITED: u32 = 0x4080_0500
+priv const VECTOR_BEACON: u32 = 0x4080_0300
+priv const VECTOR_SIGNAL: u32 = 0x4080_0700
+priv const VECTOR_WITNESS: u32 = 0x4080_0600
+priv const VECTOR: u32 = VECTOR_SESSION
+priv const STACK_BASE: u32 = 0x4080_c000
+priv const STACK_BYTES: u32 = 16384
+priv const CLEAR_FROM: u32 = 0
+priv const CLEAR_UNTIL: u32 = 0

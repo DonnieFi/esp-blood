@@ -1,0 +1,2515 @@
+{
+  "scope": "Separate offline C6 programs. ROM, radio and host tools excluded. CPU operations need c6target.",
+  "pair": {
+    "blood_root": 25412,
+    "glue": 0,
+    "assembly": 0,
+    "c_runtime": 0,
+    "vendor": 0,
+    "unknown": 0,
+    "alignment": 208,
+    "blood_std": 132,
+    "blood_sram": 32,
+    "blood_cpu": 76,
+    "blood_address": 24,
+    "blood_fault": 6
+  },
+  "sources": {
+    "docs/firstlight/beacon.json": "aa3f38781b188b63c3ae2366b126f69dc48af653ff3c3e0bfdebbe384272f5e3",
+    "docs/firstlight/direct-arrival.json": "39a3ddb0a2191dd8d86830ecaa7491959e285cfc04a3cfedee43018f4220eb84",
+    "docs/firstlight/direct-inherited.json": "1f3072bca2e0b6225a6d41dd43e157142ced3dc0289e67c12b629562a395b6b6",
+    "docs/firstlight/direct-owned.json": "366f461a53c1102250dba24b9cfe66660d47502661cf6651f87baeee330d57f5",
+    "docs/firstlight/duet-confirmed.json": "12492da13f6876cf1191b1a4f0526ea8f12f5fdab730a890da2b81e3ea2da7a2",
+    "docs/firstlight/elf-ledger.json": "f139bed11248de0b2496dce8266ed12b1c326667686d8656f28f3745914aedd3",
+    "docs/firstlight/flight.json": "085b9bc171b0de448695da4b06e77c1edadb3ec8c9d72ebae30505cc4fcf20db",
+    "docs/firstlight/signal.json": "fd170cc5948d12789ab20def60f8059eaa1b2579f1d5cd5c556a4c222bf6e8f9",
+    "docs/firstlight/wake.json": "9b0252912c27733f04b70c87c0eeb9c60ec9a608c78df6f1cf2f5d22365db6eb",
+    "docs/firstlight/witness.json": "c6445608560e998fe44a67fbe3961479a7448a6d835edb5d467ee3f11860bf05",
+    "firmware/c6boot/copy/main.blood": "85f2d6be002623de93869c089dfa2d287dbb681b58e3c4fca982369fa5532b4b",
+    "firmware/c6boot/entry/main.blood": "c11ad59dcf38abc9ca2452ebedd611fa611f43f84dfe405db68ef4891ba3eb53",
+    "firmware/c6boot/entry/package.blood": "568e10d0f76c9d43c5abc05ed89a8f091424914bb1d5f12fbd4ed3c8ad76d8c9",
+    "firmware/c6boot/failures/main.blood": "854482f4f7a5e3b40ab5c195073f6f39c74030ea3a4799e2a1b704814689f6c5",
+    "firmware/c6boot/failures/package.blood": "8fc1fe033723d028d16e440605263ad3f48bc48ab2bb8f3a582e5a673fe5c62f",
+    "firmware/c6boot/layout/duet.blood": "25f24342356e70aee49fa24f05c2bf186e6cdfd043290ebf62530d2437bf3a38",
+    "firmware/c6boot/layout/flight.blood": "87bee2e30be015577eb97880f8fc10b0145ac52f661ce5607fcf19c150dd18d0",
+    "firmware/c6boot/layout/supervised.blood": "49601345a65c59181571ff5587c3fc38bf1596f62520a21e17f5d330d47f3d21",
+    "firmware/c6boot/layout/wake.blood": "192982a45e4d9dcc631961b72510028a3a398c24f345e0ccff5066809679a4e2",
+    "firmware/c6boot/session/cpu.blood": "b7e502b44160712b0612c1d8760c8f18b9d9840c0881d5d8af4f596f32458600",
+    "firmware/c6boot/session/package.blood": "3306791e4a47d536b17dad9048e773f3c024fe01ca71b7a514b7bc622315b2fe",
+    "firmware/c6boot/store/main.blood": "a6efad251ca3df36874120d8cc317da0d21d2432245756816ef1574e9cd6c19d",
+    "firmware/c6boot/store/package.blood": "9cc26a89c9459deeafd42311834aeb1762d72fa6ec9ab2642a17638b4a869a6d",
+    "firmware/c6boot/store/ram.ld": "b7081fe4ae5f21884eb3275b92905e9344bf4418a82c7a88a0677707904d3d6c",
+    "firmware/c6boot/trap/fault.blood": "d2849aaeecfb333995b13a6c99c2dedd2ed3da2b13d17f6dd4f78719d07f4f26",
+    "firmware/c6boot/trap/package.blood": "f985996976334536a16df25926a19a458ec13183973375ea7734ca87d476260a",
+    "firmware/sram_bus/main.blood": "f8f5b1d563db41e698dd697cb52e4a81076ec77e612c02437fa9a27d76686891",
+    "firmware/sram_bus/package.blood": "c01999d0528bc43715aa493eaf04ce4856e088725b91c99151f032981bd4b48e",
+    "firmware/supervised/clock.blood": "382bc20905d169109fcee4a0e63427341a6259863ae1a0170f0f744553b1fa4a",
+    "firmware/supervised/cpu.blood": "55595ec8f4412c785dfd1cc152f224b03b2b8612d20796d79535dee23577bafb",
+    "firmware/supervised/driver.blood": "554fb3710986d70bd6cee897ca8cfb35a4bfef23933a803e1cbcac405e222544",
+    "firmware/supervised/package.blood": "12354369bb132d809d017ea8683924251c0861cedcfb5629c1db29ce79acef41",
+    "firmware/supervised/pins.blood": "4e0ff8a2680daf4fb62f21b7d8e17fa3978af72fe57564cbc4ecb82996e85ebf",
+    "firmware/supervised/probes/arrival.blood": "b5906974a29a47e611af449144567c6d676e068e86de1d56c9e3eb07186d0ae7",
+    "firmware/supervised/probes/beacon.blood": "14d3751e0d56bbdd4221cb2ac830f24bb841ad48956926881905506da4dde0bb",
+    "firmware/supervised/probes/clock.blood": "c6892ac987b2a5d285b826a24c844c432f34a47ddf883d4e6718598f589578f7",
+    "firmware/supervised/probes/cpu.blood": "b5c21e021c4a994a39933808cb89763c1dc993297d871a05029828df2adf9a36",
+    "firmware/supervised/probes/inherited.blood": "2e68ebf7f56041f35a6bb8c2da5094d0753bd2f5889e19d517e3eaba5842cf37",
+    "firmware/supervised/probes/owned.blood": "12545b83a7f3191f18646586b6b70358bf8c173c0164282c51d9b0d7fb35bdbc",
+    "firmware/supervised/probes/pace.blood": "07c75488f90b7d4fca159d84d3c18a690399314c6d55a90907ef8dfac91f051b",
+    "firmware/supervised/probes/pins.blood": "cf7363ab0ab7fec83542007f0b7ec99b8395c86ba97da02d08e32dcce6979a82",
+    "firmware/supervised/probes/session.blood": "3a0cdb0823ad2c63ae00cfd05cfc14568f4f13217ace781994f1b7f5fae65d3f",
+    "firmware/supervised/probes/signal.blood": "2e678204881e9493d3b2cfdea41390c449c8d8e6779f15ae2a036b80db794fdf",
+    "firmware/supervised/probes/tx.blood": "6f506a7a32e8a779d7a6fba61bb3550445303aae519fabc04e9c6bbd56c60ed1",
+    "firmware/supervised/probes/watch.blood": "dd893e793fce2133052d4fd31246e96e5a420e975985efe7cb643919a5cf7618",
+    "firmware/supervised/probes/witness.blood": "f76d970b0b12661df2d7c7ebf8193552aa384651395fdedaeb28e259bcfa1070",
+    "firmware/supervised/reset.blood": "7517fe9b146d3d9551fb8f082612f059492d94037b0fa28b78a4db80a5bf3a39",
+    "firmware/supervised/session.blood": "eb175e25de4ea2770a4cbe78bb86af9299816fb606fb3964599ae7e538108b6a",
+    "firmware/supervised/watch.blood": "1ab6feb36f2dd291d5e03eb64fc19469b88ea2f2a1b4cdd8ca9887487b6cb615",
+    "runtime/moves/package.blood": "1bebbce4db8e9e0eae167fa3a627da2b369f6c6d2324e58a99bd371c136dae34",
+    "runtime/store-rv32/ledger.json": "0ad8d6eb634a1f9d466d1ef56d6b2daad3b7e4b83fb3c502eecb0ce817a455c8",
+    "tooling/build_c6.py": "f3c8d9b335a028c262542846591d3075c1e58fd737a743fb749a20e6980587bd",
+    "tooling/build_c6roots.py": "d0ebca2e90add74921f09cff38dfdf07da7961d267a8323ad0bf41aa48b28e14",
+    "tooling/c6_ledger.py": "ce684f1886c73806b89e191cf8b64aabc1550e8a08642e232e86a0a2ca3f33d6",
+    "tooling/c6_services.py": "09fcb0bafcc13f9ccc74f74d4a9a68115b0f392fa3bf3711ec6eede567249b6a",
+    "tooling/c6failure_abi.py": "25025197d26534ece7d31b4af100ddfdf39d800956ab5c14bd8a3b2b69d7766e",
+    "tooling/c6isel/main.blood": "ce1454abd869c64afd71e0b8a32d0e534d1137d4a22735ce54fa3cd2835b44b3",
+    "tooling/c6isel/package.blood": "6b072b2279c431acd7802f4153fa40342b8b1bebead8c7534f7a5ba4ff13a72f",
+    "tooling/c6roots_ledger.py": "03e5e44e23bce6945ebf19b7749bbdbbaf1b4e2245158cc6ed68fd80984dcd16",
+    "tooling/c6target/main.blood": "16ccb5d3a1d1cd7b60aee95441ed13ef83b9932ac23791302491eed7cb2c3c15",
+    "tooling/c6target/package.blood": "3c05fe460c59d2fc2b53cfb03882989d555f006d9a4ff41e41eb5309a132c16e"
+  },
+  "accessor": "ee6948581069b99cae7fe9d3789725aab663681afcdc63c6fe9cbfd8c27511ed",
+  "profiles": {
+    "flight": {
+      "reference_elf": "f7bf4f72d5b96ea1ab78d2a8c28e11c4592eea3cd12f1aa377dfd20bca036dc7",
+      "text": "8ca58ca2874d6f36ca3dbd7f516b2b0fc197da5e53a4e88556563654bea1a94d",
+      "ledger": {
+        "rx": 782,
+        "bytes": {
+          "blood_root": 664,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 58,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 40,
+          "blood_address": 12,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40860000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4086000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40860014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4086001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40860020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40860024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40860028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4086002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40860034",
+            262,
+            "blood_root"
+          ],
+          [
+            "0x4086013a",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4086013e",
+            392,
+            "blood_root"
+          ],
+          [
+            "0x408602c6",
+            58,
+            "alignment"
+          ],
+          [
+            "0x40860300",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4086030c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "3564a602306d142183a1df3d485d54d9edbcb0489f05718a46dd21fc45e11fe7",
+        "esp_app_main.ll": "e5509e4f3b1e4cb42c9ba7324c387448712b12a7eba152380bf5ee839175b323",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "a1962801b0147b84d28a39bf8c5edc4b1147f62736f6fb166f4d2b28cff4db43",
+        "ram.ld": "d31666439ae6c71e9a1ccef946fa3bdcb70e6ec85196c4f91718aa27144ced94",
+        "linked.bc": "7fa80cbb91e7cfdca1a0ed2f88b5a4a965d1358e49ba1764550145d018c5ee14",
+        "machine.ll": "de6db9a27784e58ce5fd80df6326547fb039a0d90665db6c7f3d1b2053946a35",
+        "raw.mir": "0f27964ae22e94a1707af0978ad0f18851df1c76b856aedfbacfb68cece5a28a",
+        "selected.mir": "c2300f798ec632d28798c03b28d0a2b5adabdf80fbd64d8c4c8191fec8055e40",
+        "relaxed.mir": "2aba2060e88e791da924e6c905c3371c9a67be7651d59d431839af5ec705635e",
+        "direct.mir": "8e784c093463503562351c3d57e7d3a7c7c4f0396b31a8599ab0a937052f5e6c",
+        "selected.o": "1c987d8a6e9bd3295ae985048befb44ee4a118d94cde3d0d4ca9bc9c02f200c6",
+        "machine.o": "e189f739b25c77f71d1ca87eaa4d3903882c67bde29b29352f5fa9865dcbff89",
+        "relay.map": "32238b382774517416ba1b2b43784716547b4044a4a10478198a797e3d285f90",
+        "relay.elf": "0f2fb29636d609774dc26d1abad3f0000a819b6a86699ed4c783296496ee938f",
+        "disassembly.txt": "ea6e9a266e1969b102849f4e4a8dedf84f75bc927e5ebd99a35ae9dcf0acfc57",
+        "symbols.txt": "605106505b8b24042862a3dc4b7fd5805020143e8630442ee4e0d33a76d8f6bc",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "a5bc53881da9e7064d71113d7cff32bce9bc7c01af693a1499e21c3e36bcdc07"
+      }
+    },
+    "duet": {
+      "reference_elf": "7b08744233949eeda4e8098653706bf4c3b96a8a68ddbc0812b42433165f2aa8",
+      "text": "d26d1e74fbeea930535eeee7478dc7d2fd81eca38223dfc483d9bc9799213b2b",
+      "ledger": {
+        "rx": 25108,
+        "bytes": {
+          "blood_root": 24748,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 150,
+          "blood_std": 132,
+          "blood_sram": 24,
+          "blood_cpu": 36,
+          "blood_address": 12,
+          "blood_fault": 6
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            18,
+            "blood_root"
+          ],
+          [
+            "0x4080002e",
+            4,
+            "blood_sram"
+          ],
+          [
+            "0x40800032",
+            6,
+            "blood_root"
+          ],
+          [
+            "0x40800038",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x4080003c",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800040",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800044",
+            20,
+            "blood_sram"
+          ],
+          [
+            "0x40800058",
+            168,
+            "blood_root"
+          ],
+          [
+            "0x40800100",
+            132,
+            "blood_std"
+          ],
+          [
+            "0x40800184",
+            24550,
+            "blood_root"
+          ],
+          [
+            "0x4080616a",
+            150,
+            "alignment"
+          ],
+          [
+            "0x40806200",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080620c",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080620e",
+            6,
+            "blood_fault"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "6ab9562917af55f349f4a4a05ef16a8078355913b92b93c0a047e28e0a935432",
+        "ether.ll": "bfb1866e52d3cd71e39529f5ae3709a498ff2a12d84512bb0cc9d3c79d5a3831",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "moves.ll": "0966e6dc8de4052deaed3aa1d8c9d758270a2e7a0f1289a9fc7985d8aca48dcb",
+        "globals.ll": "e0f61e298fac9dd82a0c566ab0842d3aa6f49ffbc6e032f6a7ef5a0743ef3629",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "failures.ll": "ced61890d98091ffbf60df3dc45a6695e6117d3f89ab01a597aa45173fc3a24b",
+        "_start.ll": "fec1b4f03201074fea2bb229a2c2897f2f1c51482fa854c5b6db660c9681d412",
+        "ram.ld": "efa8b9f2ebd6b9b83bd52fe5d12fcd1792b813d7df3aee76dee5ad6b5b79139f",
+        "linked.bc": "732bd9d5e03ba9a3b01753141946d0ad149a5a22ed75c209a6bd10c2a6f70b81",
+        "machine.ll": "63a9e28ff32c86d01538d61f3c47560cad42ec376befb64aef739c0da5220e3b",
+        "raw.mir": "1d37c9ac75a2ff1f9e7a99d57e389ed05e5860c9777633c1ed3b12e76812a918",
+        "selected.mir": "bb0d838df99d9bdb3b286a3681bfaa7bbee92963fa33b49b05154f90b10e2c86",
+        "relaxed.mir": "a2b4f2688b8ad93d6575d9682f8e55aaf67b93c53b3a390c562b7bf2d4bfe925",
+        "direct.mir": "b8a72c7cbda6bbbb3d0d9790727baefc3bee117830ca16806017ae96c8fadf4f",
+        "selected.o": "bb78abb707eef95e9e6f20f8865bf5ef89c2aeb77870b2453b8e8bf8409d02fc",
+        "machine.o": "09e0968dab11eeb7ac4ed8e80b70d49e8ce29ee4f1839f634d3934b3258f714f",
+        "duet.map": "b2cfae3062aaa7b1a61e44c3215b01f88679b535e43fe8cf3fda560fb63587b5",
+        "duet.elf": "1452421d388b43f0567b29d5a843a585c121251b8c08ff5ee82bcffaa9c20a6d",
+        "disassembly.txt": "8cf7a2c9dd072732e5c004938c1190e2640b00062cc103f5962ad9f6a502f7f7",
+        "symbols.txt": "7cdb9ea2d92b9b6008bcc51c0f93bc3fa6c9ffdf57ae50d8acee51f50c54c055",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "assertions.ll": "7adbf75c09e6e96605f078a43c9719d9c87226a3cc8d82b0beb1936e2996b062"
+      }
+    },
+    "cpu": {
+      "reference_elf": "2d33fdfdd063c6b104d73c7c783d240bd96d8f5c5c83d6078a0f32ba32ac26e4",
+      "text": "e7d1e2e0eb2f2b43765a1dde61517c0e9cfb765a6bc7e26ec5845cd5b2864177",
+      "ledger": {
+        "rx": 270,
+        "bytes": {
+          "blood_root": 164,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 26,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            46,
+            "blood_root"
+          ],
+          [
+            "0x40800062",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800066",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080006a",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080006e",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x40800070",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800074",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x4080007c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800080",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800084",
+            98,
+            "blood_root"
+          ],
+          [
+            "0x408000e6",
+            26,
+            "alignment"
+          ],
+          [
+            "0x40800100",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080010c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "99d5754fdbab4d9c1ec736029ed4bb2c7b8ecbb770f6c21c126693dd35be961b",
+        "esp_app_main.ll": "2a7c961c31a67c8f2f9255a3a6fa8a104229be3284f2a258cfd260047d1cb1af",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "0f1eafc34f46d365a29b60f51a5cb1c137b47fa704ce43ad9db7ebd0743afae4",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "14a874fee79611a0e0b35ba8a4820668f37c076108c1d85dcfaf6cdaf91d6adb",
+        "machine.ll": "6ed63e302160a3179ffbbdc9f1f4ceb1690c2d3a5f21678d0fef72821c6ffc54",
+        "raw.mir": "f83264b649cf195f7f1202c748cf9aa4fa37555d0ab6698437e1869072aa6b02",
+        "selected.mir": "17c55fa4c64f6fead98eab471dd1f1f10e48edbae82ce08de67d240a9b0c72b9",
+        "relaxed.mir": "e52659a322dd859d4f3695e3a7f448eb48c6e5683268a1a9ec2e21642698b931",
+        "direct.mir": "5de729370fef0d3dc4ce250965aea406b4070248b837418dc863af09a9eda399",
+        "selected.o": "94f659878886cb8e85c5ce126ce2ddbe2483273c4c8cccb185fcfa331e77e240",
+        "machine.o": "b405213f8021288214a1b39bbd9c1d80a34a65859c49022dafdfaff5b9030315",
+        "supervised.map": "613322933767178f67ad54e05a76e84fdc4e2a3c8788b3e26e3606a8372754d9",
+        "supervised.elf": "ce6d0e7636856bd9d3fb3b263194b1048ab486858551967c48e0fa3fa734b6e4",
+        "disassembly.txt": "949e53e702a9ae17a9729fdec4f88dfa4be3dc3b47aa7f00e6f32ecc7c2951f5",
+        "symbols.txt": "caa4735ea7a41f5dbedc2d8fd5f67ce822fc3000bc69e514f789b8251eb7eff2",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "b080919a5f84de34dddf76f83a54b32f98fd1e84f27399e8fcda6e43b8dcd277"
+      }
+    },
+    "clock": {
+      "reference_elf": "57d5ea50472da7b80756772ff863e1c80c0d61c89d2a3cb7285cf484b7ff893a",
+      "text": "6cb8ed5dcd2e4ef04ce52b1e27af26770015709da64bec4ed913df52f34f2f71",
+      "ledger": {
+        "rx": 2062,
+        "bytes": {
+          "blood_root": 1830,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 152,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            84,
+            "blood_root"
+          ],
+          [
+            "0x40800088",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080008c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800090",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800094",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x40800096",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080009a",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408000a2",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408000a6",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000aa",
+            1726,
+            "blood_root"
+          ],
+          [
+            "0x40800768",
+            152,
+            "alignment"
+          ],
+          [
+            "0x40800800",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080080c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "0dae3b2b31ad006b7530ad21b84daa1692409ba6c406c0e2dc7b1ad57c5a776b",
+        "esp_app_main.ll": "373ab2726000b9f858317160d4aef8d857592d895c4c0f02e39314c2d356df78",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "0004e5bac1cde2091edbac7ac628c51cb5438349a93187c2c409a9c56d88500c",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "28244cbb3e0560b3229b3559005e3a6361a05dc4d6ea688bbb0b735e68f39394",
+        "machine.ll": "e6be19933e0146bf14b6d8cbe01ef375b87a234a5a430f3f01d1d4410706a661",
+        "raw.mir": "fefba9fc80e1d5f69fe1d72aea015968c8dfdece7187c8f56f538a91f87b159d",
+        "selected.mir": "a7612dde8ccbd9de9df0c25a69f43601072aa4674c671e3ec45d7bc286d90cb4",
+        "relaxed.mir": "33b033194d50071bdfcf15627d2e4b74e246c7e307881beb9b0ce570ddc6c143",
+        "direct.mir": "9c6f001b6eca18756e35b7843b9d364d56b98302e15472cdf5cf229643529b62",
+        "selected.o": "ca569b8ee338b8f3a0b54cf34b4658b9e2b2caea7628dd09a5ef4b85e766e4e3",
+        "machine.o": "eb2aa6fb78adf6c4b7f203b479ff7412c21a0ae5c75fd93c57a3d1c18c4114f9",
+        "supervised.map": "d8f1df1aa2f5c3db1fc844860e7fc6a82534b12c0c9cbca4326cb294677a6c4a",
+        "supervised.elf": "f7057c621afbb755f158616da6c44fb1f4f51355f55e9558196d12c3956d8127",
+        "disassembly.txt": "6ac335c4f86e3243c2bfd1453bca6b8514ff6b5ea34190f8655e3f603d075328",
+        "symbols.txt": "df713c2d0e8b9858a05ae44b75f6ab3df6372c90696277cdabf9021547818f22",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "30ef00071b5183ef3e16cf3ffff4b837bbdc3d764e110c24c1ff72fbc2ce21cb"
+      }
+    },
+    "watch": {
+      "reference_elf": "3d543bc0800a6354960ca978aec567826ea32893f63e539047f00529b3c2f295",
+      "text": "7e0377d4bd276d8f591ac08890fb0285061f1cbbcc01ad986e3a81f1a4f88e74",
+      "ledger": {
+        "rx": 4366,
+        "bytes": {
+          "blood_root": 4126,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 160,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            488,
+            "blood_root"
+          ],
+          [
+            "0x4080021c",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800220",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800224",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800228",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080022a",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080022e",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800236",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080023a",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080023e",
+            3618,
+            "blood_root"
+          ],
+          [
+            "0x40801060",
+            160,
+            "alignment"
+          ],
+          [
+            "0x40801100",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080110c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "a48747b18b5564a44349e44a390e88e077af20cb4f84e1669ddd33d4906f7888",
+        "esp_app_main.ll": "c257a748c447270d065d1084092dee87061691f65ca163cc3e55ddead30ed0ed",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "e032735295fcc2c138473a54c64da04b80c529076739a776bc496106026c1d88",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "ecf3661e450bc0e30d2a54e60830f6654598031be511698c3d43153ee5ecf5c9",
+        "machine.ll": "e600fefd76d45b7e5f8a17a9cef3e6945dd9941ee986d5a0f0701f5a6b1e1b85",
+        "raw.mir": "78a0cd04d5cc27199fd47128fab439ccf71fa753c22e6bbf07483efa17c8760a",
+        "selected.mir": "6b395590851a8228c0cd9b5ea411ff3d52fbfc873bb05b46d04196f42e48195c",
+        "relaxed.mir": "a7b1e68d2f57ce275bf9ab862387a566bf5e73f3f4bf93569b34b63ba797df4f",
+        "direct.mir": "1968cd31b844fa03ac27b5791d7b9638ea1f998d5cc475ec8667f7a0ce83beb4",
+        "selected.o": "b9de9fea64ce104c32299ae6a0e5a03da4ac9c30939cbdc0c17269341d7cc097",
+        "machine.o": "9d24d1a55272f99f1dfc9cd189860e5f5909278dddc6db45e432df8155a1cff3",
+        "supervised.map": "42d44c812db3434144dffc27ccc69982ca5d53f45b2c4cfef1e6e7d039396aac",
+        "supervised.elf": "36bc88320357c044eb6e2c00ab86977cdb1c0e8d2541522d1ffe4dc73625c669",
+        "disassembly.txt": "84ccdff61218e55df01427c16b70679835a0868e4ab2848ac6b1a2c9b1a01bba",
+        "symbols.txt": "0ac216ade7c7637244ea97d48ab4b97d80488502f1839c176f13f9bb518e26a6",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "4693929962a9ba9ff29fe613508b1b7446c26556895bae5ad837104a4db59942"
+      }
+    },
+    "pins": {
+      "reference_elf": "a6e06f057fabc3297341eedcc2d0e8f9386c82afd5b546ff3324473efd08ac21",
+      "text": "9a5d029eadfc20e8cf1a3f5ee48e304bfe7cd621fda1202a41b77b5a6a19bfd5",
+      "ledger": {
+        "rx": 2062,
+        "bytes": {
+          "blood_root": 1866,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 116,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            438,
+            "blood_root"
+          ],
+          [
+            "0x408001ea",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408001ee",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408001f2",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408001f6",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408001f8",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408001fc",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800204",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800208",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080020c",
+            1408,
+            "blood_root"
+          ],
+          [
+            "0x4080078c",
+            116,
+            "alignment"
+          ],
+          [
+            "0x40800800",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080080c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "0dae3b2b31ad006b7530ad21b84daa1692409ba6c406c0e2dc7b1ad57c5a776b",
+        "esp_app_main.ll": "fc14e54cd4b76a9e1b868ef033d48b4ff68b6c9c700c77f46f95d1c4da489e49",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "0004e5bac1cde2091edbac7ac628c51cb5438349a93187c2c409a9c56d88500c",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "4115d08c0a73435e8ec99c58481137dec097586ac2ccfe2f9d3c9600e7ff3d19",
+        "machine.ll": "84dd6ce004aa2e0ca45218432f67ad1a353472540ac9e6b320d7463566d1e8a4",
+        "raw.mir": "c7b49530386279bbdccc8e04b23ea910ed568815d34cd6856b108a99c88a86fc",
+        "selected.mir": "d57b62a6007fbdaa0d8ee73d1d59028d1353733a1292c24071a33ebe3ebc04c3",
+        "relaxed.mir": "6e13e9c57873dcce15d42d70fd4c0cf5827484607c73981526e46d1f8ae3e58f",
+        "direct.mir": "045b5a06e7a9a96f0943bd3aa646bb10cd3059f5dbb8e7990d533f3a099091a5",
+        "selected.o": "cbeb9347fe291af257e4fbb8c41bf63aba8f49561999fcf5816203cc19cccc86",
+        "machine.o": "0c1ae5b68384fd1425f524e6bcf04b717a3310c47f04c38d68f1c6abdb0cf1f8",
+        "supervised.map": "078485d9c5dfff99167ef0236a24e4daaef22ab2380157c601943358626ea6f1",
+        "supervised.elf": "79e6b73a81f05945bd8a6eff0cff4d0d65528f8b0a14d5a862fb2aeab4a5df70",
+        "disassembly.txt": "81735d5a75ce46f99a4844157b4362550628dffe37905257d7e9366975b76222",
+        "symbols.txt": "f3705f87132f77438aacdd2cac70af0a578dea64928883890b76428a8383db5f",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "4c79069eba901816916d2143b2d1a041b787e79a600793965bc69c6218b75a16"
+      }
+    },
+    "tx": {
+      "reference_elf": "fb650bc9f3b87870eb48c3c14f967aafc4ffea4ff7afd17751b7a393c5013f17",
+      "text": "5c2fee247d1cd42fe3fda6c69bd1ef9998912cca77231fd260e11cb72c506fab",
+      "ledger": {
+        "rx": 5902,
+        "bytes": {
+          "blood_root": 5790,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 32,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            176,
+            "blood_root"
+          ],
+          [
+            "0x408000e4",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000e8",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408000ec",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000f0",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408000f2",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000f6",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408000fe",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800102",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800106",
+            5594,
+            "blood_root"
+          ],
+          [
+            "0x408016e0",
+            32,
+            "alignment"
+          ],
+          [
+            "0x40801700",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080170c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "1a0bf841354bfae5a181a92adad2c658c77f0909e32d26e9bb7d5297a25e8a3c",
+        "esp_app_main.ll": "4c261f8c2197abd32144d8fffa938cf8c2b20a96f00bb905697b92d7a4ba14de",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "8dddf628ee812bbaade9a18c5c67493158650d1fb3de18bdf8d486909a3980d7",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "c83c213113868fba74c0deb408a508989d9a47f2b70195119846d895466b0719",
+        "machine.ll": "edd5389b553ebf26b40525c4e7447d56d77c9ffb5852535aafe1fb77e26f0c32",
+        "raw.mir": "3fa8bb2bd8ea30c57d668006f6a717dcd5d3773e1388ccff7b71009a4d66e2cf",
+        "selected.mir": "a016d5523b8ff0f4375d8c507a96132a94ac06e7a3378e4a91143f54d1fe7b1f",
+        "relaxed.mir": "38591e6eae85adc74e1228abf667eb8c3ea8b13a246daaf0c3db383664e399c4",
+        "direct.mir": "5f0857dcb5288b2654d114d272d4f78642b8397314d0cd2a8196ba3ace56e71a",
+        "selected.o": "cd656698a50c01da9e4a95fc9cc633a381642d50bef32c0e0db4f3e525872281",
+        "machine.o": "f04e47eec972086e34a41da06eecb35cf7f1f5c2c0b5e3e408a6b14c9c696189",
+        "supervised.map": "e5da17c273c1e0723ca6c8467e049ee7b1f26379e77cc05da892a111b7bcdf0d",
+        "supervised.elf": "299c1c82da01337352c528b6e1b9baf624b909ec73531b26ff15cdc35ae14040",
+        "disassembly.txt": "9075815f4675f186e3dd2012e959b54c1b18d57305268ef069f4ae7f08d1d5ae",
+        "symbols.txt": "2076c88dae790638b27938bcc2156ca5e539de2c8cef118cec7299c2a3969351",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "39d77e103550ffa6425500b8ba8aa6144de0733ee07ffa8c3292066336ef0af2"
+      }
+    },
+    "pace": {
+      "reference_elf": "b226d85b0647818d7640234b25b81d6ed3531b67dc3ab2bcdff45387fa788f5b",
+      "text": "6c489af31208633bd5b01e39a58d55855a9194234c41bb7984c632ce7e7022a9",
+      "ledger": {
+        "rx": 6158,
+        "bytes": {
+          "blood_root": 6068,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 10,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            176,
+            "blood_root"
+          ],
+          [
+            "0x408000e4",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000e8",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408000ec",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000f0",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408000f2",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000f6",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408000fe",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800102",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800106",
+            5872,
+            "blood_root"
+          ],
+          [
+            "0x408017f6",
+            10,
+            "alignment"
+          ],
+          [
+            "0x40801800",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080180c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "40b03376f102aea05267fbe7c6bd96a0b6a0378b8f2844e4362b2340c76aceeb",
+        "esp_app_main.ll": "0f0bd9a5c0bfc20ebf66630eb262f24f1bab88c51f6b3ba186c336923bc20852",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "2adf8d3c7103cbca7dda85f22b6cb2b68cb77902a0c89237c6e8637d0002f9dc",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "083005df53516c833bcab9b7f2e8ceb6cb9dca92a1218273a15a7148c91c3817",
+        "machine.ll": "b87578c53f3ae218ccf4afb8da216b852e493b166be7b1c3d75ea2fdcb725ec7",
+        "raw.mir": "91e14043d5b057d41d01e2f616e56a5b3420ec256ae7658a0842b84c2359b196",
+        "selected.mir": "08974ba2c5669e6224d679aa2aa687e86e944d6e7ff6fd488dd7f2571d84aea9",
+        "relaxed.mir": "11c072e08d392e87c1f86e117e9d8c1729fad71b4b0136b84e53c57f620a0078",
+        "direct.mir": "f12748d5185e6665e780e6d1577e40f37e5b1a4031811d3adaa9dfb11a328a50",
+        "selected.o": "83bdd049f56549d8842a796ab9a6c8f0498446313b1c8eaa5cdc1e9edfd6bd32",
+        "machine.o": "48dfccfa2be06831e7adce9252787aaf30a0e37ae3990fcbdff14a53d063fada",
+        "supervised.map": "dfdeaad64587b0e5b78734b878872ec9c2c3396064aa27b4cf05985bb89096c9",
+        "supervised.elf": "091efdc379ab4696f172d3a68676f264c6d8fecf0e4fd988f888ec70c1653cdb",
+        "disassembly.txt": "c72c96fb5862192cbd3d6b4d29474e96c357feba32a092672fc4548752abe2ec",
+        "symbols.txt": "a2c52b85fc26494fe7a9bbd5071cb1c6b8c04c343f14f188497b8adc4d6ec6d5",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "158d8b5158cefb74c85c9e483c8dd2a189d92f732b4af8d8a8ff8b0497ec4adb"
+      }
+    },
+    "session": {
+      "reference_elf": "c8dd6363eb19e873a8385e0bd71d7030bb755870ca556ea12859c5eabba95816",
+      "text": "8c614beb7e6de35601b390163539a4856add1a5c3c3c497f3da1a22018f3234e",
+      "ledger": {
+        "rx": 9998,
+        "bytes": {
+          "blood_root": 9870,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 48,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            182,
+            "blood_root"
+          ],
+          [
+            "0x408000ea",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000ee",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408000f2",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000f6",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408000f8",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408000fc",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800104",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800108",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080010c",
+            9668,
+            "blood_root"
+          ],
+          [
+            "0x408026d0",
+            48,
+            "alignment"
+          ],
+          [
+            "0x40802700",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080270c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "a1be8fcf34785e438848ade5f0b2e03e0b6411a7e6ee01ea3fdc476e64d0140a",
+        "esp_app_main.ll": "c1865fa233e6ede4fc33f8cd7d21c442e84e6d3e68ec6e0bb406773e51587915",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "6c183f69053a333c4b2313a639f614ee13a00d500ada801452437e4003bbc144",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "654c047d625777c7b7c58e2b478caeb726445d0dbacb3d491bd0a659630e7b0c",
+        "machine.ll": "3d3a2b94d6a2683a36e125e830c3e7c7b5d39d941ec267a3c9896da3098e5970",
+        "raw.mir": "f2e09110ee16f83aa931ecee113e7ea477373cdd64406518253cada04ac8f442",
+        "selected.mir": "eea0e8ede612fa6605c2f1dc124f13f58fecde8decae0475fa2b57d8ac53f62d",
+        "relaxed.mir": "a9e3b60e8b417ffd67af831f42084ce3b0f33e66ff080c63bc63398938e3ec13",
+        "direct.mir": "57e8d9486344d8c29ed41fc2e0019224d4522e60a703724d08e58c8539c0dcea",
+        "selected.o": "1920a5c2ed29366841466709e63fdc8aa8ad48917dc56dc1ac23561b471f3c9d",
+        "machine.o": "6ed97fd7d656af284301f0052b633c788872fd1a6996c3f331458e588f48161a",
+        "supervised.map": "29ed8d629e1844a7204e944ea7af6bced06c466e602ff6d52e2eca5c5bfc65e1",
+        "supervised.elf": "0e4ab5e3745f8c13dc4481b647d37730936aa38378670f4c7999aedc1b2466a9",
+        "disassembly.txt": "8ebc252a6a3693f24dee1a58fea0e1ca7ce7be35e26babd0231e8976a3953861",
+        "symbols.txt": "56b7f9c9a2138fbf85e8631ebcc684cd9835dfa9bf00db365b8743ed3120ebff",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "b74a2c0dbb2f867389f5ca93b1799e393c7d2b920fb0f0d0b9b5fd90132b4d76"
+      }
+    },
+    "arrival": {
+      "reference_elf": "d53b3d90f12f9e37ba7dd09723b0c3f43464872f5dadc55d34e7506952be44a8",
+      "text": "65a98a9e315a38003928875f124da450fb020f3ff646c3368d84c5278eb15a4c",
+      "ledger": {
+        "rx": 1294,
+        "bytes": {
+          "blood_root": 1194,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 20,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            632,
+            "blood_root"
+          ],
+          [
+            "0x408002ac",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002b0",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408002b4",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002b8",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408002ba",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002be",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408002c6",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408002ca",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002ce",
+            542,
+            "blood_root"
+          ],
+          [
+            "0x408004ec",
+            20,
+            "alignment"
+          ],
+          [
+            "0x40800500",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080050c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "10fe59aa6e686091608f355c666abcca978c8734c1f2626cc810168b521728fd",
+        "esp_app_main.ll": "0214feb087cc541398aba881272d0ce5e93660baab9c9d4a2fb5be43eb1eccdf",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "cbc40f5c323474a3603bcdae307616bfe966c4cf61be09c36792d7b73237ff31",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "bac5d608fa2ed7046023d356f0c3bb9a730b93f25bfb19a66dc994639581b1f9",
+        "machine.ll": "08ed0be5112c4d1c7040b5b4ecdd3f7a711b4b01f0e564dca039162032613aeb",
+        "raw.mir": "d46a6d2e16892e2a75df31bdeb4b9d95965213f135f18e7852051d4adee12989",
+        "selected.mir": "a55967c192b08d06ef9e716a26816947ee00eb7534f55fced0ea87394a4776de",
+        "relaxed.mir": "ba39cc46f5c52cde0f2313a71c8a826a7614bebe767d055d4c6da8bbae5e2e39",
+        "direct.mir": "1a5135196610517380ffc2ad4572d8dae7a790aa7ebc60540e6d7fc95332cb20",
+        "selected.o": "14764b3dc301726758c8f4a1161b94a074a68b61a2b34c6683f7f697fcd6cca7",
+        "machine.o": "d0cbaead3cbb7bab5a1eb7e1776761fff888e4a4aa2fed46111440a35861d8be",
+        "supervised.map": "f57e8654901d78c973cef5f267a9a945f2b0e8176a29f34e820be6397867ae58",
+        "supervised.elf": "caf4e0e9ce6f18077620d691d41ef8f542299a5cbffb5e9a98c3f261bd25fe58",
+        "disassembly.txt": "17fbe6a92792563530743a54105ab24b38c781ec09055d47e065a5d138b98e6d",
+        "symbols.txt": "6702e203fa137bdcf4035891a1577a7fc2ffac2e1907cf14b93a2bb15c1c4c3e",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "1523856d62fa04395f744da4a12cf3f2e5355b59f6fa088060749ebb4e35398d"
+      }
+    },
+    "owned": {
+      "reference_elf": "00a57c28dfe02875d793899eb53670d55f32a0c673d3f17453c99e93c9b25af4",
+      "text": "aade4e22c2f876c9cc12fa6e00a8941c0028dac68b2482038f533a2c3e068d5b",
+      "ledger": {
+        "rx": 11278,
+        "bytes": {
+          "blood_root": 10966,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 232,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            600,
+            "blood_root"
+          ],
+          [
+            "0x4080028c",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800290",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800294",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800298",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080029a",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080029e",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408002a6",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408002aa",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002ae",
+            10346,
+            "blood_root"
+          ],
+          [
+            "0x40802b18",
+            232,
+            "alignment"
+          ],
+          [
+            "0x40802c00",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x40802c0c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "aa86a88b54411b548f20a575fbfb16de7dc42af677b661803a773056fdc67968",
+        "esp_app_main.ll": "6fd79ade6e63e61689a18320ae851851a4c1e299cd4bbe8f345520e64e771ff3",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "94ed7fedcc62a60b3960f8b8ddfdbae424afc53257e19c58bdbde4135fadd726",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "a50131f05e20c35004aed4742000280a0e559bc49e0a8db6ee54f5792ca36b6f",
+        "machine.ll": "ef59ea30d676e01ea750bb40796e9f93f3b8a8138dc4067cc08d716210c1a8ba",
+        "raw.mir": "5e8d67cc6e8e9e8ff3f76f8abe2cb581bb11b4b5b38a0e0cce0d5270b97d9d81",
+        "selected.mir": "963750dd2bc7b943c55666a600df4777e1866b1469856e2c18d7c2cd436b6420",
+        "relaxed.mir": "6afc7199eafbf52e43cbece5f8f1abb5ecc7da56e39d42610cc28914edab22a6",
+        "direct.mir": "004102a6f117a5290cb6085f70244b1a2fa1aeeecdf7890a60f9fc5765f57b26",
+        "selected.o": "3f0d00aa463103bc73689a1ad9cd6f312852fd401c0cdb707d0946fca5a5b209",
+        "machine.o": "a5150bd090ba052cee878cfe280007d2e0babe655d2c393e855552f7be29fcb7",
+        "supervised.map": "3a7a925293d7f6d36f1059d3b3a09e710e8718900088afb91088d390ae7432cf",
+        "supervised.elf": "c69fcff602b0545f4c2e7d33a4ef86d0f3a675bc6302b99a7719db7f9d7279a4",
+        "disassembly.txt": "ed33d83032a63dd649f089ec156bc8602d4d7366350bff82269cfa3875aa303f",
+        "symbols.txt": "aa92fea046307b6d7d3009dfba3a9258518294ad31b3d8c946a952fc00a98a98",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "1d50dbf6fe7dda8082e49dbd0686ad52477d244f77ac5f3b737140ff1331ca6e"
+      }
+    },
+    "inherited": {
+      "reference_elf": "02d6ddddb734047ea28a3cb5d980fc3fa454be67b3432e89a9dfc65163d1be1c",
+      "text": "3e998006baed1ad2b5b4d40648253ab8cf890a1d13d255f1b6ba85631442e6e7",
+      "ledger": {
+        "rx": 1294,
+        "bytes": {
+          "blood_root": 1194,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 20,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            630,
+            "blood_root"
+          ],
+          [
+            "0x408002aa",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002ae",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408002b2",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002b6",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x408002b8",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002bc",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x408002c4",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x408002c8",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408002cc",
+            544,
+            "blood_root"
+          ],
+          [
+            "0x408004ec",
+            20,
+            "alignment"
+          ],
+          [
+            "0x40800500",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080050c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "10fe59aa6e686091608f355c666abcca978c8734c1f2626cc810168b521728fd",
+        "esp_app_main.ll": "b2680b217d839e7f3a5578c1128041deb12b2d62a246b16f46b932480133d1b4",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "cbc40f5c323474a3603bcdae307616bfe966c4cf61be09c36792d7b73237ff31",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "c2d6c9924f1ca3d0329ace885347bbdd2744371b76172eb716886d1b24eddb51",
+        "machine.ll": "d6ad37a67f6a98c481a0995175cb2c7a28b6bb2e8df539b161d0c48e4e1947e3",
+        "raw.mir": "e938a656126de49463c13cedccbe9a2fea9c38b023c681379bc885d146a81214",
+        "selected.mir": "5b58e41847679b453b554937ebca5fc451b5fbcb273d1cca39733caab80c7155",
+        "relaxed.mir": "4475c52b4fa256cafa0e1c4577a7c0d8fa118ba55c52bc3ab5b8084acf83149e",
+        "direct.mir": "15c269760f9bcff5ead220313bff15578fad51a919061c1d0a7dc742ab5bdc4d",
+        "selected.o": "a438a97d9c33f63807da22e7c30bbe1f82a277ce522f69f0fa373e04a12ff722",
+        "machine.o": "28da7aa7f8016881922c9902fa526d2851fdc59ecfad25f901a8c294c8862ad6",
+        "supervised.map": "a80922003636d84e5875d7a0d7c3359fb1bc0557aa14a1f181002d4b241aeb8e",
+        "supervised.elf": "5f3aff6dc1e5d8ba166c0bab7f75eb00ec243f8346d9dbd6d2e26d46194b7eb8",
+        "disassembly.txt": "1935671ad03d2969d9d91612314812431aca5f13fa8cbf198bbaa3b25e750b00",
+        "symbols.txt": "f514432843ce4e7d938afda246225c3aa9cee974cc4c1b9aaaae23951185f82c",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "0ddfaa50fc33149d37e24a7926c5b09679b8e3315cdd5446e0afb9bce45a2371"
+      }
+    },
+    "beacon": {
+      "reference_elf": "d001a7a9ffc12127e7c88aa9dac24a97cc57d08121f9573a2927505bee1a4211",
+      "text": "b7c241dd637c855524887a1da88e5d2cdafeabef72e1277e078ac0a19b73a907",
+      "ledger": {
+        "rx": 782,
+        "bytes": {
+          "blood_root": 526,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 176,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            228,
+            "blood_root"
+          ],
+          [
+            "0x40800118",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080011c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800120",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800124",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x40800126",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080012a",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800132",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800136",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080013a",
+            278,
+            "blood_root"
+          ],
+          [
+            "0x40800250",
+            176,
+            "alignment"
+          ],
+          [
+            "0x40800300",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080030c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "6dd0ea5e665e43c47efa3697aed129ecae085117189140189728c163f3bd4f79",
+        "esp_app_main.ll": "9fa0e9b520b24f699aa653822555d295dba1107ec03754d0a909dcab8eb02ca1",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "8e94ba19c6071ef491075a7aed3f1442d63ec893cd17a025b570328c33374716",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "f704487eaca4a43829a835fe275125cc5bf844c2b593ebfbc791f8701f19a79f",
+        "machine.ll": "c9790994536d7bc2adbee282a2105bf4793a4039c534cfbf31c6606875fa331e",
+        "raw.mir": "58fded938603ad0fdfbae2bed5a75eeaeb2ca53132340f0b027c4300e24e2c3e",
+        "selected.mir": "265f55fc3effb1e5376eda5cfbfb325f921cb86ee0dfadbbec4655c6f2d428cd",
+        "relaxed.mir": "4162370ecf79b9d6efada9fe4285244c8e01c6d02ec017a91a5371fa3f38c968",
+        "direct.mir": "7426e8051cfac77af2254982ff46ca34daff6014628a679256bbdde5ec112a9a",
+        "selected.o": "748a7e8c5dacded7109bfbbc2067e636d95f2d5f8c48b5a352d0095ebb84cac7",
+        "machine.o": "85602306f5bf667d44a9d092a39daa248e9dd43d40c9dc3e0b40383c9d0b8b15",
+        "supervised.map": "d1516339eb95022d9701a7fb33901d7079b55cce99c5ece9f87250fa1e443c42",
+        "supervised.elf": "b0c693588e03bc168a5f3349c8d6247e2c279b52a2ebe6e80b211aab52bbb80b",
+        "disassembly.txt": "d65c36ca0d7d677ea86e43a6f81f19149356fba82d60d09fe1789b5e8be79b73",
+        "symbols.txt": "e96f6b6b6e8171883b4ce13ce5379bde7e9c21092ad407c04289ddf4baa375a8",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "41b0efea010d57847ead6542a391b3964c67238c589a7f35eee20e8acf2e60cd"
+      }
+    },
+    "signal": {
+      "reference_elf": "e3d0c7bc7e48bb97947b93035db69954bd27d807c07ab1c6c84b1d533a89d9ce",
+      "text": "479c2b09fb658a2bb4fdb4495090584591043b68effc681575c1c114abf6d035",
+      "ledger": {
+        "rx": 1806,
+        "bytes": {
+          "blood_root": 1606,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 120,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            844,
+            "blood_root"
+          ],
+          [
+            "0x40800380",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800384",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800388",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080038c",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080038e",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800392",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x4080039a",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080039e",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x408003a2",
+            742,
+            "blood_root"
+          ],
+          [
+            "0x40800688",
+            120,
+            "alignment"
+          ],
+          [
+            "0x40800700",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080070c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "ce42e9899b464068912cac12d6763b76cb2b542a30512240df85851c1eb23369",
+        "esp_app_main.ll": "eaa331c1966a7804ac8a0445a0bd56b67fd2c61557eb878e693df730721225e0",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "52c1746cca4565a8a3a4af97f6b2936f04d24c29560d0bdf147a420a52be7f76",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "b04d20df41401618d9cab6faa67010f7da3b25733f7f0f042de08c8b26b65382",
+        "machine.ll": "479c0a021169881f7fdc105a8f239fc4a6b53e1e7f690929bd68128416e0f5ad",
+        "raw.mir": "8d93af1d1ac0f4b595544d9f383492529b9133bd6b2822e8bba86708c8015bc7",
+        "selected.mir": "0c395e3542a7e65091ece3f11a88884c26730d56c62c0fc86d36ca5451b66fbe",
+        "relaxed.mir": "ec0b1b689eefb4d8dfe3ac60162236d9088a088c27ab28e1e50775e330437471",
+        "direct.mir": "0455bccc602b257daf60b97b5d7f6a6f97cf3ca28463740b4bf042b2c495abad",
+        "selected.o": "81b4c7be4e8b68970b8853f942e1cf4d2417e85b9c3f7153944b332d59604c3a",
+        "machine.o": "b6d38c57b1ea09ddee63bceba19ab97a3061b9b33e5cc16d310c76c3dca55fc1",
+        "supervised.map": "2381437139a7a3ac3b6aa184788c92cceb86d3572462277fdb781366570771e5",
+        "supervised.elf": "10a908dc193a1ed7685bd12c4d289156cfb6dbf3c7ed2d4437234cbf14e3cd1a",
+        "disassembly.txt": "4be58d97af3fd1684010a2cd75ae11fc071b4578579af88ca988230feecb8b66",
+        "symbols.txt": "042283531ec47b686e1891f03723ac573b76ccf0a329bfe7bfb4b3d91fb36faa",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "d2b855f5f473458acd8f210f9f6df92c9c27a17fce08f1b376eb7ee4a32e2d4a"
+      }
+    },
+    "witness": {
+      "reference_elf": "116a58a674c73809ca7cc6ce839d7eec9e55f417ee6bd50ac1e6987e6ddcfb12",
+      "text": "f1cde5b4b7d6d84216daaf15751b397819163268095103f96444ce4ddd84b33c",
+      "ledger": {
+        "rx": 1550,
+        "bytes": {
+          "blood_root": 1246,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 224,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_cpu": 52,
+          "blood_address": 20,
+          "blood_fault": 0
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800020",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x40800024",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40800034",
+            828,
+            "blood_root"
+          ],
+          [
+            "0x40800370",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800374",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800378",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x4080037c",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080037e",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800382",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x4080038a",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4080038e",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800392",
+            398,
+            "blood_root"
+          ],
+          [
+            "0x40800520",
+            224,
+            "alignment"
+          ],
+          [
+            "0x40800600",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080060c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "157a880c50ea4e0daec7758cf4ff5923418ca1b2a4381920ba47c3ea26524f08",
+        "esp_app_main.ll": "eb4c83fc286be79adc6ff86fe9bdf12e69646ee91c23135c2bdc3511cee86992",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "9bd06564495183ab80c7566cbb31f738e8a12314cb5358d2eaadd0cc717303ce",
+        "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+        "linked.bc": "8bd1010f52486ad87535864983abe5925e651c59fa8a1463e403beee76291c18",
+        "machine.ll": "2aa40796b822485b4367746c879251f59234057e6dd3860b7c920d2f7450dd65",
+        "raw.mir": "9d5dc321397f0235d7aa08b4ab1371b9ae11824366d8b1122ebfea761cd29b18",
+        "selected.mir": "a04bfa876b403544b682b5b55f6900645a66dc3cdf652c89b0ebbc00d38d4532",
+        "relaxed.mir": "41d034146c13899ca3d78a3ccd442d885d408dc123909db583f047000e3cc740",
+        "direct.mir": "dfff0f3c957f4048b3f39cbfd7a386307c17efdc260276b3a3bde760b4dbe2b1",
+        "selected.o": "4bdc9a97c73ce83844fc5e982c0dd2442cdef91ef8d4dce5a6b7822bbe502a77",
+        "machine.o": "cce17177a338122c0260046acccd4cb0e752a51bb68cc21509805d3c49482704",
+        "supervised.map": "26fb3075ffe6a507a9cfc5b112ac08ca845e0b99f6ab4b25a212fddf02beac71",
+        "supervised.elf": "d951db0ae23b30d1c5e9aa80c0056ecd72e1a2c4e2de525ff5abc5ab1ce155b8",
+        "disassembly.txt": "172843dce2a3a1e5bb51c0e6e3508cb1fd72b5e95402edf092936b9377663941",
+        "symbols.txt": "94b0af5ed048dff35de190b6e0bd027a8e4b595b8678506e5a33f50395bf2aae",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "policy.ll": "2b410c20e59a130e08ce9488391d53b757945e3b3ed042cb2c32d95b6deaaef0"
+      }
+    },
+    "wake": {
+      "reference_elf": "eaa100a65360fd7dd7e4402012640670df53929e84769ccd27ce216f366d73fa",
+      "text": "388894d22036b0956fa3c94997b9ff77a89cdc3443cc756e1dd704a47e4af46f",
+      "ledger": {
+        "rx": 26388,
+        "bytes": {
+          "blood_root": 26172,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 6,
+          "blood_std": 132,
+          "blood_sram": 24,
+          "blood_cpu": 36,
+          "blood_address": 12,
+          "blood_fault": 6
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "blood_address"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_cpu"
+          ],
+          [
+            "0x4080001c",
+            18,
+            "blood_root"
+          ],
+          [
+            "0x4080002e",
+            4,
+            "blood_sram"
+          ],
+          [
+            "0x40800032",
+            6,
+            "blood_root"
+          ],
+          [
+            "0x40800038",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x4080003c",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x40800040",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800044",
+            20,
+            "blood_sram"
+          ],
+          [
+            "0x40800058",
+            168,
+            "blood_root"
+          ],
+          [
+            "0x40800100",
+            132,
+            "blood_std"
+          ],
+          [
+            "0x40800184",
+            25974,
+            "blood_root"
+          ],
+          [
+            "0x408066fa",
+            6,
+            "alignment"
+          ],
+          [
+            "0x40806700",
+            12,
+            "blood_cpu"
+          ],
+          [
+            "0x4080670c",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080670e",
+            6,
+            "blood_fault"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "4c8ff57f48f273e60bcc781ac9eb631c9cf0f9447a92d7887b31d6b97d6f7b53",
+        "ether.ll": "1c4ac793e35e750dfbe1b737f44da603b283140a1c3bfa35d6be93513dceaf24",
+        "trap.ll": "2fe6b0eadc4621094265cd1dd5cd177ee01604ace2da48a01d3ca970f0a4398e",
+        "moves.ll": "0966e6dc8de4052deaed3aa1d8c9d758270a2e7a0f1289a9fc7985d8aca48dcb",
+        "globals.ll": "e0f61e298fac9dd82a0c566ab0842d3aa6f49ffbc6e032f6a7ef5a0743ef3629",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "air.ll": "af14512a3a74e8fa7470b755e33fed9032d815e212a0b27aa2781b2517d4b4ce",
+        "failures.ll": "ced61890d98091ffbf60df3dc45a6695e6117d3f89ab01a597aa45173fc3a24b",
+        "_start.ll": "f5c3289514a6b00dc5a51c3ce3235b7a1a5e8e194d2b8dfe27a376421313ed73",
+        "ram.ld": "a643e4a0c72a9029427ad5033c9a3c864259e0e6d9fd11b23052f97a2ebab811",
+        "linked.bc": "8e4b2f4a18ed5716456a10fc95adce4c9e44c90def7916647945b8ac4c144233",
+        "machine.ll": "56cc833db7e3c22f31e379c027f363159d161f26f2a300c23e6b5bb45b69a780",
+        "raw.mir": "49e9410e0a5e2041d09db0079153fa133db9b77fa388a714a3bb5cf1834add83",
+        "selected.mir": "9996e247a7cd9bad0e7697ef3ed496c989d83a9d8efd4f5a0a90c8b4d14cec85",
+        "relaxed.mir": "cd02de12b965abab69b967110decb4848456f68ee266f9645441e82ec3292e96",
+        "direct.mir": "fabed6ddef082c1e395ff2fce8563cd5ac4880645b0c6ed83312aa0def681929",
+        "selected.o": "edaf6c434d75fe5ee634066de0d62b3f4403ab26c63b5254a9828912e0fc1028",
+        "machine.o": "0512903e289797006fc7a161e7801f48e4e2139950db433c62c4edc683d70956",
+        "air.map": "40aa504ec7e772511f589beb40dda25e1ba9627dff2ff0d12bd54119560e6e89",
+        "air.elf": "ef1e44f615dd9f6d64800ae2e7fd785240563ab2fd992d454bd359f5fad3e98d",
+        "disassembly.txt": "8f27693b1365e200f1b547b51c1a82bcb0648d04d1e53b5dc337a1cbaad666c2",
+        "symbols.txt": "2c1923b772fb881063e2050ab49989a6df8e06b8e71e5c104db21f03de371b8e",
+        "capture.ll": "cf8a53ec3c564597d129e438b6f1c92948ec50e1ba431392f2b170a9543f570c",
+        "assertions.ll": "7adbf75c09e6e96605f078a43c9719d9c87226a3cc8d82b0beb1936e2996b062",
+        "part-0.ll": "fcc18ceafded34b4f7d1ec163d8ec16329ac637d8a7c8019bff0456ebcac9a0e",
+        "part-1.ll": "95b1fc039d971603abd765478a25ed2a2300f5141b70d045ab0c9adce20a8e4b",
+        "part-2.ll": "ecbc280be3ff192760094b4109070a5c983c7f8f5920e0f95bd6130abd98b087",
+        "part-3.ll": "80be5e641b3adf61b52d4bb83640b1d6afab9b67cc7a0ec0908706597b486d28"
+      }
+    },
+    "store": {
+      "reference_elf": "19807254e8543c26aa0031fdfab7d3f2cc454e7e10b5c4e020daaabaf23291be",
+      "text": "d5ef7c392b4d9107f1226f4ac7646f3117c41c965c8684ea9dde189534901253",
+      "ledger": {
+        "rx": 3818,
+        "bytes": {
+          "blood_root": 3258,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 0,
+          "blood_std": 534,
+          "blood_sram": 12,
+          "blood_cpu": 4,
+          "blood_address": 4,
+          "blood_fault": 6
+        },
+        "ranges": [
+          [
+            "0x100000",
+            4,
+            "blood_address"
+          ],
+          [
+            "0x100004",
+            4,
+            "blood_cpu"
+          ],
+          [
+            "0x100008",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x10000a",
+            12,
+            "blood_sram"
+          ],
+          [
+            "0x100016",
+            1524,
+            "blood_root"
+          ],
+          [
+            "0x10060a",
+            8,
+            "blood_std"
+          ],
+          [
+            "0x100612",
+            1010,
+            "blood_root"
+          ],
+          [
+            "0x100a04",
+            526,
+            "blood_std"
+          ],
+          [
+            "0x100c12",
+            722,
+            "blood_root"
+          ],
+          [
+            "0x100ee4",
+            6,
+            "blood_fault"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "e2b18b3e250ddecd642f7e221a80e6ffc8d631ff960a19b539470f073ae48e11",
+        "esp_app_main.ll": "7f2f5f28a0b069449e55c597a6844488195a2fd46c4e12f895983e45bec77fc4",
+        "moves.ll": "45bb4fa97351772b8faa3e8b5cbcf4235bb898801214702774f378b74a9781a1",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "failures.ll": "82bddfd6cd96f0fc62062be94f588582f494d64b833bdd0aed332299a315cdc4",
+        "_start.ll": "9162aa2db743c3d1bea8ac2080de0a45aec7eb5fdcb5dd51186773a56c02c757",
+        "ram.ld": "b7081fe4ae5f21884eb3275b92905e9344bf4418a82c7a88a0677707904d3d6c",
+        "linked.bc": "9de7e35f2baa2752ad80b4a1a1f7c6ae91165e92ea8430a038ef704ceb654810",
+        "machine.ll": "27b634b40307b6b829c7ceea4b83ea7821cc859b1fd3ca565cf906110218831b",
+        "raw.mir": "a1b06d736509f895c531ad46f724aedb4687504d28d6a16923af60136a5b57db",
+        "selected.mir": "a1b06d736509f895c531ad46f724aedb4687504d28d6a16923af60136a5b57db",
+        "relaxed.mir": "7fcb4dd557f564658255d8914e157dd14c5a5d325bdd7fbb273f3e540571f2dd",
+        "direct.mir": "bf2685179f8d14e98033d3c83cf053d0ef210310e58713de1405249e8cf87dc2",
+        "selected.o": "841b683e975b9ad042e03d27792c9542f406ce3142226d5c70dd6fa826aefcbd",
+        "machine.o": "befbc05f9b0fed3c109ca3f67d943b5b9c32647fa1f9be23c9b16fa8eb752b7f",
+        "store.map": "3debc37248663ec96817fad019c5668dd3d56903d50d5a0889c590ac5a23550c",
+        "store.elf": "f69f16ca712a3b99f275be2e5bf0732294ab7da28af39908b2acf16d3b16cf14",
+        "disassembly.txt": "a4e6ddbe304b712acac11d4619d27f935813ee7319b2397af277a9bef37e77f9",
+        "symbols.txt": "f4e8ce29cb895f2d2987c6ed3960d714e37cb6b4d8c9006cb2e14c8d384552bd",
+        "copy.ll": "01a86bdf6f20c145f3c260210fc5d19987f8a55e3e42af6d394dd9e5da58c89c",
+        "assertions.ll": "7adbf75c09e6e96605f078a43c9719d9c87226a3cc8d82b0beb1936e2996b062"
+      }
+    }
+  }
+}

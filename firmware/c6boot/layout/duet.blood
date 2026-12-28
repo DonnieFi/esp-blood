@@ -1,0 +1,7 @@
+namespace nativeentry
+
+priv const VECTOR: u32 = 0x4080_6200
+priv const STACK_BASE: u32 = 0x4081_0000
+priv const STACK_BYTES: u32 = 262144
+priv const CLEAR_FROM: u32 = 0x4081_1000
+priv const CLEAR_UNTIL: u32 = 0x4085_2000
