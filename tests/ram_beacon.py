@@ -132,10 +132,12 @@ def lost_ack(rom, plan, fill):
 
 
 def exercise(rom, plan):
+    refused, received, faults, stopped = set(), set(), set(), set()
     for flag in (0, 1):
         for fill in (0xa5, 0x5a):
             refusal = Report(rom, Peer(plan, flag=flag), fill).run()
             check(refusal.app.result == 70 and refusal.app.index == 1, "SLC refusal")
+            refused.add((flag, fill))
             for mode in ("ready", "lost-submit", "busy0", "busy6", "stale", "no-empty"):
                 peer = Peer(plan, flag=flag)
                 trial = Report(rom, peer, fill, slc=False, mode=mode).run()
@@ -144,11 +146,19 @@ def exercise(rom, plan):
                     check(trial.app.result == 74+flag and peer.marker is None, "early success")
                     trial.port.take(app=True)
                     check(peer.marker == PACKETS[flag] and trial.port.pending is None, "no receipt")
+                    received.add((flag, fill))
                 else:
                     check(peer.marker is None, "phantom receipt")
+                    faults.add((flag, fill, mode))
     for fill in (0xa5, 0x5a):
         lost_ack(rom, plan, fill)
-    print("4 normal SLC refusals, 4 contrast receipts, 20 contrast faults, 2 observer stops")
+        stopped.add(fill)
+    pairs = {(flag, fill) for flag in (0, 1) for fill in (0xa5, 0x5a)}
+    modes = {"lost-submit", "busy0", "busy6", "stale", "no-empty"}
+    check(refused == received == pairs and stopped == {0xa5, 0x5a}
+          and faults == {(f, s, m) for f, s in pairs for m in modes}, "report coverage")
+    print(len(refused), "normal SLC refusals,", len(received), "contrast receipts,",
+          len(faults), "contrast faults,", len(stopped), "observer stops")
 
 
 if __name__ == "__main__":

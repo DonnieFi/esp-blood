@@ -115,7 +115,7 @@ or directing the PC. On two fills, two flags and two SLC profiles:
    the zero-date contrast. The modeled RTC flashboot sample is unchanged.
 
 All eight complete runs reached the entry. **52 incomplete runs**
-cut the stream at 26 positions on each of two profile/fill pairs,
+cut the stream at 26 positions on each of two profile/fill pairs with flag 0,
 including every interior 64-byte data-chunk boundary. Through 883
 bytes there were no destination stores. At 884, 885 and 901 bytes the
 entire payload was present but there was no call. This demonstrates
@@ -152,10 +152,11 @@ In the **zero SLC date contrast only**:
   there is nothing to dequeue. Sixteen further runs with initial
   backpressure, final backpressure, stale cursor or no empty indication
   stop without a flush. A fragment may remain in the FIFO.
-- Separately, with the documented SLC sample and two RAM fills, the
-  observer withholds the host's final ROM dequeue. The ROM is about
-  to call the application, but **the observer** rejects the incomplete
-  exchange. These two stops are not firmware safeguards.
+
+Separately, with the documented SLC sample, flag 0 and two RAM fills,
+the observer withholds the host's final ROM dequeue. The ROM is about
+to call the application, but **the observer** rejects the incomplete
+exchange. These two stops are not firmware safeguards.
 
 ```sh
 python3 -B tests/ram_beacon.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
@@ -164,8 +165,8 @@ python3 -B tests/ram_beacon.py "$ROM_ELF" .local/supervised-beacon-peer1/supervi
 ## CPU mask versus controller
 
 The [instruction witness](../../tests/ram_witness.py) records the
-ROM call, pre-instruction CPU snapshots, ROM controller writes and
-the app's load and store operands. At all 11 startup boundaries the
+ROM call, pre-instruction CPU snapshots, post-main ROM controller-enable
+writes and the app's load and store operands. At all 11 startup boundaries the
 documented SLC profile retains controller enable **2**, route **1**,
 priority **1**. The contrast retains **0** with no modeled route or
 priority entry (not an assumed read of zero). No pending interrupts
@@ -184,7 +185,8 @@ On both fills and both flags, the code hook observes 104,684 ROM and
 51 application instruction boundaries on that path. The zero-date
 contrast has 103,705 and 604 respectively, with 42 peripheral operations
 including seven stores. These counts describe this exact emulator and
-hook order, **not** cycles, wall time, energy or available watchdog time.
+hook order. The existing park hook stops the core before the self-loop
+executes. These are **not** cycles, wall time, energy or watchdog margin.
 The witness rejects 856 changes to the eight captured records, including
 each field of each startup sample. These are host checks, not guest
 faults. Clearing CPU enables has not proved controller ownership, nor
@@ -193,3 +195,30 @@ would it resolve the unobserved interval before the first instruction.
 ```sh
 python3 -B tests/ram_witness.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
 ```
+
+## Reproduce the complete experiment
+
+Supply the [beacon toolchain](beacon.md#reproduce-the-full-experiment),
+including esptool 5.7.0, the pinned Blood checkout, local [C6 rev0 ROM
+ELF](rom.md), Unicorn 2.1.4, Node 24+ and @anomaly/tear 0.4.0. Use a
+fresh lowercase alphanumeric tag.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-ram-usb.sh ram1 "$BE" "$ROM_ELF"
+```
+
+The [offline replay](../../tooling/check-ram-usb.sh) rebuilds the
+unchanged beacon twice, checks the pinned executable ledger and compares
+eleven outputs including optimized IR, object, disassembly, map, ELF
+and manifest. Then it runs the isolated RV32 beacon cases, the memory
+peer, selection, transfer, app receipt and instruction checks above,
+and the generated [beacon property](../../tests/beacon.tear.test.mjs).
+That property exercises the app in isolation, not the ROM. No serial
+or flash tool is invoked to contact a device.
+
+The [cold relay experiment](beacon.md) and this experiment have
+different entry histories. A scripted favorable cold console permits
+a report; an ordinary SLC sample on this download route does not.
+Neither demonstrates an electrically idle line, asynchronous safety,
+or an operator-independent recovery path.

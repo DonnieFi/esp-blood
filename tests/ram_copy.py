@@ -95,15 +95,22 @@ def incomplete(rom, plan, limit, fill, slc):
 
 
 def exercise(rom, plan):
+    check(len(CUTS) == len(set(CUTS)) == 26
+          and set(range(136, 884, 64)) <= set(CUTS)
+          and {0, 45, 46, 71, 72, 883, 884, 885, 901} <= set(CUTS), "missing stream cut")
+    called, stopped = set(), set()
     for slc in (True, False):
         for fill in (0xa5, 0x5a):
             for flag in (0, 1):
                 Copy(rom, Peer(plan, flag=flag), fill, slc=slc).observe()
+                called.add((slc, flag, fill))
     for limit in CUTS:
         for slc, fill in ((True, 0x5a), (False, 0xa5)):
             incomplete(rom, plan, limit, fill, slc)
-    print("8 ROM calls to the first instruction, 196 verified stores each;",
-          2*len(CUTS), "truncated streams without a call. No app execution required.")
+            stopped.add((limit, slc, fill))
+    check(len(called) == 8 and len(stopped) == 52, "transfer coverage")
+    print(len(called), "ROM calls to the first instruction, 196 verified stores each;",
+          len(stopped), "truncated streams without a call. No app execution required.")
 
 
 if __name__ == "__main__":
