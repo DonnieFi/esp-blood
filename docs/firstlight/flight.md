@@ -112,3 +112,67 @@ protection or recovery is implied. A separate bit sweep covers all 384
 descriptor and 16 padding bits: each first-pass change stops at the
 corresponding word with no destination store. Tear varies one field or
 padding byte and the initial RAM fill on a fresh CPU per trial.
+
+## Reset through the original ROM
+
+The [in-memory encoder and independent reader](../../tests/flight_capsule.py)
+use the pinned Espressif 5.7.0 image format. The 26,032-byte fixture
+is 832 bytes larger than [direct Duet](duet.md)'s 25,200 bytes. Its two
+loads are 784 bytes at `0x40860000` and 25,172 bytes at `0x40861000`.
+The latter carries the fixed descriptor and padded application, **not**
+a copy of the unloaded gap or either stack. The independent reader rejects
+one changed bit at each of 26,032 byte positions and two length changes.
+These are **host checks**, not ROM rejection counts.
+
+The [joined test](../../tests/rom_flight.py) starts one emulated CPU
+at the [unmodified rev0 ROM](rom.md) reset vector per trial. It checks the
+6,515 modeled flash reads, all 6,489 ROM word stores and rereads, the ordered
+trace, console output, transfer register, stack and trap/interrupt state.
+The ROM calls Flight. Flight checks and copies the two ranges itself,
+executes `fence.i` and calls Duet. No host jump or packet producer.
+On the good path the observer changes emulator page permissions, not
+the guest data or transfer registers. ESP-specific CPU operations, cache,
+SPI and digest peripherals still rely on the ROM harness models.
+
+Across two dirty SRAM patterns the 52 reset-origin trials comprise:
+
+| Path | Trials | Required outcome |
+|---|---:|---|
+| Direct and staged controls | 4 | Same two network objects, eight polls, seven frames (1,502 bytes) and 3,147 slot operations per run. |
+| Flight disturbances after ROM readback | 34 | All five firmware refusal codes covered; exact stopping operand and store count, no Duet entry. |
+| Destination change after final comparison | 4 | Only the observer stops execution before the call. No firmware credit. |
+| Duet length, held-slot, ARP and payload faults | 10 | Stop on the damaged turn without another publication. |
+
+A [separate trace](../../tests/flight_path.py) counts instruction callbacks
+and hashes the ordered Duet instruction addresses and widths through
+return, stopping at the park address. Both fills gave the same result:
+
+| Boot | ROM | Flight | Duet |
+|---|---:|---:|---:|
+| Direct | 201,409 | 0 | 2,457,939 |
+| Staged | 206,069 | 3,297,806 | 2,457,939 |
+
+The staged path adds 3,302,466 observed steps before the identical
+application trace. These are **not cycles or elapsed time**. This cannot
+establish watchdog margin, exclusive SRAM ownership, real radio traffic
+or physical boot readiness. The [hardware decision](boot-review.md)
+remains **NO-GO**. No installable image is produced.
+
+## One-command replay
+
+Use the [Duet prerequisites](duet.md#reproduce-all-three-versions),
+the local [pinned ROM ELF](rom.md), and a fresh lowercase alphanumeric tag.
+
+```sh
+bash tooling/check-flight.sh flight02 "$BE" "$ROM_ELF"
+```
+
+The [script](../../tooling/check-flight.sh) verifies the ROM identity
+before building, rejects existing output paths, and builds all three
+Duet variants and Flight twice each. It compares the 68 listed artifacts,
+four pairs of manifests and Flight bitcode. The two complete Flight ledgers
+are independently reconstructed and compared with the published report.
+It then checks the isolated loader, runs the Flight and Duet properties,
+inspects the fixture, and performs the reset and instruction comparisons.
+The [full historical Duet suite](duet.md#reproduce-all-three-versions)
+remains separate.
