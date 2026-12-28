@@ -1,0 +1,43 @@
+--- a/main.blood
++++ b/main.blood
+@@ -41,6 +41,14 @@
+     blood_net.hot_checksum_finish(blood_net.hot_checksum_add(0, data, 0, n.to_u64())).to_u32()
+ }
+
++// Contract of this fixed self-test, not a general Ethernet length rule.
++// The slot checksum alone cannot establish where zero padding begins.
++priv fn extent(sender: u32, n: u32) -> bool {
++    if sender < 4 { return n == 342 }
++    if sender == 4 { return n == 42 }
++    sender < 7 && n == 46
++}
++
+ // Slot: ready ticket (published last), length, checksum, then up to 1,536 bytes.
+ // Turns alternate. Read only the preceding turn's committed frame.
+ pub layer Wire: blood_net.FrameDev needs { Link } {
+@@ -51,14 +59,14 @@
+         let slot = if (turn & 1) == 1 { EVEN } else { ODD }
+         if Link.read(slot) != turn { return 0 }
+         let n = Link.read(slot + 4)
+-        if n == 0 || n.to_u64() > blood_net.MAX_FRAME || n.to_u64() > dst.len() { return 0 }
++        if !extent(turn - 1, n) || n.to_u64() > blood_net.MAX_FRAME || n.to_u64() > dst.len() { return 0 }
+         let i: u32 = 0
+         while i < n {
+             dst[i.to_u64()] = Link.byte(slot + 12 + i)
+             i += 1
+         }
+         if sum(dst, n) != Link.read(slot + 8) { return 0 }
+-        if turn == 5 && (n != 42 || !announcement(dst)) { return 0 }
++        if turn == 5 && !announcement(dst) { return 0 }
+         Link.write(slot, 0)
+         n
+     }
+@@ -69,7 +77,7 @@
+         let attempts = Link.read(ATTEMPTS)
+         // Include failed sends. Eight is a sticky overrun for this seven-frame test.
+         Link.write(ATTEMPTS, if attempts < 7 { attempts + 1 } else { 8 })
+-        if attempts != turn || turn > 6 || len == 0 || len.to_u64() > blood_net.MAX_FRAME
++        if attempts != turn || !extent(turn, len) || len.to_u64() > blood_net.MAX_FRAME
+             || len.to_u64() > frame.len() { return false }
+         let slot = if (turn & 1) == 0 { EVEN } else { ODD }
+         if Link.read(slot) != 0 { return false }

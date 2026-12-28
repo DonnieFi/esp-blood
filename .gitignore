@@ -48,3 +48,5 @@ node_modules/
 !/runtime/wake/main.blood.patch
 !/docs/firstlight/wake.json
 !/docs/firstlight/duet.json
+!/runtime/duet/extent.blood.patch
+!/docs/firstlight/duet-sized.json

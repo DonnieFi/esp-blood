@@ -103,3 +103,43 @@ rejections per run; those are observer checks, not firmware faults.
 ```sh
 python3 -B tests/duet_wire.py .local/duet-one
 ```
+
+## A checksum does not establish the frame boundary
+
+In the original program, change **only** a committed length from 342
+to 343 just before a receiving turn. For the first four transfers,
+the next SRAM byte is still zero from startup. On two initial fills,
+the control read that extra byte and still returned 0 in all eight
+runs. The one’s-complement sum does not distinguish this zero
+extension. This is a problem for a fixed-size slot contract; it is
+**not** a claim that general Ethernet padding is an error.
+
+The [separate extent policy](../../runtime/duet/extent.blood.patch)
+requires 342 bytes on the four DHCP turns, 42 for ARP and 46 on
+both UDP turns. Both sender and receiver check the scheduled length.
+The latter checks **before** its first payload load. On a mismatch
+the ticket is not released; the finite self-test stops, it does not
+recover or resume.
+
+Use the control build above and the same tag:
+
+```sh
+python3 -B tooling/build_duet_sized.py "$BE" one
+python3 -B tests/duet_sized.py .local/duet-one .local/duet-sized-one
+```
+
+The [builder](../../tooling/build_duet_sized.py) stages the checked
+control's stack, startup, memory loops and library, applies one pinned
+change to the app and recompiles it. The [candidate ledger](duet-sized.json)
+has 24,720 Blood-root bytes, 132 Blood standard-library bytes, 42 glue,
+36 assembly, 178 alignment, and zero C, vendor or unknown. The 66 extra
+Blood-root bytes displace alignment, leaving 25,108 executable bytes.
+This is not a size or speed win. REA also verified its distinct RV32
+ELF digest.
+
+The [comparison](../../tests/duet_sized.py) repeats the complete wire
+check with the same results. In 98 additional candidate runs (two fills,
+seven slots in time, seven wrong lengths each), the first bad turn
+returns 2 or 7 without a single payload byte read from that slot.
+These deliberate data changes are a simulator-only fault experiment,
+not a second producer in the successful exchange.
