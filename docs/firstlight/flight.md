@@ -86,3 +86,29 @@ executables. This is an independent identity check, not a language
 classifier. The byte ledgers exclude constants, stacks, all framing and
 the chip's immutable ROM. This is **not** a claim that every instruction
 on an ESP32-C6 is written in Blood.
+
+## Isolated RV32 transfer
+
+With the same pair, before any ROM experiment:
+
+```sh
+python3 -B tests/flight_rv32.py .local/flight-lab .local/duet-confirmed-lab
+python3 -B tests/flight_header.py .local/flight-lab .local/duet-confirmed-lab
+FIRSTLIGHT_FLIGHT_DIR=.local/flight-lab FIRSTLIGHT_DUET_DIR=.local/duet-confirmed-lab \
+  node --test tests/flight.tear.test.mjs
+```
+
+The [observer](../../tests/flight_rv32.py) starts at Flight, not ROM.
+On each of two dirty RAM fills it checks 25,150 loads and 6,281 stores
+in order, separately checking the stack. Each store uses the value the CPU
+actually loaded, not a later sample. Both runs cross the instruction fence
+and call Duet; this isolated test stops at the first Duet instruction.
+
+The same binary refuses 108 disturbances (32, 8, 24, 16 and 28 at
+returns 1–5 respectively). Ten explicit trap entries are separate.
+**Eight late destination changes escape the firmware checks.** Only the
+observer blocks execution after the last comparison. No atomicity, hardware
+protection or recovery is implied. A separate bit sweep covers all 384
+descriptor and 16 padding bits: each first-pass change stops at the
+corresponding word with no destination store. Tear varies one field or
+padding byte and the initial RAM fill on a fresh CPU per trial.
