@@ -1,0 +1,45 @@
+namespace stagecopy
+
+// One already-authenticated, immutable segment, not an ESP image parser.
+// These addresses are the simulator's contract, not a physical memory map.
+extern service Word {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+priv const SOURCE: u32 = 0x4084_1000
+priv const DEST: u32 = 0x4080_0000
+priv const LIMIT: u32 = 0xc000
+
+// 0 = copy compared equal, 1 = incompatible descriptor, 2 = readback failed.
+// Never branch to the supplied entry. Length checks precede address arithmetic.
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { stagecopy.Word } {
+        let src = Word.read(0x4084_0000)
+        let dst = Word.read(0x4084_0004)
+        let count = Word.read(0x4084_0008)
+        let entry = Word.read(0x4084_000c)
+        let available = Word.read(0x4084_0010)
+        if src != SOURCE || dst != DEST || entry != DEST { return 1 }
+        if count != available || count == 0 || count > LIMIT || (count & 1) != 0 { return 1 }
+
+        // End on a whole instruction halfword. Require the backing word's
+        // unused bytes to be zero and keep that final word below the stack.
+        let rounded = (count + 3) & 0xffff_fffc
+        if rounded != count && (Word.read(src + rounded - 4) >> 16) != 0 { return 1 }
+
+        let offset: u32 = 0
+        while offset < rounded {
+            Word.write(dst + offset, Word.read(src + offset))
+            offset += 4
+        }
+        // A full second pass catches a late change to an earlier word.
+        offset = 0
+        while offset < rounded {
+            if Word.read(dst + offset) != Word.read(src + offset) { return 2 }
+            offset += 4
+        }
+        0
+    }
+}
