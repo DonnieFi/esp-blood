@@ -75,3 +75,48 @@ bit faults on the listed fields, all 63 other reset causes and both
 closed register gates. A full survey is 48 ordered reads. Deepest
 observed stack use is 48 bytes, not a worst-case bound. The early trap
 and bad-vector controls run separately.
+
+## From the reset vector
+
+Use the [pinned local rev0 ROM reference](rom.md), not a device dump:
+
+```sh
+python3 -B tests/rom_inherited.py "$ROM_ELF" .local/supervised-inherited-ia/supervised.elf
+```
+
+[One RV32 core](../../tests/rom_inherited.py) runs the original ROM,
+selects flash, reads an in-memory envelope, copies and rereads 1,296
+bytes including two pad bytes, and executes its own jump. No new CPU,
+register edits at transfer, direct PC assignment, ROM patch or SDK stage.
+The original [loader checks](../../tests/rom_load.py) still bind the
+console bytes, registers, 351 data reads from simulated flash and 3,260
+ordered loader events. The report runs with both 0xa5 and 0x5a SRAM fills.
+
+**Measured in this model, not on a chip:** both reset words `1` and
+`0x21` produce the same `rst:0x1 (POWERON)` console line. We supply
+the chosen word from the first reset read, pin each main bus trace,
+and keep it unchanged into Blood. The banner alone cannot choose
+between the first two rows below.
+
+| External inputs | Result at park |
+|---|---:|
+| Reset flag set, cause 1 | 43 |
+| Flag clear, both group clock registers return the closed value | 48 |
+| Flag clear, only group 0 returns the open value | 50 |
+| Flag clear, both return the open value, delay selector 0 | 60 |
+| Any of seven separate second-pass changes with both groups readable | 52 |
+
+The remaining inputs are deliberately favorable. The ROM model already
+supplies some values (including watchdog words and timer samples).
+Seventeen additional register values are supplied **only** for gaps at
+transfer: SWD protection, six IRQ words, four PCR words, two gate words
+and four group interrupt words. None replaces a value the model already
+has. None of this establishes what the physical ROM or peripherals leave.
+
+Per fill: four fixed reports, seven drift reports and two observation
+cuts. The changes concern the reset flag, hold, SWD width, LP watchdog
+raw interrupt, delay selector, first group gate and last group raw
+interrupt. A changed legal selector is not an error until both surveys
+finish. The two cuts stop **before** the respective register load, with
+no report. They locate a dependency, not an emulated timeout. No
+application peripheral writes on any of the 26 paths.
