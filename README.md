@@ -46,6 +46,7 @@
 | [Factory to First Light](docs/firstlight/sdk-handoff.md) | Continuous RV32 simulation | The SDK selects the factory partition, checks the image and jumps into Blood. Scripted press and release yield off → on → off. Starts **after** SDK initialization. |
 | [Supervised entry](docs/firstlight/supervised.md) | RV32 simulation | Requires a direct trap-vector readback before stack use and two quiet interrupt snapshots. No hardware interrupt dispatch is claimed. |
 | [RTC age witness](docs/firstlight/witness.md) | 20 ROM → SDK → Blood simulations | Estimates a conditional bound at capture only. Identical observations can hide an unsafe margin. No mailbox, watchdog service or pin writes. |
+| [Recovery boundary](docs/firstlight/sector-seam.md) | In-memory cuts and compiled SDK verification | The SDK accepted the diagnostic with 3,984 neighboring bytes missing. Restoration requires full readback, not just a valid app. |
 | [Two-clock startup](docs/firstlight/dual-clock.md) | RV32 simulation | Blood qualifies SYSTIMER against the LP counter, including both wrap boundaries. Not frequency calibration. |
 | [Watchdog budget](docs/firstlight/watchdog.md) | SDK call trace + Blood RV32 simulation | Checks progress and two clocks before requesting RTC service. The SDK timeout is **not** proof of time left at entry. |
 | [Pin ownership](docs/firstlight/ownership.md) | SDK headers + Blood RV32 simulation | Checks both pins, output aliases, 94 input selectors and all RMT channels before a simulated handoff. Leaves both outputs disabled. |
@@ -137,7 +138,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For all 19 properties use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce) and GNU patch (tested with 2.8). Use fresh output names as below. The firmware checks execute compiled RV32 code. The separate [storage replay](runtime/store-rv32/README.md#reproduce-the-prefix-sweep) also runs the exhaustive sweep; if you already ran it with tag `ready`, omit the `store_ledger.py` build below. If the [RTC replay](docs/firstlight/witness.md) already ran with that tag, also omit the witness build.
+For all 20 properties use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce) and GNU patch (tested with 2.8). Use fresh output names as below. The firmware checks execute compiled RV32 code. The separate [storage replay](runtime/store-rv32/README.md#reproduce-the-prefix-sweep) also runs the exhaustive sweep; if you already ran it with tag `ready`, omit the `store_ledger.py` build below. If the [RTC replay](docs/firstlight/witness.md) already ran with that tag, also omit the witness build.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
