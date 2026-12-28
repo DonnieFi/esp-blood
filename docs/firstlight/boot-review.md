@@ -24,7 +24,7 @@ identical readbacks and completed LED commands do not prove a running
 watchdog. A stale initial count can expire with colour latched. Repeated
 power-on conditions can repeat output. For a board trial we still need
 a known boot path, a defensible first countdown, reset containment,
-verified electrical behavior and an [operator recovery gate](#recovery-gate--plan-only).
+verified electrical behavior and an [operator recovery gate](#recovery-gate).
 No simulator image is approved.
 
 ## Reset and externally latched output
@@ -127,7 +127,7 @@ before any output, or refuse. Keep startup and recovery independent of
 a working LED, network, app or serial console. The 160 ms synthetic
 session is not a human demonstration window. An operator still needs
 a separate, reviewed test candidate and recovery rehearsal; see
-[recovery](#recovery-gate--plan-only) below.
+[recovery](#recovery-gate) below.
 
 ## Repeat the offline checks
 
@@ -239,13 +239,16 @@ bootloader handoff, physical fault delivery or a watchdog policy.
   inherited peripheral output enable. Require independent waveform and
   fault checks in a later authorized trial, not just TX status.
 
-## Recovery gate · plan only
+## Recovery gate
 
-The [28 December bench check](signal.md) confirmed manual ROM entry,
-one SYNC with eight replies and a fresh connection from the unchanged
-paired app. No image was sent. This is **not** a flash rollback test.
-Signal is a separate USB observation candidate, not clearance to use
-the LEDs or a replacement for the time bound.
+The [28 December bench check](signal.md) confirmed manual ROM entry
+and eight replies to a single SYNC. A separately approved Signal trial
+then verified the 17-sector app write, the exact trial state again on
+return to ROM and a complete 4 MiB match after restoring native10.
+The original paired app reconnected. The USB capture was empty.
+This is evidence for **one physical restore**,
+not evidence of Signal execution, clearance to use the LEDs or a
+replacement for the time bound.
 
 **An accepted image does not qualify a restore.** In the [offline
 sector rehearsal](sector-seam.md), the SDK accepted the witness even

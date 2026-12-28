@@ -1,6 +1,6 @@
 # First Light · Signal: observe the boot handoff over USB
 
-**Live recovery entry tested. Signal has not run on hardware.** The earlier
+**Physical rollback verified. Signal execution inconclusive.** The earlier
 [RTC witness](witness.md) leaves a number in a register. This separate
 [Blood entry](../../firmware/supervised/probes/signal.blood) instead tries
 to submit a single 52-byte line to the C6 USB Serial/JTAG endpoint. It is
@@ -16,12 +16,46 @@ had closed during reset; the banner alone would have been inconclusive.
 After a manual RESET with BOOT released, the original paired Blood node
 reconnected with a new connection timestamp. No stub, RAM image,
 flash operation, pairing change or bootloader change was requested.
-This establishes a way into the ROM independent of the app and a return
-to the **unchanged** app. It is not a write/restore test.
+This established a way into the ROM independent of the app. That first
+rehearsal was not a write/restore test.
 
-## What a trial could tell us
+### Separate, operator-approved physical trial · 28 December 2026
 
-The proposed measurement is on the installed SDK boot path, not the
+1. Confirmed the same C6FH4 rev 0.2 and 4 MiB capacity, ROM identity,
+   security profile and exclusive port. Two fresh private reads matched
+   byte for byte and by SHA-256, including the pinned loader, partition
+   table, native10 app and saved-session structure.
+2. Wrote **only** the 17 app sectors described below. The 65,648-byte
+   framed image had SHA-256
+   `3adbc30393045a28f2e2387cbe9ccb3b1ce4b6b4f5351126f0f95ee9ed1500e5`.
+   Preserved the 3,984 adjacent bytes. Compared the complete 4 MiB
+   against the expected state before releasing the board for one attempt.
+3. The operator reset the board with BOOT released, then returned it
+   to download mode. The receive-only listener opened on the matching
+   device **after USB re-enumeration** and received **zero bytes** before
+   disconnection, not even a boot banner. The operator reported red pixels
+   in the recovery interval. There is no matching transmission in the
+   capture and no LED operation in Signal. The original app begins its
+   BOOT pattern in red; a retained frame is possible, not established.
+4. Reconfirmed the complete expected trial contents before restoring
+   the same 17 sectors from the original reference. Compared all
+   **4,194,304 bytes** and the digest against both fresh reads before
+   normal boot. The two writes were each issued once. No bootloader,
+   table, pairing or configuration change or eFuse programming was requested.
+5. After the operator's final RESET, the **same pairing** reconnected
+   with a new connection timestamp. The Gateway recorded 336 seconds
+   between its disconnect and reconnect events, not a CPU timing result.
+
+**Conclusion:** The app-only return path worked for this trial. Zero bytes
+cannot distinguish a missed USB window, a firmware refusal, a fault or a
+failure to enter the app. No watchdog value, CPU handoff or LED behavior
+is proved by the capture. Do not repeat this trial unchanged. First
+establish that the *same* capture path can receive early boot traffic or
+design a different observation that survives USB re-enumeration.
+
+## What a received record could tell us
+
+The intended measurement is on the installed SDK boot path, not the
 USB download path. Compare actual reset flag, watchdog configuration,
 stage-0 hold and the two inherited 48-bit timer buffers with the
 [SDK observations](witness.md). Buffer 1 precedes buffer 0. Both are
@@ -86,7 +120,11 @@ python3 -B tests/signal_slot.py "$IDF_BUILD" "$elf" "$NATIVE10_APP"
   1,806 executable-section bytes: 1,606 Blood-root, 28 glue, 52 explicit
   assembly and 120 alignment. No linked C runtime, vendor or unknown
   bytes in this application. The SDK and immutable ROM are separate.
-  REA identified the same 32-bit little-endian RISC-V ELF.
+  REA identified the same 32-bit little-endian RISC-V ELF. Compared
+  with the [witness](witness.json), this is 360 more Blood-root bytes
+  and 104 fewer alignment bytes. Glue and assembly are unchanged in size.
+  This is a separate diagnostic, not a conversion of the [Flight and
+  Duet](flight.md) instruction bytes.
 * The [compiled app test](../../tests/signal_rv32.py) checks four
   submissions, six early refusals, all 53 cursor stops (including the
   flush) and 110 rejected captures. This is an emulated entry with
@@ -98,7 +136,7 @@ python3 -B tests/signal_slot.py "$IDF_BUILD" "$elf" "$NATIVE10_APP"
   bytes after the frame. Restore all 17 original sectors, not just the
   new frame. Full synthetic readback matched. See [why](sector-seam.md).
 
-## Operator decision, not a flashing procedure
+## Future operator decision, not a flashing procedure
 
 Do not deploy on the strength of this report. Separately approve a brief
 app outage and recovery plan with the operator at the board. Confirm
