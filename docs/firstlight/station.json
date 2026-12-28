@@ -54,38 +54,40 @@
     "tooling/build-supervised.py": "5e6c19dd939f603965711c497281919354746c0ea67318470cbcdb8a205a969c",
     "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
     "tooling/build-firstlight.py": "742ae2c9d2012dd6a0d38afea282a21e316e27aa0de3869bc94a48038b56854f",
-    "tooling/build-network.py": "7905cf33772303a32780a528fb45fad562fc73dd2bb454748a579b8366134597",
+    "tooling/build-network.py": "02a17bbb660562455781272e33b64300caacc874f21ac804293f0a50ba6dc2c7",
     "tooling/network_ledger.py": "666930a7791aa58897dbbf8b34da07d57dad99b08a9d920dfd22b06e8409b26d",
     "tooling/elf_ledger.py": "f711fa392d5c343f440555f8192d1c15133657488f607c7291eb27f6e38fb7b1",
-    "runtime/station/client.blood": "6f0dac313bc8952625bd1b236b694b8c4b9c0c488485b0af343b4edecf52d865"
+    "runtime/station/client.blood": "005b1e270a219a00cd7a046bfb4450f42c9c9e937ef736287022d4593ab93854"
   },
   "sha256": {
     "_start.ll": "9f72b836b0c175db7d13ec66028b122dc95499148b31119c55735a3efbea1537",
-    "ether.ll": "7e67fa6f773d26ce5bf57a8b8e98291647414635dd742f57a77938024196ab01",
+    "ether.ll": "95e1caa4a2469cc298d7d0609f78ce97dcaf1d2e37fe2c6e3a8ad2a663dbe5aa",
     "trap.ll": "96c64a18c0f5497c9dd53cd7134242fcbc94191c3b3922ce795dc5a2d553e946",
     "moves.ll": "0966e6dc8de4052deaed3aa1d8c9d758270a2e7a0f1289a9fc7985d8aca48dcb",
     "globals.ll": "e0f61e298fac9dd82a0c566ab0842d3aa6f49ffbc6e032f6a7ef5a0743ef3629",
     "target.ll": "990aecfaf1b96f536b63cee470cdc562530fa0069f5cde56e386dc6e05362335",
     "ram.ld": "26694ba9216b224c829a67d90b6be6be76b436397777b63df21133f4396dc07b",
-    "machine.ll": "fffbbdd69c66c7e243844ec5a554291fc6e947ca39ad1c631ab11c6c9f65f79f",
-    "machine.o": "3f4dec37ba46430a1b5b747181ecc3139edcbeac13a6148a5596f436a895ba01",
-    "symbols.txt": "53ddb54322522dbd3eb0fb50487a9db28c2a6afb7c3f96564c96c72d4fee9e8c",
-    "net.map": "b625c409e43ac80e14b39e20b1917062cb8746439a8facbeb53098c8641c1643",
-    "disassembly.txt": "5b1e3d030147b4ddd201337457ae16fd827596ce4285f4e7d96ad1c947e4ff15",
-    "net.elf": "9142ca6d7b887afa73973acd7c83b4e6e4cf9009b2b6ae2456667379a5cc5e19",
-    "port.ll": "3aaccde4291495649aebc9a2732ae756d68a2a08c7c151cdd8c60faad5cc66f0",
-    "equality.ll": "0ab2fc6598e4b90ee10fff9e018153ce50a82b7ca65ddcd26410411fdfa8eb6a"
+    "machine.ll": "68708b0edb029daee5d329fda7bb81f7f39e7af50d39d5e81db699eb91ceb47d",
+    "machine.o": "e66964b76a606c63e5b51da86db2576108c316bcbf3ba1d83503e056ad6e3c74",
+    "symbols.txt": "5399e73f4daacd355a8ae8ced0c0795f8270ceea122291f0d87d901d03cd6a61",
+    "net.map": "9c7d6fb366e4dc7ad8c2dafd0808909f5a4e160e1782418a1e962beb694c2f78",
+    "disassembly.txt": "9e7b067f0f847bf74cc5af89d4a23954bbf95a0667569557e3dc218627f29dd2",
+    "net.elf": "36d72f00bb573525903638ad35577315e5973a045c502dd59cfd3477ad64758c",
+    "part-0.ll": "141f798ebb2fabd5bc1cbdf90344555b15351ca36f078cc7857c797adec724c0",
+    "part-1.ll": "f50fecdcbecfb8b2ebc206385ec8017a357b0e43dfc92c7d7b89f3c25e350bcb",
+    "part-2.ll": "938ed73ee77798e862fdcecf62de4d3ba307dd931e15b6441feefbb8bdc96192",
+    "part-3.ll": "79576e69415803ccba652ddaf2c11368e53fb1ee03e0212ed99113bd418203d5"
   },
   "ledger": {
-    "rx": 22804,
+    "rx": 23572,
     "bytes": {
-      "blood_root": 22532,
+      "blood_root": 23152,
       "glue": 42,
       "assembly": 36,
       "c_runtime": 0,
       "vendor": 0,
       "unknown": 0,
-      "alignment": 62,
+      "alignment": 210,
       "blood_std": 132
     },
     "ranges": [
@@ -141,36 +143,36 @@
       ],
       [
         "0x40800058",
-        2480,
+        18,
         "blood_root"
       ],
       [
-        "0x40800a08",
+        "0x4080006a",
         132,
         "blood_std"
       ],
       [
-        "0x40800a8c",
-        20022,
+        "0x408000ee",
+        23104,
         "blood_root"
       ],
       [
-        "0x408058c2",
-        62,
+        "0x40805b2e",
+        210,
         "alignment"
       ],
       [
-        "0x40805900",
+        "0x40805c00",
         12,
         "assembly"
       ],
       [
-        "0x4080590c",
+        "0x40805c0c",
         2,
         "blood_root"
       ],
       [
-        "0x4080590e",
+        "0x40805c0e",
         6,
         "glue"
       ]

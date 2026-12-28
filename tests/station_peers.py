@@ -4,7 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 from struct import pack
 import sys
-from threading import Barrier
+from threading import Barrier, BrokenBarrierError
 
 from frame_rv32 import Image, Port, Turn, check
 from network_dhcp import ACK, ALL, BCAST, DISCOVER, OFFER, REQUEST, ZERO, boot, opt, udp
@@ -39,10 +39,19 @@ def pair(server_elf, station_elf, times, *, fill=0xa5, lose_client=(), lose_serv
     server = Server(server_elf, 0, turns(lose_server))
     client.peer, server.peer = server, client
     client.barrier = server.barrier = Barrier(2, timeout=3)
+    def drive(peer, dirty):
+        try:
+            peer.run(dirty, False)
+        except BaseException:
+            peer.barrier.abort()
+            raise
+
     with ThreadPoolExecutor(max_workers=2) as pool:
-        runs = [pool.submit(peer.run, dirty, False) for peer, dirty in ((server, fill), (client, fill ^ 255))]
-        for run in runs:
-            run.result()
+        runs = [pool.submit(drive, peer, dirty) for peer, dirty in ((server, fill), (client, fill ^ 255))]
+    # Surface the original CPU/port failure, not its peer's aborted wait.
+    failures = [r.exception() for r in runs if r.exception() is not None]
+    if failures:
+        raise next((e for e in failures if not isinstance(e, BrokenBarrierError)), failures[0])
     for peer in (server, client):
         check(not peer.queue and not peer.drops and not peer.turns[0].rx, "leftover input")
         delivered = [(i, f) for i, t in enumerate(peer.turns) for f in t.rx]

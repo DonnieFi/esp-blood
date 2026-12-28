@@ -27,21 +27,14 @@ def adapt(path, *changes):
     return text
 
 
-def lower(rt, directory, entry, front, extra=None):
+def lower(rt, directory, entry, front):
     run("blood", "check", cwd=directory)
     run("blood", "build", entry, "--release", "--emit", "ir", "--target",
         "wasm32-unknown-unknown", "-o", front, cwd=directory)
     modules = [retarget(rt, p) for p in sorted(front.glob("*-shard_*.ll"))
                if re.fullmatch(r"[0-9]+-shard_[0-9]+\.ll", p.name)]
-    if extra is not None and len(modules) == 2:
-        # The station entry can put one std byte-comparison monomorphization
-        # in a second numeric shard. Never import a host stdlib or rt module.
-        eq, = [s for s in modules if re.findall(r"(?m)^define .*?@([^ (]+)\(", s) ==
-               ["blood$std.Eq_for_u8_7c2932c4d5e553a500748ab96d927e9de9dccf43606137ef6b$29c0a9a72a1520d655f67cc7c54e310f"]]
-        extra.write_text(eq)
-        modules.remove(eq)
-    primary, = modules
-    return primary
+    check(modules, "missing numbered Blood shard")
+    return modules
 
 
 def retarget(rt, shard):
@@ -76,10 +69,15 @@ def memory(ir, roots):
     return ir
 
 
-def constants(ir, front):
+def single_entry(modules, entry):
+    result, = [(i, m) for i, text in enumerate(modules) for m in re.finditer(entry, text)]
+    return result
+
+
+def constants(modules, front):
     # Import only the four generated IP/MAC constants, not any host runtime.
-    expected = [line.replace("available_externally ", "") for line in ir.splitlines()
-                if re.match(r"^@qconst_val_[0-9a-f]{32} = available_externally ", line)]
+    expected = {line.replace("available_externally ", "") for ir in modules for line in ir.splitlines()
+                if re.match(r"^@qconst_val_[0-9a-f]{32} = available_externally ", line)}
     shapes = [f"hidden constant [{n} x i8] {value}, align 1"
               for n in [4, 6] for value in ["zeroinitializer", 'c"' + r"\FF"*n + '"']]
     check(sorted(s.split(" = ")[1] for s in expected) == sorted(shapes), "wrong constants")
@@ -87,7 +85,7 @@ def constants(ir, front):
     actual = [s for file in front.glob("*-const_shard_*.ll") for s in file.read_text().splitlines()
               if s.partition(" ")[0] in names]
     check(len(names) == 4 and sorted(actual) == sorted(expected), "constant definition mismatch")
-    return "\n".join(ir.splitlines()[1:3] + sorted(actual)) + "\n"
+    return "\n".join(modules[0].splitlines()[1:3] + sorted(actual)) + "\n"
 
 
 def snapshot(station):
@@ -142,20 +140,31 @@ def prepare(rt, upstream, out, captured, station):
     if station:
         stage_file(ROOT / "runtime/station/client.blood", ether / "client.blood")
     name = "ether.client.main" if station else "ether.main"
-    side = out / "equality.ll"
-    app = lower(rt, ether, name, out / "app-ir", side if station else None)
-    pattern = r"(?m)^define hidden fastcc noundef i8 (@blood\$ether_" + re.escape(name)
-    entry, = re.finditer(pattern + r"\$[0-9a-f]{32})\(\) [^{}\n]*\{", app)
-    roots["esp_app_main"] = entry[1]
+    modules = lower(rt, ether, name, out / "app-ir")
+    check(len(modules) == (4 if station else 1), "unreviewed shard layout")
+    entry = r"(?m)^define hidden fastcc noundef i8 (@blood\$ether_" + re.escape(name) + r"\$[0-9a-f]{32})\(\) [^{}\n]*\{"
+    index, match = single_entry(modules, entry)
+    roots["esp_app_main"] = match[1]
     header = 'define dso_local zeroext i8 @esp_app_main() minsize noinline nounwind section ".flash.text" align 2 {'
-    adapted = app[:entry.start()] + header + app[entry.end():]
-    if side.exists():
-        (out / "port.ll").write_text(adapted)
-        run("llvm-link", "port.ll", side.name, "-S", "-o", "ether.ll", cwd=out)
+    app = modules[index]
+    modules[index] = app[:match.start()] + header + app[match.end():]
+    (out / "globals.ll").write_text(constants(modules, out / "app-ir"))
+    if station:
+        # Only numbered user modules, including cross-shard Blood monomorphizations.
+        files = []
+        for i, ir in enumerate(modules):
+            functions = re.findall(r"(?m)^define .*?@([^ (]+)\(", ir)
+            check(functions and all(fn == "esp_app_main" or fn.startswith((
+                "blood$ether_ether.", "blood$blood_net_blood_net.", "blood$std.Eq_for_slice_T_",
+                "blood$std.Eq_for_u8_", "blood$std.slice.eq_", "blood$std.slice_eq_nonempty_"))
+                for fn in functions), "unapproved user definition")
+            files.append(f"part-{i}.ll")
+            (out / files[-1]).write_text(ir)
+        run("llvm-link", *files, "-S", "-o", "ether.ll", cwd=out)
     else:
-        (out / "ether.ll").write_text(adapted)
-    (out / "globals.ll").write_text(constants(app, out / "app-ir"))
-    (out / "moves.ll").write_text(memory(lower(rt, moves, "moves.main", out / "moves-ir"), roots))
+        (out / "ether.ll").write_text(modules[0])
+    loops, = lower(rt, moves, "moves.main", out / "moves-ir")
+    (out / "moves.ll").write_text(memory(loops, roots))
     (out / "target.ll").write_text(adapt(standalone["TARGET"], ("16384", "131072")))
     (out / "ram.ld").write_text(adapt(base["ABI"] / "ram.ld",
         ("LENGTH = 64K", "LENGTH = 192K"), ("ram) + 48K,", "ram) + 64K,"), ("ram) + 48K (NOLOAD)", "ram) + 64K (NOLOAD)"),
@@ -196,8 +205,7 @@ def build(upstream, name, station):
     ledger = inspect(out)
     check(all(digest(p) == sha for p, sha in captured.items()), "source changed during build")
     outputs = [*inputs, "ram.ld", "machine.ll", "machine.o", "symbols.txt", "net.map", "disassembly.txt", "net.elf"]
-    if (out / "equality.ll").exists():
-        outputs.extend(["port.ll", "equality.ll"])
+    outputs.extend(p.name for p in sorted(out.glob("part-*.ll")))
     proof = {
         "scope": ("RV32 offline station" if station else "RV32 offline FIFO probe")
                  + "; no flash image, sockets or radio",

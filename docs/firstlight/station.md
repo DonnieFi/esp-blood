@@ -21,21 +21,22 @@ cmp .local/station{,-repeat}/provenance.json
 python3 -B tests/station_contract.py .local/network .local/station
 python3 -B tests/station_rv32.py .local/station/net.elf
 python3 -B tests/station_peers.py .local/network/net.elf .local/station/net.elf
+python3 -B tests/station_udp.py .local/station/net.elf
 ```
 
 Compare the [station proof](station.json) with the [reference proof](network.json).
-The only additional Blood source file is the station entry. A separate
-compiler shard is accepted only for the exact pinned byte-comparison
-specialization. No host standard library, C runtime, firmware SDK or
+The only additional Blood source file is the station entry. The four
+numbered compiler shards are checked for the port, network and Blood
+comparison roots and combined; the proof pins all four IR hashes. No host standard library, C runtime, firmware SDK or
 vendor archive is linked. See the [reference attribution method](network.md#what-the-elf-contains).
 
 | Station executable span | Bytes |
 | --- | ---: |
-| Blood roots (including upstream) | 22,532 |
+| Blood roots (including upstream) | 23,152 |
 | Blood standard-library root | 132 |
-| Glue / inline RV32 assembly / alignment | 42 / 36 / 62 |
+| Glue / inline RV32 assembly / alignment | 42 / 36 / 210 |
 | C runtime / vendor / unknown | 0 / 0 / 0 |
-| **Total RX** | **22,804** |
+| **Total RX** | **23,572** |
 
 ## Expiry before input
 
@@ -63,7 +64,7 @@ random. Frame counters span restarts.
 * Each session must consume a turn. The test covers 16 absent-carrier
   turns, a maximal 32-bit lease duration and the first invalid turn count.
   The deepest observed data access after stack clearing in the audited
-  reacquisition case was 97,284 bytes below the stack top, not a maximum.
+  reacquisition case was 97,300 bytes below the stack top, not a maximum.
 
 **Limit:** the policy can reject an invalid resulting lease, but the stack
 can already emit a gratuitous ARP within the poll that handles a zero-life
@@ -92,3 +93,23 @@ The fifth loss does not undo the assignment. A thirteenth case refuses
 all client sends: the server must read no bytes or issue any reply, and
 the station must remain unbound. No RF, wall-clock timing or physical
 network is involved.
+
+## One UDP application
+
+The application consumes at most one datagram per turn after a poll that
+began and ended on a retained address. Only four bytes spelling `PING`
+from the selected documentation peer, to the selected port, receive
+a fixed `PONG` via immediate send. A five-byte buffer distinguishes a
+four-byte request from one with a matching prefix: the upstream receive
+routine reports the **copied** length. This chosen application peer is distinct
+from the other test's DHCP server. The fixture is not a service to deploy
+or an authentication mechanism. The send is best-effort; no application
+retry is queued.
+
+[Byte-level checks](../../tests/station_udp.py) compare the entire
+46-byte reply on two RAM patterns, then send twelve unrelated or invalid
+datagrams before a valid one. No response may cross a declined send,
+expired lease or carrier loss. Also check a fresh reply after reconnect,
+UDP lengths on either side of the valid range and IPv4's optional zero
+UDP checksum. These are virtual Ethernet frames, not
+over-the-air measurements.

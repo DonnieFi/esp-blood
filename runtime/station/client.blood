@@ -27,6 +27,23 @@ priv fn address(ip: blood_net.Ipv4Addr) -> u32 {
     ip.to_u32()
 }
 
+// One exact four-byte application request. Leave room for a fifth byte:
+// udp_recv reports the copied count, not the original datagram length.
+priv const LOCAL_PORT: u16 = 41001
+priv const PEER_PORT: u16 = 41002
+
+@inline(never)
+priv fn respond(mut net: blood_net.NetStack) -> () needs { blood_net.FrameDev } {
+    if net.udp_rx_available() == 0 { return }
+    let data: [u8; 5] = [0u8; 5]
+    let item = net.udp_recv(mut data, 5)
+    if !item.ok || item.len != 4 || item.dst_port != LOCAL_PORT || item.src_port != PEER_PORT { return }
+    if item.src_ip != blood_net.Ipv4Addr.new(192, 0, 2, 1) { return }
+    if data[0] != 80 || data[1] != 73 || data[2] != 78 || data[3] != 71 { return }
+    let reply: [u8; 4] = [80, 79, 78, 71]
+    let _ = net.udp_send_now(item.src_ip, PEER_PORT, LOCAL_PORT, reply, 4)
+}
+
 // The stack stays inside one call. Returning discards ARP entries, TCP
 // state and both private UDP queues, not just the local IPv4 address.
 @inline(never)
@@ -45,6 +62,7 @@ priv fn session(mut total: Totals, turns: u32) -> () needs { ether.Port, blood_n
         if total.done != first && (!carrier || expired(net, now)) { break }
         let before = net.ip_addr()
         let phase = net.dhcp_client.state
+        if !before.is_zero() { net.set_udp_port(LOCAL_PORT) }
         let processed = net.poll()
         let after = net.ip_addr()
         // A NAK while requesting has zero addresses on both sides. Retire
@@ -54,6 +72,7 @@ priv fn session(mut total: Totals, turns: u32) -> () needs { ether.Port, blood_n
         let unoffered = phase == blood_net.DHCPC_DISCOVERING && !after.is_zero()
         let retire = !carrier || denied || unoffered || expired(net, now)
             || (!before.is_zero() && before != after)
+        if !retire && !before.is_zero() { respond(mut net) }
         ether.Port.write(SESSION, total.generation)
         ether.Port.write(0x1000_001c, total.received + net.stats.rx_frames)
         ether.Port.write(0x1000_0020, total.sent + net.stats.tx_frames)
