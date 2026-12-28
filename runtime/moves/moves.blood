@@ -1,0 +1,42 @@
+namespace moves
+
+// Private RV32 compiler support. These functions only serve the compiler's
+// valid, non-overlapping, 32-bit pointer and size arguments.
+extern service Bytes {
+    fn read(address: u32) -> u8 = "rv_read8"
+    fn write(address: u32, value: u8) -> () = "rv_write8"
+}
+
+@overflow(wrap)
+@inline(never)
+pub fn copy(dst: u32, src: u32, n: u32) -> u32 needs { Bytes } {
+    let i: u32 = 0
+    while i < n {
+        Bytes.write(dst + i, Bytes.read(src + i))
+        i += 1
+    }
+    dst
+}
+
+@overflow(wrap)
+@inline(never)
+pub fn fill(dst: u32, value: u32, n: u32) -> u32 needs { Bytes } {
+    let byte = (value & 255).to_u8()
+    let i: u32 = 0
+    while i < n {
+        Bytes.write(dst + i, byte)
+        i += 1
+    }
+    dst
+}
+
+// Frontend-only reachability root. Not linked or executed.
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { moves.Bytes } {
+        let n = Bytes.read(0x1000_0000).to_u32()
+        let dest = copy(0x4082_0000 + n, 0x4083_0000 + n, n)
+        let result = fill(dest, n, n)
+        (result & 255).to_u8()
+    }
+}

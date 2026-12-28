@@ -1,0 +1,37 @@
+namespace supervised.reset
+
+// Dedicated network simulator. No loader or runtime clears its SRAM.
+extern service Reset {
+    fn mask() -> () = "rv_mask"
+    fn clear() -> () = "rv_clear"
+    fn sync() -> () = "rv_sync"
+    fn vector() -> () = "rv_vector"
+    fn actual() -> u32 = "rv_mtvec"
+    fn expected() -> u32 = "rv_trap_address"
+    fn zero(address: u32) -> () = "rv_zero32"
+    fn stack(top: u32) -> () = "rv_stack"
+    fn enter() -> () = "rv_enter"
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { supervised.reset.Reset } {
+        Reset.mask()
+        Reset.clear()
+        Reset.sync()
+        Reset.vector()
+        // A coerced address or MODE must not reach any stack or peripheral.
+        if Reset.actual() != Reset.expected() { while true {} }
+        // Scalar initialization can leave padding in temporary records. Scrub
+        // the entire workspace before any stack use. Preserve a 4 KiB guard.
+        let cursor: u32 = 0x4081_1000
+        while cursor < 0x4083_0000 {
+            Reset.zero(cursor)
+            cursor += 4
+        }
+        Reset.stack(0x4083_0000)
+        Reset.enter()
+        while true {}
+        0
+    }
+}

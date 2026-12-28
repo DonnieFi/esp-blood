@@ -1,0 +1,82 @@
+namespace ether
+
+// Offline FIFO only. Not C6 MMIO. One non-wrapping 32-bit timestamp per poll.
+// DROP consumes one RX entry. ACCEPT commits (1) or discards (other) a whole TX.
+pub shareable extern service Port {
+    fn read(address: u32) -> u32 = "esp_mmio_read32"
+    fn write(address: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+priv const MODE: u32 = 0x1000_0000
+priv const TURNS: u32 = 0x1000_0004
+priv const TIME: u32 = 0x1000_0008
+priv const LINK: u32 = 0x1000_000c
+priv const LENGTH: u32 = 0x1000_0010
+priv const BYTE: u32 = 0x1000_0014
+priv const ACCEPT: u32 = 0x1000_0018
+priv const RX: u32 = 0x1000_001c
+priv const TX: u32 = 0x1000_0020
+priv const ADDRESS: u32 = 0x1000_0024
+priv const POLLED: u32 = 0x1000_0028
+priv const DROP: u32 = 0x1000_002c
+
+pub layer Frames: blood_net.FrameDev needs { Port } {
+    @overflow(wrap)
+    fn poll_rx(mut dst: [u8]) -> u32 {
+        if Port.read(LINK) != 1 { return 0 }
+        let n = Port.read(LENGTH)
+        if n.to_u64() > dst.len() || n.to_u64() > blood_net.MAX_FRAME {
+            Port.write(DROP, n)
+            return 0
+        }
+        let i: u64 = 0
+        while i < n.to_u64() {
+            dst[i] = (Port.read(BYTE) & 255).to_u8()
+            i += 1
+        }
+        n
+    }
+
+    @overflow(wrap)
+    fn send_tx(frame: [u8], len: u32) -> bool {
+        if len == 0 || len.to_u64() > frame.len() || len.to_u64() > blood_net.MAX_FRAME {
+            return false
+        }
+        if Port.read(LINK) != 1 { return false }
+        Port.write(LENGTH, len)
+        let i: u64 = 0
+        while i < len.to_u64() {
+            Port.write(BYTE, frame[i].to_u32())
+            i += 1
+        }
+        Port.read(ACCEPT) == 1
+    }
+
+    fn now_ms() -> u64 {
+        Port.read(TIME).to_u64()
+    }
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { ether.Port, ether.Frames } {
+        let mode = Port.read(MODE)
+        let turns = Port.read(TURNS)
+        if mode > 1 || turns == 0 || turns > 16 { return 1 }
+        let mac = blood_net.MacAddr.new(2, 0, 0, 0, 0, 10)
+        let ip = blood_net.Ipv4Addr.new(192, 0, 2, 10)
+        // Mode 0 uses upstream static/server defaults; port zero is not a firewall.
+        let net = blood_net.NetStack.new(mac, ip, 0)
+        if mode == 1 { net.enable_dhcp_client() }
+        let i: u32 = 0
+        while i < turns {
+            let polled = net.poll()
+            Port.write(RX, net.stats.rx_frames)
+            Port.write(TX, net.stats.tx_frames)
+            Port.write(ADDRESS, net.ip_addr().to_u32())
+            Port.write(POLLED, polled)
+            i += 1
+        }
+        0
+    }
+}
