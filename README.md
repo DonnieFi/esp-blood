@@ -16,6 +16,7 @@
 | [GPIO9 takeover](docs/firstlight/takeover.md) | RV32 simulation | An optional Blood startup path changes one routing bit only under explicit assumptions. Refuses unsafe handoffs and checks readback before LED setup. |
 | [SYSTIMER preflight](docs/firstlight/timer.md) | RV32 simulation | Qualifies three 52-bit observations before the GPIO9 takeover. Rejects stale snapshots, conflicting gates and hidden rollovers. |
 | [App framing](docs/firstlight/image.md) | Offline image inspection + RV32 | Two flash mappings, exact SRAM payload, checksum and digest; the extracted code drives three simulated frames. Not a boot test. |
+| [SDK verified load](docs/firstlight/sdk-load.md) | Original SDK RV32 code + modeled ROM | Checks and copies the framed program, rejects ten damaged inputs. This is not a replacement bootloader. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |

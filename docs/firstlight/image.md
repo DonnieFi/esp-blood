@@ -23,7 +23,8 @@ payload against the separately read ELF text, rejects **36** damaged images
 and **10** incompatible ELF inputs, and runs the extracted instructions
 in RV32. The early fault trial has **no mapped stack**. The later trial
 starts with a dirty stack and checks three LED frames including a button
-press and release. It does not execute the installed loader.
+press and release. This step alone does not execute the SDK loader. See the
+[verified-load test](sdk-load.md) for the compiled loader check.
 
 | Value | Timer fixture |
 |---|---|
