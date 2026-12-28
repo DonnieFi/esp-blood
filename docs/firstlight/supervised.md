@@ -54,6 +54,8 @@ sampled CSR result before the comparison. Simulated faults enter the
 installed vector with invalid SP; three reads preserve cause, PC and value
 in registers and park without memory access. No automatic recovery follows.
 
+The [two-clock probe](dual-clock.md) reuses this entry.
+
 ## What must still be established
 
 The [C6 SDK uses vectored mode](https://github.com/espressif/esp-idf/blob/v5.5.7/components/riscv/include/esp_private/interrupt_plic.h).

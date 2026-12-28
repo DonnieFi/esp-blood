@@ -1,0 +1,132 @@
+namespace supervised
+
+priv const SYS: u32 = 0x6000_a000
+priv const SNAP: u32 = 0x6000_a004
+priv const VALID: u32 = 0x2000_0000
+priv const LP: u32 = 0x600b_0c10
+priv const FAST_MASK: u64 = 0x000f_ffff_ffff_ffff
+priv const SLOW_MASK: u64 = 0x0000_ffff_ffff_ffff
+priv const UNAVAILABLE: u64 = 0x0010_0000_0000_0000
+priv const SYSTIMER_DEFAULT: u32 = 0x4600_0000
+priv const SYSTIMER_ACTIVE: u32 = 0xc600_0000
+
+priv fn gates() -> bool needs { Bus } {
+    if (Bus.read(0x600b_019c) & 0x0401_8000) != 0x0401_8000 { return false }
+    if (Bus.read(0x600b_0198) & 0x1024_0000) != 0x1024_0000 { return false }
+    if (Bus.read(0x6009_6054) & 3) != 1 { return false }
+    if (Bus.read(0x6009_6058) & 0x0050_0000) != 0x0040_0000 { return false }
+    if (Bus.read(0x600b_0404) & 0x485) != 0x485 { return false }
+    if (Bus.read(0x600b_040c) & 0x6000_0000) != 0 { return false }
+    if (Bus.read(0x600b_0400) & 3) != 0 { return false }
+    let xtal = Bus.read(0x600b_1010)
+    if (xtal >> 16) != (xtal & 0xffff) || (xtal & 0xfffe) != 40 { return false }
+    if (Bus.read(SYS + 0x64) & 7) != 0 || (Bus.read(SYS + 0x68) & 7) != 0 { return false }
+    // UPDATE is a strobe, not a reliable busy flag. An exclusive handoff
+    // with no pending producer is still required even when SNAP reads zero.
+    Bus.read(LP) == 0 && Bus.read(SNAP) == 0
+}
+
+// Require an exclusive, readable handoff. Never reset, switch oscillator,
+// rewrite a counter value or disturb an inherited alarm.
+priv fn acquire() -> bool needs { Bus } {
+    if !gates() { return false }
+    let conf = Bus.read(SYS)
+    if conf != SYSTIMER_DEFAULT && conf != SYSTIMER_ACTIVE { return false }
+    if !gates() || Bus.read(SYS) != conf { return false }
+    if conf == SYSTIMER_DEFAULT { Bus.write(SYS, SYSTIMER_ACTIVE) }
+    gates() && Bus.read(SYS) == SYSTIMER_ACTIVE
+}
+
+priv fn slow_tick() -> u64 needs { Bus } {
+    // LP_TIMER has an update strobe, not a VALID flag. Confirm both halves
+    // and require progress across the independent sampling interval.
+    if Bus.read(LP) != 0 { return UNAVAILABLE }
+    Bus.write(LP, 0x1000_0000)
+    let lo = Bus.read(LP + 4)
+    let hi = Bus.read(LP + 8)
+    if hi > 0xffff || Bus.read(LP + 4) != lo || Bus.read(LP + 8) != hi { return UNAVAILABLE }
+    if Bus.read(LP) != 0 { return UNAVAILABLE }
+    (hi.to_u64() << 32) | lo.to_u64()
+}
+
+priv fn fast_tick() -> u64 needs { Bus } {
+    Bus.write(SNAP, VALID)
+    if Bus.read(SNAP) != 0 { return UNAVAILABLE }
+    Bus.write(SNAP, 0x4000_0000)
+    let polls: u32 = 0
+    while polls < 64 {
+        let status = Bus.read(SNAP)
+        if status == VALID {
+            let lo = Bus.read(SYS + 0x44)
+            let hi = Bus.read(SYS + 0x40)
+            if hi > 0x000f_ffff || Bus.read(SYS + 0x44) != lo || Bus.read(SYS + 0x40) != hi {
+                return UNAVAILABLE
+            }
+            if Bus.read(SNAP) != VALID { return UNAVAILABLE }
+            Bus.write(SNAP, VALID)
+            if Bus.read(SNAP) != 0 { return UNAVAILABLE }
+            return (hi.to_u64() << 32) | lo.to_u64()
+        }
+        if status != 0 && status != 0x4000_0000 { return UNAVAILABLE }
+        polls += 1
+    }
+    UNAVAILABLE
+}
+
+priv struct Clock {
+    now: u64 = UNAVAILABLE
+    start: u64 = UNAVAILABLE
+    before: u64 = UNAVAILABLE
+    after: u64 = UNAVAILABLE
+    repeats: u32 = 0
+}
+
+@overflow(wrap)
+priv fn Clock.sample(mut c: Clock) -> bool needs { Bus } {
+    let now = fast_tick()
+    if now == UNAVAILABLE { return false }
+    if c.now != UNAVAILABLE && ((now - c.now) & FAST_MASK) > 1600000 { return false }
+    if now == c.now {
+        c.repeats += 1
+        if c.repeats >= 256 { return false }
+    } else { c.repeats = 0 }
+    c.now = now
+    true
+}
+
+// Use two LP snapshots bracketing each fast sample. Both extreme ratios
+// must be plausible. These are simulation bounds, not calibrated rates.
+@overflow(wrap)
+priv fn Clock.mark(mut c: Clock, first: bool) -> bool needs { Bus } {
+    if first != (c.start == UNAVAILABLE) { return false }
+    let before = slow_tick()
+    if before == UNAVAILABLE || !c.sample() { return false }
+    let after = slow_tick()
+    if after == UNAVAILABLE || ((after - before) & SLOW_MASK) > 8 { return false }
+    if !first {
+        let shortest = (before - c.after) & SLOW_MASK
+        let longest = (after - c.before) & SLOW_MASK
+        let elapsed = (c.now - c.start) & FAST_MASK
+        if shortest == 0 || longest < shortest || longest > 32768 { return false }
+        if elapsed < longest * 88 || elapsed > shortest * 160 { return false }
+    }
+    c.before = before
+    c.after = after
+    c.start = c.now
+    true
+}
+
+@overflow(wrap)
+priv fn qualify(mut c: Clock) -> u8 needs { Bus } {
+    if !acquire() { return 10 }
+    if !c.mark(true) { return 11 }
+    let attempts: u32 = 0
+    while ((c.now - c.start) & FAST_MASK) < 32000 {
+        if attempts == 2048 || !c.sample() { return 12 }
+        attempts += 1
+    }
+    let initial = c.start
+    if !c.mark(false) || ((c.now - initial) & FAST_MASK) > 160000 { return 13 }
+    if !gates() || Bus.read(SYS) != SYSTIMER_ACTIVE { return 14 }
+    0
+}
