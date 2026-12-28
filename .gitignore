@@ -24,6 +24,7 @@ node_modules/
 !/docs/firstlight/elf-ledger.json
 !/docs/firstlight/baseline-ledger.json
 !/docs/firstlight/direct-arrival.json
+!/docs/firstlight/direct-owned.json
 !/docs/firstlight/simulation.json
 !/tests/startup/entry.s
 !/runtime/entry.s
