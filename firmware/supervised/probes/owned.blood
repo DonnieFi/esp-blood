@@ -1,0 +1,141 @@
+namespace supervised
+
+// Conditional SRAM model only. This is NOT a claim about C6 ROM defaults.
+// An already-running watchdog (including flashboot) is not ours to change.
+priv const IDLE_CFG: u32 = 0x0001_2214
+priv const RESET_CFG: u32 = 0x4001_2014
+priv const RUN_CFG: u32 = 0xc001_2014
+priv const INITIAL_HOLD: u32 = 200000
+
+priv fn lp_clear() -> bool needs { Bus } {
+    let pending = Bus.read(0x600b_0c28) | Bus.read(0x600b_0c38)
+    let enabled = Bus.read(0x600b_0c30) | Bus.read(0x600b_0c40)
+    ((pending | enabled) & 0xc000_0000) == 0
+}
+
+// Narrow inactive predecessor to watchdogs(). Never force a clock on to
+// interrogate a gated watchdog. Accept only one reset cause and SWD policy.
+priv fn inactive() -> u32 needs { Cpu, Bus } {
+    if !quiet() || !gates() { return 4 }
+    if (Bus.read(0x600b_0404) & 0x4c5) != 0x4c5 { return 4 }
+    if (Bus.read(0x600b_040c) & 0x7000_0000) != 0 { return 4 }
+    if (Bus.read(0x600b_0410) & 0x3f) != 1 { return 4 }
+    if (Bus.read(0x600b_0980) & 0x0003_0000) != 0 { return 4 }
+    let selector = (Bus.read(0x600b_0834) >> 16) & 3
+    if Bus.read(LOCK) != 0 || Bus.read(WDT) != IDLE_CFG { return 4 }
+    if Bus.read(WDT + 4) != INITIAL_HOLD { return 4 }
+    if (Bus.read(WDT + 0x1c) & 0x4004_0001) != 0x0004_0000 { return 4 }
+    if Bus.read(WDT + 0x20) != 0 { return 4 }
+    if (Bus.read(WDT + 0x24) & 0xc000_0000) != 0 { return 4 }
+    if (Bus.read(WDT + 0x2c) & 0xc000_0000) != 0 { return 4 }
+    if (Bus.read(0x600b_019c) & 0x1800) != 0x1800 { return 4 }
+    if (Bus.read(0x600b_0198) & 0x6000) != 0x6000 { return 4 }
+    if !group_clear(0x6009_603c, 0x6000_8000) { return 4 }
+    if !group_clear(0x6009_6048, 0x6000_9000) || !lp_clear() { return 4 }
+    selector
+}
+
+// All returns go through the caller's relock. Set no enable bit until
+// stage 0, its hold and the still-disabled state have been read back.
+priv fn configure(hold: u32) -> bool needs { Bus } {
+    if Bus.read(LOCK) != KEY || Bus.read(WDT) != IDLE_CFG { return false }
+    if Bus.read(WDT + 4) != INITIAL_HOLD { return false }
+    Bus.write(WDT + 4, hold)
+    if Bus.read(WDT + 4) != hold || Bus.read(WDT) != IDLE_CFG { return false }
+    Bus.write(WDT, RESET_CFG)
+    if Bus.read(WDT) != RESET_CFG || Bus.read(WDT + 4) != hold { return false }
+    if Bus.read(LOCK) != KEY || Bus.read(WDT) != RESET_CFG { return false }
+    // IDF's RTC enable order: request a reset of the disabled counter
+    // before enabling. There is no hardware receipt for this strobe.
+    Bus.write(WDT + 0x14, 0x8000_0000)
+    if Bus.read(WDT) != RESET_CFG { return false }
+    Bus.write(WDT, RUN_CFG)
+    Bus.read(WDT) == RUN_CFG
+}
+
+priv fn activate(hold: u32) -> bool needs { Bus } {
+    if Bus.read(LOCK) != 0 || Bus.read(WDT) != IDLE_CFG { return false }
+    Bus.write(LOCK, KEY)
+    let started = configure(hold)
+    Bus.write(LOCK, 0)
+    if Bus.read(LOCK) != 0 {
+        Bus.write(LOCK, 0)
+        return false
+    }
+    started && Bus.read(WDT) == RUN_CFG && Bus.read(WDT + 4) == hold
+}
+
+// Keep the supervised driver unchanged. Unlike the historical connect(),
+// this setup must renew its reservation AFTER programming, with both pins
+// still off. Even these adjacent checks require exclusive ownership.
+@overflow(wrap)
+priv fn guarded_connect(mut w: Watch, mut c: Clock) -> u8 needs { Cpu, Bus } {
+    if Bus.read(PCR_RMT + 4) != CLK_IDLE { return 21 }
+    if !set_word(PCR_RMT + 4, 0x0010_1000) { return 21 }
+    if !set_word(PCR_RMT + 4, 0x0030_0040) { return 21 }
+    if !set_word(PCR_RMT + 4, XTAL_SOURCE) { return 21 }
+    if (Bus.read(PCR_RMT) & 3) != 1 || Bus.read(RMT + 0x68) != SYS_IDLE { return 21 }
+    if !set_word(RMT + 0x68, DIRECT) { return 21 }
+    tx(0)
+    if !tx_ready() { return 21 }
+    Bus.write(RMT + 0x70, 1)
+    tx(0x0100_0000)
+    if !tx_ready() { return 21 }
+    if !set_word(MUX8, 0x1800) || !set_word(MUX9, 0x1b00) { return 21 }
+    if !wired(0, 0x280) || !set_word(ROUTE8, RMT0) || !wired(0, RMT0) { return 21 }
+    let since = c.start
+    let slow = c.before
+    let result = reserve(mut w, mut c)
+    if result != 0 { return result }
+    if ((c.now - since) & FAST_MASK) >= 160000 || ((c.after - slow) & SLOW_MASK) >= 2048 {
+        return 38
+    }
+    if !lp_clear() || Bus.read(ROUTE8) != RMT0 || Bus.read(ROUTE9) != 0x280 { return 39 }
+    if (Bus.read(GPIO + 0x20) & 0x300) != 0 || Bus.read(SYS) != SYSTIMER_ACTIVE { return 39 }
+    if Bus.read(WDT) != RUN_CFG || Bus.read(LOCK) != 0 { return 39 }
+    Bus.write(GPIO + 0x24, GPIO8)
+    if (Bus.read(GPIO + 0x20) & 0x300) != GPIO8 || !wired(GPIO8, RMT0) {
+        return lights_down(21)
+    }
+    0
+}
+
+// Under the model's exclusive, bounded bus and counter-start assumptions,
+// charge even the time spent setting up. Never advance origin on service.
+priv fn owned_session(mut c: Clock, selector: u32) -> u8 needs { Cpu, Bus } {
+    let hold = 612000u32 >> selector
+    let w = Watch {}
+    w.origin = c.before
+    w.slow = c.before
+    w.last_seen = c.after
+    w.fast = c.start
+    w.budget = (hold << (1 + selector)).to_u64()
+    if !activate(hold) { return 36 }
+    if watchdogs() != selector || !lp_clear() { return 37 }
+    w.selector = selector
+    w.active = true
+    let result = reserve(mut w, mut c)
+    if result == 0 && !runway(mut w, mut c) { return 18 }
+    if result == 0 { result = claim_pins() }
+    if result == 0 { result = reserve(mut w, mut c) }
+    if result == 0 && !runway(mut w, mut c) { return 18 }
+    if result == 0 { result = guarded_connect(mut w, mut c) }
+    if result != 0 { return result }
+    result = exercise(mut w, mut c)
+    lights_down(result)
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        let selector = inactive()
+        if selector >= 4 { return 34 }
+        // Repeat the supervised interrupt checks immediately before setup.
+        if !quiet() { return 8 }
+        if !quiet() { return 9 }
+        let clock = Clock {}
+        let result = qualify(mut clock)
+        if result != 0 { return result }
+        if inactive() != selector || Bus.read(SYS) != SYSTIMER_ACTIVE { return 35 }
+        owned_session(mut clock, selector)
+    }
+}

@@ -6,7 +6,9 @@
 
 **On hardware:** The preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG on a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
 
-**In simulation:** First Light runs from the original ESP-IDF second stage into a Blood app with no linked C runtime. The three decoded frames require a simulator-supplied time grant. Without it the app refuses before driving the LEDs or servicing the watchdog. This is **not for installation**. [Run offline checks (SDK replay needs saved artifacts)](docs/firstlight/boot-review.md#repeat-the-offline-checks) · [See the byte ledger](docs/firstlight/elf-ledger.md).
+**First Light, in simulation:** A single [Blood startup and LED application](docs/firstlight/owned.md) runs on an emulated RV32 core with no linked C runtime, SDK stage or grant mailbox. It produced clear → colour → clear in eight modeled profiles. Of 11,278 executable bytes, [10,966 come from Blood roots](docs/firstlight/direct-owned.json), 52 from inline assembly, 28 from glue and 232 from padding. The host models the ROM load. This program requires an initially inactive watchdog and **refuses the documented flashboot default**.
+
+**Not for installation.** The [separate SDK replay](docs/firstlight/boot-review.md#repeat-the-offline-checks) uses saved artifacts and requires a synthetic time grant for the same three frames. [Reproduce the SRAM experiment](docs/firstlight/direct.md#run-both-experiments) · [Why the board test is on hold](docs/firstlight/boot-review.md).
 
 [Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
@@ -15,6 +17,8 @@
 | Example | Evidence | What it tests |
 |---|---|---|
 | [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
+| [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
+| [Blood-owned startup](docs/firstlight/owned.md) | RV32 simulation | Conditional watchdog activation and LED session, including lost-write and expiry controls. |
 | [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
 | [First Light · standalone](docs/firstlight/standalone.md) | RV32 simulation | Blood reset, button application and trap path. No C runtime or entry wrapper. Seven inline machine instructions remain. |
 | [GPIO9 takeover](docs/firstlight/takeover.md) | RV32 simulation | An optional Blood startup path changes one routing bit only under explicit assumptions. Refuses unsafe handoffs and checks readback before LED setup. |

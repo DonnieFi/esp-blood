@@ -1,0 +1,23 @@
+namespace supervised
+
+// Diagnostic only: no clock changes, snapshots, GPIO or watchdog service.
+// These fields indicate pending or enabled interrupts, not ownership.
+// The LP alarm enable bits are write triggers: do not infer their history.
+priv fn lp_interrupts_clear() -> bool needs { Bus } {
+    if (Bus.read(0x600b_0c28) & 0xc000_0000) != 0 { return false }
+    if (Bus.read(0x600b_0c30) & 0xc000_0000) != 0 { return false }
+    if (Bus.read(0x600b_0c38) & 0xc000_0000) != 0 { return false }
+    (Bus.read(0x600b_0c40) & 0xc000_0000) == 0
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        let profile = watchdogs()
+        if profile >= 4 { return 16 }
+        if !lp_interrupts_clear() { return 30 }
+        if watchdogs() != profile { return 31 }
+        if !lp_interrupts_clear() { return 32 }
+        // Even a perfect match gives no evidence of time left. Always park.
+        33
+    }
+}
