@@ -33,3 +33,4 @@ node_modules/
 !/runtime/stagejump/sync.ll
 !/runtime/ether/support.ll
 !/docs/firstlight/network.json
+!/docs/firstlight/station.json

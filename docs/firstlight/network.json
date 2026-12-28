@@ -54,7 +54,7 @@
     "tooling/build-supervised.py": "5e6c19dd939f603965711c497281919354746c0ea67318470cbcdb8a205a969c",
     "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
     "tooling/build-firstlight.py": "742ae2c9d2012dd6a0d38afea282a21e316e27aa0de3869bc94a48038b56854f",
-    "tooling/build-network.py": "73d45477e2e85c89b33673eb78f785b211c6153713f13c620e01f9d78d1108eb",
+    "tooling/build-network.py": "7905cf33772303a32780a528fb45fad562fc73dd2bb454748a579b8366134597",
     "tooling/network_ledger.py": "666930a7791aa58897dbbf8b34da07d57dad99b08a9d920dfd22b06e8409b26d",
     "tooling/elf_ledger.py": "f711fa392d5c343f440555f8192d1c15133657488f607c7291eb27f6e38fb7b1"
   },

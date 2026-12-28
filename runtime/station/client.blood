@@ -1,0 +1,83 @@
+namespace ether.client
+
+// A synthetic turn latches its 32-bit time and link until POLLED.
+// The device offers at most one complete frame in that interval.
+priv const WHEN: u32 = 0x1000_0030
+priv const UP: u32 = 0x1000_0034
+priv const SESSION: u32 = 0x1000_0038
+
+priv struct Totals {
+    done: u32 = 0
+    received: u32 = 0
+    sent: u32 = 0
+    generation: u32 = 0
+}
+
+@overflow(wrap)
+priv fn expired(net: blood_net.NetStack, now: u64) -> bool {
+    if net.dhcp_client.state != blood_net.DHCPC_BOUND { return false }
+    if now < net.dhcp_client.bound_ms { return true }
+    let elapsed = now - net.dhcp_client.bound_ms
+    elapsed >= net.dhcp_client.lease_secs.to_u64() * 1000
+}
+
+// Serialize one address at the telemetry boundary, not in the lease policy.
+@inline(never)
+priv fn address(ip: blood_net.Ipv4Addr) -> u32 {
+    ip.to_u32()
+}
+
+// The stack stays inside one call. Returning discards ARP entries, TCP
+// state and both private UDP queues, not just the local IPv4 address.
+@inline(never)
+@overflow(wrap)
+priv fn session(mut total: Totals, turns: u32) -> () needs { ether.Port, blood_net.FrameDev } {
+    let mac = blood_net.MacAddr.new(2, 0, 0, 0, 0, 11)
+    let net = blood_net.NetStack.new(mac, blood_net.Ipv4Addr.ZERO, 0)
+    net.enable_dhcp_client()
+    // Separate attempts in this bounded, synthetic run (not randomness).
+    net.dhcp_client.xid += total.generation
+    total.generation += 1
+    let first = total.done
+    while total.done < turns {
+        let now = ether.Port.read(WHEN).to_u64()
+        let carrier = ether.Port.read(UP) == 1
+        if total.done != first && (!carrier || expired(net, now)) { break }
+        let before = net.ip_addr()
+        let phase = net.dhcp_client.state
+        let processed = net.poll()
+        let after = net.ip_addr()
+        // A NAK while requesting has zero addresses on both sides. Retire
+        // that transaction too; never present a direct discover-to-bound jump.
+        let denied = phase == blood_net.DHCPC_REQUESTING
+            && net.dhcp_client.state == blood_net.DHCPC_DISCOVERING
+        let unoffered = phase == blood_net.DHCPC_DISCOVERING && !after.is_zero()
+        let retire = !carrier || denied || unoffered || expired(net, now)
+            || (!before.is_zero() && before != after)
+        ether.Port.write(SESSION, total.generation)
+        ether.Port.write(0x1000_001c, total.received + net.stats.rx_frames)
+        ether.Port.write(0x1000_0020, total.sent + net.stats.tx_frames)
+        ether.Port.write(0x1000_0024, if retire { 0 } else { address(after) })
+        ether.Port.write(0x1000_0028, processed)
+        total.done += 1
+        if retire { break }
+    }
+    total.received += net.stats.rx_frames
+    total.sent += net.stats.tx_frames
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { ether.Port, ether.Frames } {
+        let mode = ether.Port.read(0x1000_0000)
+        let turns = ether.Port.read(0x1000_0004)
+        if mode != 1 || turns == 0 || turns > 16 { return 1 }
+        let total = Totals {}
+        while total.done < turns {
+            let before = total.done
+            session(mut total, turns)
+            if total.done <= before { return 2 }
+        }
+        0
+    }
+}

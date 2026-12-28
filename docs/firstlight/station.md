@@ -1,0 +1,72 @@
+# Standalone station policy
+
+**An RV32 network simulation, not a radio or flash image.** The original
+[reference client](network.md#dhcp-baseline-and-limits) keeps answering
+ARP after an unanswered renewal. This [separate Blood entry](../../runtime/station/client.blood)
+uses the same pinned stack without patching it. The reference ELF and
+its byte ledger are unchanged.
+
+## Reproduce
+
+Use the [same pinned tools and BE checkout](README.md#reproduce-it) from
+the repository root, with fresh local output names.
+
+```sh
+set -euo pipefail
+python3 -B tooling/build-network.py "$BE"
+python3 -B tooling/build-network.py "$BE" --station
+python3 -B tooling/build-network.py "$BE" --station --name station-repeat
+cmp .local/station{,-repeat}/net.elf
+cmp .local/station{,-repeat}/provenance.json
+python3 -B tests/station_contract.py .local/network .local/station
+python3 -B tests/station_rv32.py .local/station/net.elf
+```
+
+Compare the [station proof](station.json) with the [reference proof](network.json).
+The only additional Blood source file is the station entry. A separate
+compiler shard is accepted only for the exact pinned byte-comparison
+specialization. No host standard library, C runtime, firmware SDK or
+vendor archive is linked. See the [reference attribution method](network.md#what-the-elf-contains).
+
+| Station executable span | Bytes |
+| --- | ---: |
+| Blood roots (including upstream) | 22,532 |
+| Blood standard-library root | 132 |
+| Glue / inline RV32 assembly / alignment | 42 / 36 / 62 |
+| C runtime / vendor / unknown | 0 / 0 / 0 |
+| **Total RX** | **22,804** |
+
+## Expiry before input
+
+The device latches one non-wrapping timestamp and carrier indication until
+the poll report. It supplies **at most one frame per turn**. The upstream
+stack can drain 32, so these are material assumptions. There is no wall
+clock, input concurrency, interrupt or actual Wi-Fi connection in this test.
+
+Before polling, the client compares elapsed milliseconds against the lease
+duration using 64-bit arithmetic. At or past expiry, or on loss of link, it
+returns from the function that owns the entire stack. This retires the IP,
+ARP cache, private UDP queues, TCP state and pending work together. A fresh
+call constructs a new client with a different transaction ID. These IDs
+distinguish this fixture's sessions, not devices or boots. They are not
+random. Frame counters span restarts.
+
+* At 1, 60, 119, 120, 121 and 3,600 seconds the client answers an ARP request
+  at the last valid millisecond, not at expiry or one millisecond later.
+  A new offer and acknowledgement restore service.
+* Only a renewal ACK extends the deadline. Check the actual request at
+  60,000 ms into a 120-second lease, its 5,000 ms retry and both preceding
+  milliseconds. An interrupted carrier, changed address, negative ACK
+  (also before binding), delayed old reply and a direct discovery-to-bound
+  transition must not retain an old or unoffered address.
+* Each session must consume a turn. The test covers 16 absent-carrier
+  turns, a maximal 32-bit lease duration and the first invalid turn count.
+  The deepest observed data access after stack clearing in the audited
+  reacquisition case was 97,284 bytes below the stack top, not a maximum.
+
+**Limit:** the policy can reject an invalid resulting lease, but the stack
+can already emit a gratuitous ARP within the poll that handles a zero-life
+or changed-address ACK. The zero-life fixture records that announcement
+and confirms no subsequent ARP response. This does not prove suppression
+of all output within a poll, multi-frame isolation, full DHCP conformance
+or physical readiness. The [installation hold](boot-review.md) remains.
