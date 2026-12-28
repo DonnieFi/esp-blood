@@ -70,3 +70,25 @@ checks. None replaces the pinned positive case.
   is no reuse within a run. Tickets do not survive cold reset: a real driver
   must quiesce previous callbacks first. There is no proof of concurrent
   ISR safety, DMA coherence or vendor buffer release on silicon.
+
+## Storage and lifecycle checks
+
+```sh
+python3 -B tests/air_queue.py .local/air-port1
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+FIRSTLIGHT_AIR_DIR=.local/air-port1 node --test tests/air.tear.test.mjs
+```
+
+The [deterministic checks](../../tests/air_queue.py) cover both buffer windows,
+unaligned caller data, exact endpoints, a one-byte overrun on either side,
+zero/invalid extents, a full ring with an additional arrival, and 50 accepted
+frames across four wraps. An access observer checks the order of every byte
+copy and of metadata publication on the ring and TX paths. It also checks
+release on invalid input and exhaustion, short reads, invalid queue metadata,
+busy and locally rejected transmissions, wrap of telemetry counters but not
+ownership tickets, AP counts across 255 and 64-bit milliseconds.
+
+The [Tear property](../../tests/air.tear.test.mjs) varies initial head position,
+payload, frame length and capacity against a separate deque. Each generated
+or shrunk example boots a fresh CPU. Only the verified immutable image is
+reused by the runner. The property models neither concurrency nor a real PHY.
