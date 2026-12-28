@@ -1,0 +1,54 @@
+namespace supervised
+
+// Passive cold-entry survey. Even a stable reading says nothing about
+// remaining time. No grant, snapshot strobe, unlock, feed or pin access.
+priv fn group_sample(pcr: u32, base: u32) -> u8 needs { Bus } {
+    if (Bus.read(pcr) & 3) != 1 { return 1 }
+    if (Bus.read(pcr + 8) & 0x0070_0000) != 0x0040_0000 { return 1 }
+    // Conservatively require the register clock forced on AND WDT clock active.
+    if (Bus.read(base + 0xfc) & 0xa000_0000) != 0xa000_0000 { return 1 }
+    if Bus.read(base + 0x48) != 0x0004_c000 { return 2 }
+    if (Bus.read(base + 0x70) & 2) != 0 { return 2 }
+    if (Bus.read(base + 0x74) & 2) != 0 { return 2 }
+    0
+}
+
+@inline(never)
+@overflow(wrap)
+priv fn sample() -> u8 needs { Cpu, Bus } {
+    if !quiet() { return 40 }
+    if !gates() { return 41 }
+    if Bus.read(SYS) != SYSTIMER_DEFAULT { return 42 }
+    if (Bus.read(0x600b_0404) & 0x4c5) != 0x4c5 { return 43 }
+    if (Bus.read(0x600b_040c) & 0x7000_0000) != 0 { return 43 }
+    if (Bus.read(0x600b_0410) & 0x3f) != 1 { return 43 }
+    if (Bus.read(0x600b_0980) & 0x0003_0000) != 0 { return 43 }
+    let selector = ((Bus.read(0x600b_0834) >> 16) & 3).to_u8()
+    if Bus.read(LOCK) != 0 { return 44 }
+    if Bus.read(WDT) != 0x0001_3214 { return 44 }
+    if Bus.read(WDT + 4) != 200000 { return 44 }
+    if (Bus.read(WDT + 0x1c) & 0x7ff4_0001) != 0x12c0_0000 { return 45 }
+    if Bus.read(WDT + 0x20) != 0 { return 45 }
+    if (Bus.read(WDT + 0x24) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(WDT + 0x2c) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(0x600b_0c28) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(0x600b_0c30) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(0x600b_0c38) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(0x600b_0c40) & 0xc000_0000) != 0 { return 46 }
+    if (Bus.read(0x600b_019c) & 0x1800) != 0x1800 { return 47 }
+    if (Bus.read(0x600b_0198) & 0x6000) != 0x6000 { return 47 }
+    let tg0 = group_sample(0x6009_603c, 0x6000_8000)
+    if tg0 != 0 { return 47 + tg0 }
+    let tg1 = group_sample(0x6009_6048, 0x6000_9000)
+    if tg1 != 0 { return 49 + tg1 }
+    60 + selector
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        let first = sample()
+        if first < 60 { return first }
+        if sample() != first { return 52 }
+        first
+    }
+}

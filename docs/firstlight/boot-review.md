@@ -13,6 +13,12 @@ rejected the modeled RTC flashboot default without writing peripherals.
 A physical handoff and acceptable inactive profile remain unproved.
 Do not clear the flashboot bit to make the experiment work.
 
+The separate [passive survey](inherited.md) keeps both flashboot
+profiles intact. A core reset flag can change the report even though
+the ROM banner is identical. Closed timer group register clocks may
+also prevent a load from completing. Even the most favorable passive
+report only parks: it cannot grant a service window or prove a reset.
+
 [Counter controls](owned.md#countdown-and-restart-limits) demonstrate why
 identical readbacks and completed LED commands do not prove a running
 watchdog. A stale initial count can expire with colour latched. Repeated

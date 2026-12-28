@@ -20,6 +20,7 @@
 | [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
 | [Standalone station policy](docs/firstlight/station.md) | RV32, one queued frame per turn | Blood retires the full stack at an unanswered lease deadline. No radio involved. |
 | [Standalone Blood networking](docs/firstlight/network.md) | RV32 + memory-only frame queue | A real NetStack with no linked C runtime, sockets or radio. Not an ESP image. |
+| [Passive cold-boot report](docs/firstlight/inherited.md) | ROM → Blood, no app peripheral writes | The same POWERON banner hides two reset-flag states. Matching registers do not prove remaining time. |
 | [ROM reset to Blood](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood) | One RV32 core, synthetic peripherals | Two programs loaded and safely refused. Six stalled operations stayed in ROM. |
 | [Blood-owned startup](docs/firstlight/owned.md) | RV32 simulation | Conditional watchdog activation and LED session, including lost-write and expiry controls. |
 | [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
@@ -121,7 +122,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build six fresh ELF fixtures before running the eight properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build seven fresh ELF fixtures before running the nine properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
@@ -130,6 +131,7 @@ python3 tooling/build-supervised.py "$BE" --probe clock --name supervised-clock
 python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
 python3 tooling/build-network.py "$BE"
 python3 tooling/build-network.py "$BE" --station
+python3 tooling/direct.py inherited gate --build "$BE" --check
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/*.tear.test.mjs
 ```
