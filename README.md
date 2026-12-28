@@ -27,6 +27,7 @@
 | [Frame ownership](docs/firstlight/air.md) | RV32, simulated SRAM | Nine public Wi-Fi-facing signatures, four lab controls, a 12-slot FIFO and explicit TX completion. |
 | [Standalone station policy](docs/firstlight/station.md) | RV32, one queued frame per turn | Blood retires the full stack at an unanswered lease deadline. No radio involved. |
 | [Standalone Blood networking](docs/firstlight/network.md) | RV32 + memory-only frame queue | A real NetStack with no linked C runtime, sockets or radio. Not an ESP image. |
+| [Reset and retained state](docs/firstlight/expiry.md) | Original ROM → unchanged LED app, offline | After an earlier colour command, no replacement frame was requested on the tested reset paths. A refusal does **not** guarantee dark pixels. [Replay](docs/firstlight/expiry.md#reproduce-the-full-experiment). |
 | [One-shot USB report](docs/firstlight/beacon.md) | Original ROM → Blood relay → Blood app, one simulated RV32 core | Two reset flags, 80 reset-origin runs and 16 interruption checks. No physical serial traffic. |
 | [Blood SRAM loader](docs/firstlight/relay.md) | One C6 ROM simulation through two Blood programs | Fixed entry, readback, two CRC passes, 1,840 fault refusals in isolated runs. No installable bootloader. |
 | [Passive cold-boot report](docs/firstlight/inherited.md) | ROM → Blood, no app peripheral writes | The same POWERON banner hides two reset-flag states. Matching registers do not prove remaining time. |

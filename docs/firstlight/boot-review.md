@@ -27,6 +27,17 @@ a known boot path, a defensible first countdown, reset containment,
 verified electrical behavior and an [operator recovery gate](#recovery-gate--plan-only).
 No simulator image is approved.
 
+## Reset and externally latched output
+
+**Still NO-GO.** [Retained-state controls](expiry.md) carried earlier
+LED commands and SRAM into new simulated boots. In 24 cases the
+previous decoded command was colour and no new RMT command followed.
+Even a different modeled GPIO8 enable bit gave the same app refusal.
+The ROM touches whole enable and hold registers; no safe pad state,
+dark output, countdown, automatic recovery or relock is implied.
+A trial needs independent power removal and a way to verify actual
+pin and LED behavior under interruption.
+
 ## Separate decision · Blood SRAM relay
 
 **NO-GO for installation.** The [two-stage relay](relay.md) runs from
