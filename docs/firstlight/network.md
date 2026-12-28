@@ -20,6 +20,7 @@ cmp .local/network{,-repeat}/provenance.json
 elf=.local/network/net.elf
 python3 -B tests/network_contract.py "$elf"
 python3 -B tests/frame_rv32.py "$elf"
+python3 -B tests/network_wire.py "$elf"
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/network.tear.test.mjs
 ```
@@ -88,3 +89,20 @@ Use only synthetic, isolated inputs. No port connects to a socket.
 * The synthetic MMIO, memory map and startup do **not** represent a radio,
   ROM handoff or hardware memory protection. The [physical hold](boot-review.md)
   is unchanged.
+
+## Ethernet replies
+
+The [independent byte oracle](../../tests/network_wire.py) packs network-order
+fields and checks the RFC 1071 sum against a fixed vector. A broadcast ARP
+request must produce one specific 42-byte unicast reply. Five consecutive
+ICMP echoes check sequence and identifier, IP IDs, options, trailing bytes,
+odd lengths, embedded zeros and the 1,500-byte IP boundary. The longest
+reply is 1,514 bytes, excluding Ethernet FCS. These are FIFO frames, not
+physical signals.
+
+Both RAM fills give identical bytes. Rejected transmissions do not erase
+queued requests. A valid frame followed by shorter frames must not reuse
+stale bytes. All 85 nonempty strict prefixes of the two reference requests
+and 25 other negative cases must be **consumed**, not just left queued,
+without an attempted reply. They cover destination, packet type, header
+shape, lengths, checksums, fragmentation and an over-MTU echo.
