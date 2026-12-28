@@ -223,3 +223,47 @@ replay](sdk-entry.md) uses SP 0x4087c600, which is 7,760 bytes lower at
 entry. Its findings are conditional on its synthetic initial state.
 Do not splice those traces into an end-to-end measurement or infer that
 either stack is safe on hardware.
+
+## SDK initialization with actual ROM service calls
+
+[Continue from reset](../../tests/rom_init.py) through the SDK's
+`bootloader_init`, including the original C6 ROM code it calls. No
+return stubs, replacement stack, host clear of BSS or debugger PC edits.
+The two runs use **one** synthetic hardware profile, with different
+SRAM fills. They stop at the successful SDK branch at 0x4086b934.
+
+```sh
+python3 tests/rom_init.py "$ROM_ELF" "$IDF_BUILD"
+```
+
+- Both runs made 64 entries into the ROM vector page, 15,358 SRAM
+  accesses and 2,788 register accesses during initialization. Verify the
+  full ordered RAM/register trace, including issuing PC and data, plus
+  the six mapped header words. The SDK clears all 280 B of BSS via
+  ROM code. Its deepest observed stack data access is 544 B below
+  the inherited SP, not a worst-case bound. A clock configuration
+  load at 0x4086bb9e reads four bytes at 0x4087e358 written earlier
+  by the ROM. This is checked reuse, not a new clean stack.
+- The six [region requests](regions.md) and the modeled clock-scale
+  transition 16,384 → 32,768 match the earlier entry experiment. The
+  synthetic console receives 257 USB bytes. The actual ROM populates the
+  flash descriptor at 0x4087fa08, not the synthetic 0x4087f000.
+  Startup makes four flash-status requests in addition to six user
+  commands. The SPI control words also differ from the earlier fixture:
+  e.g. the ID request uses 0x900000c0, not 0xb0000000. The SDK changes
+  the speed nibble of the **RAM** header, not the read-only flash frame.
+- The modeled RC path reproduces the [49-event watchdog sequence](#watchdog-comparison).
+  CONFIG0 ends at 0xc007ea00, hold 612,000, SWD autofeed enabled,
+  locks closed. TG0 ends at 0x48000; TG1 retains 0x4c000 including
+  flashboot. The real SDK has not issued an application time grant.
+- Stall either PLL completion or the first SPI user command. Each
+  observer stops on the exact polling instruction after 1,024 matching
+  reads. In both cases BSS is cleared and SWD autofeed has already
+  been enabled and relocked. RTC, TG0 and TG1 still have their original
+  modeled configurations. This is **not** a firmware timeout, proof of a
+  working watchdog, or a reason to change the board.
+
+[Peripheral responses](../../tests/rom_board.py), custom CSR effects,
+boot inputs, clock progression, write triggers, console and mappings
+remain models. A hardware trial still requires the [recovery and
+timing gates](boot-review.md).
