@@ -160,3 +160,36 @@ In the **zero SLC date contrast only**:
 ```sh
 python3 -B tests/ram_beacon.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
 ```
+
+## CPU mask versus controller
+
+The [instruction witness](../../tests/ram_witness.py) records the
+ROM call, pre-instruction CPU snapshots, ROM controller writes and
+the app's load and store operands. At all 11 startup boundaries the
+documented SLC profile retains controller enable **2**, route **1**,
+priority **1**. The contrast retains **0** with no modeled route or
+priority entry (not an assumed read of zero). No pending interrupts
+are injected. All sampled `mip` values are 0.
+
+| Boundary (before instruction) | Documented SLC observation |
+| --- | --- |
+| Entry, +0 | `mstatus=8`, `mie=2`, ROM vector and stack |
+| +4, after global mask | `mstatus=0`, `mie=2` |
+| +8, before instruction fence | `mstatus=0`, `mie=0` |
+| +0x1c, after vector readback | Both compare operands equal `0x40800300` |
+| +0x24, before the app call | `sp=0x40810000` |
+| First app load from `0x20001000` | **2** returned. Code 70, no app stores to peripherals. |
+
+On both fills and both flags, the code hook observes 104,684 ROM and
+51 application instruction boundaries on that path. The zero-date
+contrast has 103,705 and 604 respectively, with 42 peripheral operations
+including seven stores. These counts describe this exact emulator and
+hook order, **not** cycles, wall time, energy or available watchdog time.
+The witness rejects 856 changes to the eight captured records, including
+each field of each startup sample. These are host checks, not guest
+faults. Clearing CPU enables has not proved controller ownership, nor
+would it resolve the unobserved interval before the first instruction.
+
+```sh
+python3 -B tests/ram_witness.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
+```
