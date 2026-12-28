@@ -241,6 +241,13 @@ bootloader handoff, physical fault delivery or a watchdog policy.
 
 ## Recovery gate · plan only
 
+**An accepted image does not qualify a restore.** In the [offline
+sector rehearsal](sector-seam.md), the SDK accepted the witness even
+when 3,984 adjacent native10 bytes were absent. Verify the entire last
+sector, not just the bytes covered by the new image, and compare the
+whole device against the expected state. Stop if any other region moved.
+This is not an approved image or a physical rollback procedure.
+
 1. Require owner approval and presence, an app-independent reset/ROM
    download path and a **fresh private backup of the configured, paired
    4 MiB flash** before any trial. Compare all 4,194,304 bytes and SHA-256
