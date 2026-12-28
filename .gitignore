@@ -38,3 +38,4 @@ node_modules/
 !/firmware/relay/ram.ld
 !/docs/firstlight/relay.json
 !/docs/firstlight/air.json
+!/docs/firstlight/airnet.json

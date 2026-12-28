@@ -1,0 +1,219 @@
+namespace ether
+
+// A test page in ordinary SRAM, not a device register file. A single producer
+// presents one immutable descriptor per OPEN and consumes a staged TX at READY.
+pub shareable extern service Port {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn byte(addr: u32) -> u8 = "rv_read8"
+    fn begin(mode: u32) -> u32 = "lab_begin"
+    fn clock(lo: u32, hi: u32) -> u32 = "lab_tick"
+    fn done(ticket: u32) -> u32 = "lab_complete"
+    fn ingress(@ptr data: [u8], n: u32, ticket: u32) -> u32 = "lab_ingress"
+    fn event(id: i32, @ptr data: [u8], size: u32) -> () = "wifi_rt_on_event"
+    fn mac(@ptr mut dst: [u8]) -> () = "wifi_rt_get_mac"
+    fn send(@ptr data: [u8], n: u32) -> u32 = "wifi_rt_send_tx"
+    fn poll(@ptr mut data: [u8], n: u32) -> u32 = "wifi_rt_poll_rx"
+    fn status() -> u32 = "wifi_rt_status"
+    fn now() -> u64 = "wifi_rt_now_ms"
+    fn count() -> u32 = "wifi_rt_rx_count"
+    fn drops() -> u32 = "wifi_rt_rx_drops"
+    fn sent() -> u32 = "wifi_rt_tx_count"
+}
+
+priv const PAGE: u32 = 0x4083_6000
+priv const OPEN: u32 = PAGE + 8
+priv const LO: u32 = PAGE + 12
+priv const HI: u32 = PAGE + 16
+priv const LINK: u32 = PAGE + 20
+priv const FLAP: u32 = PAGE + 24
+priv const ACCEPT: u32 = PAGE + 28
+priv const COMPLETE: u32 = PAGE + 32
+priv const TAG: u32 = PAGE + 36
+priv const LENGTH: u32 = PAGE + 40
+priv const TICKET: u32 = PAGE + 44
+priv const INPUT: u32 = PAGE + 256
+priv const READY: u32 = PAGE + 48
+priv const BUDGET: u32 = PAGE + 52
+priv const SAMPLE_LO: u32 = PAGE + 56
+priv const SAMPLE_HI: u32 = PAGE + 60
+priv const SESSION: u32 = PAGE + 64
+priv const RECEIVED: u32 = PAGE + 68
+priv const SENT: u32 = PAGE + 72
+priv const ADDRESS: u32 = PAGE + 76
+priv const PROCESSED: u32 = PAGE + 80
+priv const RECEIPT: u32 = PAGE + 84
+
+pub layer Frames: blood_net.FrameDev needs { Port } {
+    @overflow(wrap)
+    fn poll_rx(mut dst: [u8]) -> u32 {
+        // The underlying stack can drain 32. Deliver at most one before
+        // reconsidering the lifetime and identity of the binding.
+        if Port.read(BUDGET) != 1 || (Port.status() & 1) == 0 { return 0 }
+        Port.write(BUDGET, 0)
+        let cap = if dst.len() > blood_net.MAX_FRAME { blood_net.MAX_FRAME } else { dst.len() }
+        Port.poll(mut dst, cap.to_u32())
+    }
+
+    @overflow(wrap)
+    fn send_tx(frame: [u8], len: u32) -> bool {
+        if len.to_u64() > frame.len() || Port.send(frame, len) != 1 { return false }
+        // READY identifies the staged copy, never the caller's stack.
+        let ticket = Port.sent()
+        Port.write(READY, ticket)
+        if Port.read(ACCEPT) == 1 { return Port.done(ticket) == 1 }
+        true
+    }
+
+    fn now_ms() -> u64 { sampled_time() }
+}
+
+// Read the frame ABI clock exactly once per OPEN. Share its readback across
+// lease retirement, re-entry and the stack, even if the clock advances.
+@inline(never)
+priv fn sampled_time() -> u64 needs { Port } {
+    (Port.read(SAMPLE_HI).to_u64() << 32) | Port.read(SAMPLE_LO).to_u64()
+}
+
+priv struct Totals {
+    done: u32 = 0
+    received: u32 = 0
+    sent: u32 = 0
+    generation: u32 = 0
+    latched: bool = false
+}
+
+// Reuse the station's pure lease, address and four-byte UDP helpers.
+// @station-helpers
+
+@inline(never)
+@overflow(wrap)
+priv fn latch(index: u32, mode: u32) -> bool needs { Port } {
+    Port.write(OPEN, index + 1)
+    let lo = Port.read(LO)
+    let hi = Port.read(HI)
+    let up = Port.read(LINK)
+    let flap = Port.read(FLAP)
+    let accept = Port.read(ACCEPT)
+    // Headroom for the reference stack's future deadlines.
+    if hi > 0xffff_f000 || up > 1 || flap > up || accept > 2 { return false }
+    if flap == 1 && (Port.status() & 1) == 0 { return false }
+    if Port.clock(lo, hi) != 1 { return false }
+    let sample = Port.now()
+    if sample != ((hi.to_u64() << 32) | lo.to_u64()) { return false }
+    Port.write(SAMPLE_LO, (sample & 0xffff_ffff).to_u32())
+    Port.write(SAMPLE_HI, (sample >> 32).to_u32())
+    let ticket = Port.read(COMPLETE)
+    // A delayed completion cannot retire a different submission. Make
+    // absence (0), release (1) and stale completion (2) distinguishable.
+    let receipt: u32 = 0
+    if ticket != 0 { receipt = if Port.done(ticket) == 1 { 1 } else { 2 } }
+    Port.write(RECEIPT, receipt)
+    let empty: [u8; 1] = [0u8; 1]
+    if up == 0 || flap == 1 {
+        if mode == 1 { Port.event(5, empty, 0) } else { Port.event(13, empty, 0) }
+    }
+    if up == 1 && (Port.status() & 1) == 0 {
+        if mode == 1 { Port.event(4, empty, 0) } else { Port.event(12, empty, 0) }
+    }
+    (Port.status() & 1) == up
+}
+
+@inline(never)
+@overflow(wrap)
+priv fn admit(generation: u32, up: bool) -> bool needs { Port } {
+    Port.write(BUDGET, 0)
+    let n = Port.read(LENGTH)
+    let ticket = Port.read(TICKET)
+    if n == 0 && ticket == 0 { return true }
+    if ticket == 0 { return false }
+    let frame: [u8; 1536] = [0u8; 1536]
+    if n == 0 {
+        // A malformed descriptor with a ticket still needs a release.
+        let _ = Port.ingress(frame, 0, ticket)
+        return false
+    }
+    if !up || n.to_u64() > blood_net.MAX_FRAME || Port.read(TAG) != generation {
+        // Release a rejected descriptor without reading its bytes.
+        return Port.ingress(frame, 0, ticket) == 0
+    }
+    let i: u32 = 0
+    while i < n {
+        frame[i.to_u64()] = Port.byte(INPUT + i)
+        i += 1
+    }
+    if Port.ingress(frame, n, ticket) != 0 { return false }
+    Port.write(BUDGET, 1)
+    true
+}
+
+// Returning from this call discards all stack state. OPEN runs once per
+// descriptor even if the old session retired before consuming the turn.
+@inline(never)
+@overflow(wrap)
+priv fn session(mut total: Totals, turns: u32, mode: u32, mac: blood_net.MacAddr) -> bool
+    needs { Port, blood_net.FrameDev } {
+    let ip = if mode == 0 { blood_net.Ipv4Addr.new(192, 0, 2, 10) } else { blood_net.Ipv4Addr.ZERO }
+    let net = blood_net.NetStack.new(mac, ip, 0)
+    if mode == 1 {
+        net.enable_dhcp_client()
+        net.dhcp_client.xid += total.generation
+    }
+    total.generation += 1
+    let first = total.done
+    while total.done < turns {
+        if !total.latched {
+            if !latch(total.done, mode) { return false }
+            total.latched = true
+        }
+        let now = sampled_time()
+        let carrier = (Port.status() & 1) == 1
+        if total.done != first && (!carrier || Port.read(FLAP) == 1 || expired(net, now)) { break }
+        if !admit(total.generation, carrier) { return false }
+        let before = net.ip_addr()
+        let phase = net.dhcp_client.state
+        if mode == 1 && !before.is_zero() { net.set_udp_port(LOCAL_PORT) }
+        let processed = net.poll()
+        if processed > 1 || Port.read(BUDGET) != 0 || Port.drops() != 0
+            || total.received + net.stats.rx_frames != Port.count()
+            || total.sent + net.stats.tx_frames != Port.sent() { return false }
+        let after = net.ip_addr()
+        let denied = phase == blood_net.DHCPC_REQUESTING
+            && net.dhcp_client.state == blood_net.DHCPC_DISCOVERING
+        let unoffered = mode == 1 && phase == blood_net.DHCPC_DISCOVERING && !after.is_zero()
+        let retire = !carrier || denied || unoffered || expired(net, now)
+            || (!before.is_zero() && before != after)
+        if mode == 1 && !retire && !before.is_zero() { respond(mut net) }
+        if total.sent + net.stats.tx_frames != Port.sent() { return false }
+        Port.write(SESSION, total.generation)
+        Port.write(RECEIVED, Port.count())
+        Port.write(SENT, Port.sent())
+        Port.write(ADDRESS, if retire { 0 } else { address(after) })
+        Port.write(PROCESSED, processed)
+        total.done += 1
+        total.latched = false
+        if retire { break }
+    }
+    total.received += net.stats.rx_frames
+    total.sent += net.stats.tx_frames
+    true
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { ether.Port, ether.Frames } {
+        let mode = Port.read(PAGE)
+        let turns = Port.read(PAGE + 4)
+        if mode > 1 || turns == 0 || turns > 16 || Port.begin(mode) != 1 { return 1 }
+        let a: [u8; 6] = [0u8; 6]
+        Port.mac(mut a)
+        let mac = blood_net.MacAddr.new(a[0], a[1], a[2], a[3], a[4], a[5])
+        let total = Totals {}
+        while total.done < turns {
+            let before = total.done
+            if !session(mut total, turns, mode, mac) { return 2 }
+            if total.done <= before { return 3 }
+        }
+        0
+    }
+}

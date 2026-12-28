@@ -1,0 +1,210 @@
+{
+  "scope": "RV32 cooperative frame ABI and NetStack; no flash image, sockets or radio",
+  "blood": "blood 0.0.25 (store vintage #e480e909)",
+  "blood-esp": "39098ca5f6d9c5b92ae1b49b77b263cda110ee06",
+  "retarget_sha256": "0d86272e5f1cdc08a6e470d39d2eec2ae38d532c360bf6544883d4a911279141",
+  "tools": {
+    "llvm-link": "Debian LLVM version 19.1.7",
+    "opt": "Debian LLVM version 19.1.7",
+    "llc": "Debian LLVM version 19.1.7",
+    "llvm-nm": "Debian LLVM version 19.1.7",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "llvm-objdump": "Debian LLVM version 19.1.7"
+  },
+  "roots": {
+    "_start": "@blood$supervised_supervised.reset.main$ce4696a6b67f6316492ea0c5c955e37c",
+    "trap": "@blood$machine_machine.fault.main$84e72287b556dca7bdcb819474257441",
+    "esp_app_main": "@blood$ether_ether.main$72f5c3b2c6bd9991d54d1ce859d35d45",
+    "memcpy": "@blood$moves_moves.copy$1f5f4eea980f22e1dbe50bdd40eae497",
+    "memset": "@blood$moves_moves.fill$41c6f1e62ad279ab85939cf93ea200f3",
+    "lab_begin": "@blood$air_air.begin$f17ca5a70fb5195939250b968fdff138",
+    "lab_tick": "@blood$air_air.tick$a991340e363e2be455a90d525d25d686",
+    "lab_ingress": "@blood$air_air.receive$9fc44b20565c5df30256b7cdd2eee1b4",
+    "lab_complete": "@blood$air_air.complete$a9c052410f76d2d9afb6ed99274d502e",
+    "wifi_rt_on_event": "@blood$air_air.event$3c44c508c458d6c0213b2c103d321e57",
+    "wifi_rt_poll_rx": "@blood$air_air.poll$9de6811fe5c28d6cec156c052866086c",
+    "wifi_rt_send_tx": "@blood$air_air.send$934e13c522ce8180503905ebf23c4056",
+    "wifi_rt_get_mac": "@blood$air_air.mac$86a2f66432914561d824f34e7b9ebbe2",
+    "wifi_rt_status": "@blood$air_air.status$33a714786a57df82529d37cfdb18a6f4",
+    "wifi_rt_now_ms": "@blood$air_air.now$b7a7d4c1d8cd7a9e0ab1e0759711fdb1",
+    "wifi_rt_rx_count": "@blood$air_air.received$924dbf402ed586181b1715daf7cdc6b4",
+    "wifi_rt_tx_count": "@blood$air_air.sent$26ac85e499c3a382165c5efff9754b03",
+    "wifi_rt_rx_drops": "@blood$air_air.dropped$e0115719729db418ec00edca33eb3f18"
+  },
+  "upstream": {
+    "compiler/wifi_rt/wifi_rt.h": "0d3f4979e1a6585877c1c5e22125024c42a76c320f02fc658966e3500a1f9114",
+    "compiler/wifi_rt/wifi_phy_c6.c": "e32b1edb97603d3e190cfc99e66ca114b4e9d0b0d13a90b1016a5e775270cf79",
+    "net/blood_net/checksum.blood": "4355577bd4e912d78b7edc78a1a836bc587e9ec2d3a03d8c8f4efecf5cb54853",
+    "net/blood_net/dhcp.blood": "7f799eddcb72fcad6133cb25dbc61b9a4d24c814394663935677fc0d5036276b",
+    "net/blood_net/eth_arp.blood": "22d7d1128861d9bb9debf84c98a3725254d5994ff2ad5dbac510142365bb842d",
+    "net/blood_net/icmp.blood": "cc096fa087c464bd1dd5b2af70b2920321f38056a08e189d8d7ba8fd037fdd7c",
+    "net/blood_net/package.blood": "2669e57321fe6bca333bcc42f1d60680573d51fdb729d0b5a6e2aa4e225d45e3",
+    "net/blood_net/stack.blood": "1edfd7d3543e37a11bf2dd5f77555aca61c467efe684c9ca1fc25f39df5f9cbc",
+    "net/blood_net/tcp.blood": "98ddfd65a13f84a8c8c29f5000b3661bfdc0db7dc22d970c1691aef10d16e24f",
+    "net/blood_net/types.blood": "0f74a6ac4f78f468b446b90b785b95b92c13590a8e5d4c37daa4882ce9f4e002",
+    "net/blood_net/udp.blood": "03d13ba9a06376409b07912e666fdf03b0b3fbf8582ceef8976ba7aa3c06a251"
+  },
+  "link_trace": [
+    "machine.o"
+  ],
+  "inputs": {
+    "runtime/ether/main.blood": "2669e193214bd1be3e6992653c7098a0d6f19c580f04787fc5bcce50b4bf00c5",
+    "runtime/ether/package.blood": "2fe700786faf54e40e4481b6c3b7d965c7fc2020b07bfcaa7af76e5e1006d3c6",
+    "runtime/ether/workspace.blood": "78d44a5828d25b0c5b37e7a431383cbe57fb99961969c5f32fecf9d9dd560059",
+    "runtime/moves/moves.blood": "e126476e4ae77bb2b54da034975924837c39c22f8ee39b2eaa55fea8ce7c3ddf",
+    "runtime/moves/package.blood": "1bebbce4db8e9e0eae167fa3a627da2b369f6c6d2324e58a99bd371c136dae34",
+    "runtime/ether/support.ll": "f25ae249fc6a8fe179e5fd2510e78e6f575abb1225f740c605d5bae37d41c790",
+    "runtime/ether/start/package.blood": "d13917fcf7a0fe486984af24f1e20cd9251bba0aefa63029f989e531b19c3de6",
+    "runtime/ether/start/reset.blood": "ac2361dd26636d5be285b8e75a3ebd27ad3944ed513b7816a5a7b85e7bc594f0",
+    "firmware/supervised/control.ll": "4638cf8999cea854e06279d463e7e2a9245c780e1f8be53dadd9e20ac96599ee",
+    "docs/firstlight/provenance.json": "8d3f7c4c11524d1ae9eadc3d8d70a5d80ab5ffe69aaed002c4320b75909296a6",
+    "firmware/firstlight-machine/claim.blood": "f2f1119a303dc3d8dc80cd9c8ab76f660421d0664370e6719f30d4cf742f7d9c",
+    "firmware/firstlight-machine/fault.blood": "9fe52c08389aaeafecb6395968b289adf4d228e44f73c80e72924baaca02e8bc",
+    "firmware/firstlight-machine/guard.blood": "721562967cebbb29a280622ffdf53bcb4a02faadf6541da649a85642dacc133e",
+    "firmware/firstlight-machine/main.blood": "bc14eb7c85c5c477cc08468a66f6dcf4fe0da11ab15b079597bac7f7ca7e92f6",
+    "firmware/firstlight-machine/package.blood": "6bc4959962439d8c3ac64ce751f450d6ab222b0010cd75545d6b54b3d7c12fbb",
+    "firmware/firstlight-machine/timer.blood": "8159ec9d7293bbc2cb2ab7146e84641cffb37080d1013e0ad244c81b130a884d",
+    "firmware/firstlight-machine/target.ll": "ef4bb986c11344880a7a579683ec98b01215926c34cdee9535fea72dbd53178d",
+    "firmware/firstlight-abi/ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+    "tooling/build-supervised.py": "5e6c19dd939f603965711c497281919354746c0ea67318470cbcdb8a205a969c",
+    "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
+    "tooling/build-firstlight.py": "742ae2c9d2012dd6a0d38afea282a21e316e27aa0de3869bc94a48038b56854f",
+    "tooling/build-network.py": "02a17bbb660562455781272e33b64300caacc874f21ac804293f0a50ba6dc2c7",
+    "tooling/network_ledger.py": "666930a7791aa58897dbbf8b34da07d57dad99b08a9d920dfd22b06e8409b26d",
+    "tooling/elf_ledger.py": "f711fa392d5c343f440555f8192d1c15133657488f607c7291eb27f6e38fb7b1",
+    "runtime/air/air.blood": "083d857fb31ec8c93e8e50b5e400b29d23360c54930efdf10d6dec5f684c9307",
+    "runtime/air/package.blood": "0c69ab1104a9241850eb9820ddc6b21b3d3bf809a4c935898bc3205102aca3e9",
+    "runtime/aircheck/main.blood": "0a2e132e1cc19847fbc988fc42dd55e951a33d059bc7c40b47fd12408649b9ba",
+    "runtime/aircheck/package.blood": "39dc0675ff0bb8d76543fd7398dd8d0e6b87af302a30dfdb6c75f3f246d9cf98",
+    "tooling/build_air.py": "8d43b31bfbba2ed4ff5adb7d2eafa2382b970c58efae5a565e9d3cd6a81b5051",
+    "tooling/air_ledger.py": "74a04587622207ca5a6705cf6373912b1765b7d2d5817a11af94a4ab59f895be",
+    "runtime/airnet/main.blood": "a06dd3bd2d4ba3382d042712d6c2d0db1519b3107add7c79a3fcfdcb252c6764",
+    "runtime/airnet/package.blood": "8d5b7eec99da3cfcc845db765bf157ad45aa3746620d4ad5e6e3e3cb7615ec1a",
+    "runtime/station/client.blood": "005b1e270a219a00cd7a046bfb4450f42c9c9e937ef736287022d4593ab93854",
+    "tooling/build_airnet.py": "1517574a008b10b06b9447e154e0f24d007e75b04f1492e8eaf8bfda4f721383"
+  },
+  "sha256": {
+    "_start.ll": "cec37c247735a8585c81b526893641eb3a98352d4146a0f7b9e607f9551147d9",
+    "ether.ll": "c346203e76da2a466e4fcdd90c5e66cb7240b59fe2c716a42c413d82fa470ab3",
+    "trap.ll": "96c64a18c0f5497c9dd53cd7134242fcbc94191c3b3922ce795dc5a2d553e946",
+    "moves.ll": "0966e6dc8de4052deaed3aa1d8c9d758270a2e7a0f1289a9fc7985d8aca48dcb",
+    "globals.ll": "e0f61e298fac9dd82a0c566ab0842d3aa6f49ffbc6e032f6a7ef5a0743ef3629",
+    "target.ll": "990aecfaf1b96f536b63cee470cdc562530fa0069f5cde56e386dc6e05362335",
+    "air.ll": "af14512a3a74e8fa7470b755e33fed9032d815e212a0b27aa2781b2517d4b4ce",
+    "ram.ld": "a643e4a0c72a9029427ad5033c9a3c864259e0e6d9fd11b23052f97a2ebab811",
+    "linked.bc": "da64598008fa2df458b13f4dc7c737db932a5a56a84aebbe6a91c17578da1a4d",
+    "machine.ll": "2ad0e26d82846f9791a7f9964fe335ccbc9b7ce4823ee3f164f483ab8abe58e7",
+    "machine.o": "a3e7f3d9786a459dda9a74f63f687d63d262ad2808df039206f1f8e5e6f578e2",
+    "symbols.txt": "ab2ea1576f697b59c71f767b4983c372a3d8885728edba4ec36d353468142da2",
+    "air.map": "9313cbc514f2dc69758145609459dd9b798ebf11cb5b2f23e83ef1ffde86b89b",
+    "disassembly.txt": "7f2e41b96105f1478477532ab83dd787956b20305c326bf7c9799cedf760e560",
+    "air.elf": "85a2bf871107c6eec5cb2d3a3375a6d36b4abce78f5f2c3f4dc8ae07d8fe5b4d",
+    "part-0.ll": "0799b2affc935f852aeffa57bd299a0befcab555dfb665c444b2c8510251aa4d",
+    "part-1.ll": "95b1fc039d971603abd765478a25ed2a2300f5141b70d045ab0c9adce20a8e4b",
+    "part-2.ll": "dfa1dfe445271a15ce71a0a417b31b474f9617de9b4804c71a37416e336db801",
+    "part-3.ll": "4a4163afca39db047d3b95647cc64344f62e743bb4704322e0d1d06ec506d00f"
+  },
+  "ledger": {
+    "rx": 26132,
+    "bytes": {
+      "blood_root": 25692,
+      "glue": 42,
+      "assembly": 36,
+      "c_runtime": 0,
+      "vendor": 0,
+      "unknown": 0,
+      "alignment": 230,
+      "blood_std": 132
+    },
+    "ranges": [
+      [
+        "0x40800000",
+        12,
+        "assembly"
+      ],
+      [
+        "0x4080000c",
+        8,
+        "glue"
+      ],
+      [
+        "0x40800014",
+        8,
+        "assembly"
+      ],
+      [
+        "0x4080001c",
+        18,
+        "blood_root"
+      ],
+      [
+        "0x4080002e",
+        4,
+        "glue"
+      ],
+      [
+        "0x40800032",
+        6,
+        "blood_root"
+      ],
+      [
+        "0x40800038",
+        4,
+        "glue"
+      ],
+      [
+        "0x4080003c",
+        4,
+        "assembly"
+      ],
+      [
+        "0x40800040",
+        4,
+        "blood_root"
+      ],
+      [
+        "0x40800044",
+        20,
+        "glue"
+      ],
+      [
+        "0x40800058",
+        168,
+        "blood_root"
+      ],
+      [
+        "0x40800100",
+        132,
+        "blood_std"
+      ],
+      [
+        "0x40800184",
+        25494,
+        "blood_root"
+      ],
+      [
+        "0x4080651a",
+        230,
+        "alignment"
+      ],
+      [
+        "0x40806600",
+        12,
+        "assembly"
+      ],
+      [
+        "0x4080660c",
+        2,
+        "blood_root"
+      ],
+      [
+        "0x4080660e",
+        6,
+        "glue"
+      ]
+    ],
+    "rodata": 28,
+    "stack_reservation": 131072,
+    "port_reservation": 24576
+  }
+}
