@@ -1,0 +1,10 @@
+Package {
+    name: "ether"
+    version: "0.1.0"
+    entry: "ether.main"
+    caps: []
+    ffi: Ffi { symbols: ["esp_mmio_read32", "esp_mmio_write32"] }
+    deps: [
+        Dep { name: "blood_net", source: .Path { path: "../blood_net" } }
+    ]
+}

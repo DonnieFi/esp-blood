@@ -18,6 +18,7 @@
 |---|---|---|
 | [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
 | [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
+| [Standalone Blood networking](docs/firstlight/network.md) | RV32 + memory-only frame queue | A real NetStack with no linked C runtime, sockets or radio. Not an ESP image. |
 | [ROM reset to Blood](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood) | One RV32 core, synthetic peripherals | Two programs loaded and safely refused. Six stalled operations stayed in ROM. |
 | [Blood-owned startup](docs/firstlight/owned.md) | RV32 simulation | Conditional watchdog activation and LED session, including lost-write and expiry controls. |
 | [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
@@ -119,13 +120,14 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build four fresh ELF fixtures before running the five properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build five fresh ELF fixtures before running the seven properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
 python3 tooling/build-standalone.py "$BE" --timer-boot --name standalone-timer
 python3 tooling/build-supervised.py "$BE" --probe clock --name supervised-clock
 python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
+python3 tooling/build-network.py "$BE"
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/*.tear.test.mjs
 ```

@@ -31,3 +31,5 @@ node_modules/
 !/firmware/firstlight-machine/target.ll
 !/firmware/supervised/control.ll
 !/runtime/stagejump/sync.ll
+!/runtime/ether/support.ll
+!/docs/firstlight/network.json
