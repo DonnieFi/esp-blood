@@ -1,0 +1,36 @@
+namespace supervised
+
+// Conditional lab profile: one owner, CPU-visible pointer updates, no writer
+// between reads, no stalled MMIO. DATA_FREE alone does not mean empty.
+priv const TX: u32 = 0x6000_f000
+
+@inline(never)
+priv fn slot(offset: u32) -> bool needs { Bus } {
+    if (Bus.read(0x6009_608c) & 3) != 1 { return false }
+    if Bus.read(TX + 0x10) != 0 { return false }
+    if offset == 0 && (Bus.read(TX + 8) & 8) == 0 { return false }
+    if (Bus.read(TX + 0x2c) & 0xffff) != (1 | (offset << 2)) { return false }
+    (Bus.read(TX + 4) & 2) != 0
+}
+
+@inline(never)
+priv fn put(offset: u32, octet: u32) -> bool needs { Bus } {
+    if !slot(offset) { return false }
+    Bus.write(TX, octet)
+    true
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        if !quiet() { return 70 }
+        let cause = Bus.read(0x600b_0410)
+        if (cause & 31) != 1 { return 71 }
+        // FL1:<CORE0_RESET_FLAG> LF. Neither value authorizes a longer run.
+        let flag = (cause >> 5) & 1
+        if !put(0, 70) { return 72 }
+        if !put(1, 76) || !put(2, 49) || !put(3, 58) { return 73 }
+        if !put(4, 48 | flag) || !put(5, 10) || !slot(6) { return 73 }
+        Bus.write(TX + 4, 1)
+        if flag == 0 { 74 } else { 75 }
+    }
+}
