@@ -6,6 +6,20 @@ register. This separate [Blood program](../../firmware/supervised/probes/beacon.
 asks whether we could expose that difference in six bytes. It is not
 the board-tested USB preflight and does not authorize an LED run.
 
+## Reproduce the full experiment
+
+Use the [standalone tool versions](README.md#reproduce-it), esptool
+5.7.0, Node.js 24+, `@anomaly/tear` 0.4.0, the
+[unmodified ESP32-C6 rev0 ROM reference](rom.md), and a fresh lowercase
+alphanumeric tag. No device is needed. The command builds each stage
+twice, checks the ledgers and runs the isolated, joined, interruption
+and property checks below.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-beacon.sh marker1 "$BE" "$ROM_ELF"
+```
+
 ## Application in isolation
 
 Use the [pinned tools](README.md#reproduce-it) and a fresh tag:

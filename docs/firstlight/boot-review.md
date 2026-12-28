@@ -38,6 +38,17 @@ electrical safety or hardware recovery. Do not replace the installed
 bootloader on the strength of these tests. The app-only recovery plan
 below does not authorize a loader change.
 
+## Separate decision · one-shot reset flag
+
+**NO-GO for installation.** The [observable report](beacon.md) tests
+a separate fixed relay and app. It never changes clocks, watchdog or
+pins. Success requires a scripted console drain, exclusive ownership,
+visible cursor updates and enough time for every load. False-ready
+and unknown ownership can reach a write; a lost final strobe still
+reports submission. A fault can leave a fragment. Neither the ROM's
+banner nor an app marker is proof of silicon reset containment. No
+change to the installed loader or recovery scope is approved here.
+
 ## Separate decision · SDK-backed supervised First Light
 
 **NO-GO for installation.** The [USB preflight](../../README.md#what-runs-on-the-board)
