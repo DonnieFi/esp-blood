@@ -93,3 +93,35 @@ the board or a request to change the register.
 ```sh
 python3 -B tests/ram_select.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
 ```
+
+## ROM copy and call
+
+The [transfer observer](../../tests/ram_copy.py) continues from the same
+reset vector with all 902 host bytes, never preloading the application
+or directing the PC. On two fills, two flags and two SLC profiles:
+
+1. Require the full SYNC prefix, then the complete data request. Only
+   the ROM may write the destination. Check **all 196 word stores**
+   against their instruction addresses, order, destination and data.
+   The ROM receives its command in a separate 808-byte workspace.
+2. At the ROM's own indirect call require the 784 expected bytes,
+   unchanged rest of the page, all 15 host-consumed replies, and the
+   pinned register trace. The simulator then permits instruction fetch
+   on the copied page. This guard is not a processor permission check.
+3. Stop at the application entry, `0x40800000`. Verify the return
+   address `0x40018b7a`, 16-byte-aligned stack, vector and interrupt
+   state. The ROM removed the UART interrupt enable; it left **2** in
+   both the CPU and controller masks on the SLC profile, or **0** in
+   the zero-date contrast. The modeled RTC flashboot sample is unchanged.
+
+All eight complete runs reached the entry. **52 incomplete runs**
+cut the stream at 26 positions on each of two profile/fill pairs,
+including every interior 64-byte data-chunk boundary. Through 883
+bytes there were no destination stores. At 884, 885 and 901 bytes the
+entire payload was present but there was no call. This demonstrates
+the difference between reception, copy and execution in those windows,
+not an integrity or fault-tolerance guarantee.
+
+```sh
+python3 -B tests/ram_copy.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
+```
