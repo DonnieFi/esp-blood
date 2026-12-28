@@ -79,3 +79,49 @@ comparison and fence sites on the route to that call. It is not a formal
 proof of the loops. [Controls](../../tests/relay_contract.py) inject
 trap state without a usable stack, check two incorrect vector readbacks
 and challenge the byte and control-flow checks with 13 mutations.
+
+## Run the relay in isolation
+
+```sh
+python3 -B tooling/direct.py inherited ia --build "$BE" --check
+python3 -B tests/relay_rv32.py .local/relay-r1/relay.elf .local/supervised-inherited-ia/supervised.elf
+```
+
+The [CPU witness](../../tests/relay_rv32.py) loads only the relay ELF,
+a read-only source fixture and dirty memory. No peripheral pages or payload
+stack are required. The reset entry runs with a bad stack pointer and
+interrupts initially enabled. The witness checks:
+
+- The two successful fills (0xa5 and 0x5a) each made 1,638 ordered word
+  accesses outside the initialized relay stack: 9 layout, 324 precheck,
+  648 copy, 648 compare and 9 recheck. Observed stack depth: 44 bytes,
+  not a worst-case bound. All destination bytes beyond the copy stayed
+  unchanged.
+- Only after the actual `fence.i` retires does the host check the entire
+  destination and source again and enforce RX on the destination page.
+  This permission change is an **emulator guard**. The CPU executes the
+  call; the witness stops at the first application instruction with the
+  expected link register and relay stack still live. It never sets the PC
+  to the application.
+- Each of the following 1,840 cases must stop at the predicted access,
+  restore the stack on return and park with the exact code. Faults are
+  changes to simulated SRAM made by the test, not by a device.
+
+| Fault point | Cases | Stop | Destination writes |
+|---|---:|---:|---:|
+| Initial header or tail pad, every bit | 272 | 1 | 0 |
+| Source before first CRC | 324 | 2 | 0 |
+| Destination or source after copy | 648 | 3 | 324 |
+| Source between first CRC and copy | 324 | 4 | 324 |
+| Header or tail pad before last check | 272 | 5 | 324 |
+
+Each payload series touches every word with **one** cycling bit, not every
+bit of every word. The source change between validation and copy shows
+why comparing two equally changed copies is insufficient: the second CRC
+refuses even when they compare equal.
+
+Four additional runs supply trap state at different phases. The actual
+handler records it and parks without a stack. Automatic fault delivery
+on silicon is not modeled. Two late changes to the first source or
+destination word after the last comparison were caught **only by the
+witness**, not the program. Exclusive ownership is a real requirement.
