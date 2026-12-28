@@ -60,6 +60,17 @@ reports submission. A fault can leave a fragment. Neither the ROM's
 banner nor an app marker is proof of silicon reset containment. No
 change to the installed loader or recovery scope is approved here.
 
+## Separate decision · RAM-only diagnostic
+
+**NO-GO for hardware.** A [virtual host and the original C6 ROM](ram-usb.md)
+transfer the unmodified beacon without an SDK or flash image. Even after
+all 196 stores and a real guest call, the documented SLC profile leaves
+controller enable 2. CPU masking is not controller ownership. Blood
+returns 70 without a USB write. The zero-date contrast is **not** a
+hardware recommendation. Neither profile proves an interrupt-free
+handoff, USB or DMA ownership, watchdog margin or physical recovery.
+No loader or security settings may be changed on this evidence.
+
 ## Separate decision · SDK-backed supervised First Light
 
 **NO-GO for installation.** The [USB preflight](../../README.md#what-runs-on-the-board)
