@@ -20,6 +20,7 @@ cmp .local/station{,-repeat}/net.elf
 cmp .local/station{,-repeat}/provenance.json
 python3 -B tests/station_contract.py .local/network .local/station
 python3 -B tests/station_rv32.py .local/station/net.elf
+python3 -B tests/station_peers.py .local/network/net.elf .local/station/net.elf
 ```
 
 Compare the [station proof](station.json) with the [reference proof](network.json).
@@ -70,3 +71,24 @@ or changed-address ACK. The zero-life fixture records that announcement
 and confirms no subsequent ARP response. This does not prove suppression
 of all output within a poll, multi-frame isolation, full DHCP conformance
 or physical readiness. The [installation hold](boot-review.md) remains.
+
+## Two processors, one memory-only link
+
+[Run both ELFs together](../../tests/station_peers.py): the reference runs
+its static-address DHCP server while the station uses a different MAC. Both
+execute continuously from their own reset entries to their own park loops.
+At each time read the fixture waits for both peers to complete the previous
+turn and delivers **only** the other peer's accepted frame from that turn.
+The expected packet builder is used after the run for comparison, never
+for delivery.
+
+The station sends DISCOVER, the reference returns OFFER, the station sends
+REQUEST and the reference returns ACK. The station then announces the
+assigned documentation address by ARP. Check all five frames byte for
+byte including addresses, checksums, options and padding. Repeat on two
+different memory fills, rejecting each send in turn. Loss of one of the
+first four messages triggers retransmission, not a simulated lease.
+The fifth loss does not undo the assignment. A thirteenth case refuses
+all client sends: the server must read no bytes or issue any reply, and
+the station must remain unbound. No RF, wall-clock timing or physical
+network is involved.
