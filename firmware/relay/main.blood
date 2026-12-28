@@ -1,0 +1,73 @@
+namespace relay
+
+// One passive program. No variable source, destination, size or entry.
+// These two volatile word primitives are used only for aligned SRAM.
+extern service Stage {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn sync() -> () = "rv_sync"
+    fn enter() -> () = "firstlight_start"
+}
+
+priv const HEADER: u32 = 0x4082_1000
+priv const SOURCE: u32 = 0x4082_1020
+priv const DEST: u32 = 0x4080_0000
+priv const SPAN: u32 = 1296
+priv const CHECK: u32 = 0x3453_021d
+
+@inline(never)
+priv fn layout() -> bool needs { Stage } {
+    if Stage.read(HEADER) != 0x3153_4c42 || Stage.read(HEADER + 4) != 32 { return false }
+    if Stage.read(HEADER + 8) != DEST || Stage.read(HEADER + 12) != DEST { return false }
+    if Stage.read(HEADER + 16) != 1294 || Stage.read(HEADER + 20) != SPAN { return false }
+    if Stage.read(HEADER + 24) != CHECK || Stage.read(HEADER + 28) != 0 { return false }
+    (Stage.read(SOURCE + SPAN - 4) >> 16) == 0
+}
+
+// Reflected CRC-32 over the 324 little-endian words, including the two
+// required zero bytes. Detect accidental corruption, NOT authenticity.
+@inline(never)
+@overflow(wrap)
+priv fn update(state: u32, word: u32) -> u32 {
+    let c = state ^ word
+    let n: u32 = 0
+    while n < 32 {
+        if (c & 1) == 1 { c = (c >> 1) ^ 0xedb8_8320 } else { c = c >> 1 }
+        n += 1
+    }
+    c
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { relay.Stage } {
+        if !layout() { return 1 }
+        let offset: u32 = 0
+        let crc: u32 = 0xffff_ffff
+        while offset < SPAN {
+            crc = update(crc, Stage.read(SOURCE + offset))
+            offset += 4
+        }
+        if (crc ^ 0xffff_ffff) != CHECK { return 2 }
+        offset = 0
+        while offset < SPAN {
+            Stage.write(DEST + offset, Stage.read(SOURCE + offset))
+            offset += 4
+        }
+        offset = 0
+        crc = 0xffff_ffff
+        while offset < SPAN {
+            let actual = Stage.read(DEST + offset)
+            if actual != Stage.read(SOURCE + offset) { return 3 }
+            crc = update(crc, actual)
+            offset += 4
+        }
+        if (crc ^ 0xffff_ffff) != CHECK { return 4 }
+        if !layout() { return 5 }
+        Stage.sync()
+        Stage.enter()
+        // Never retry or return to a caller using the payload's stack.
+        while true {}
+        0
+    }
+}
