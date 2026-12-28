@@ -1,0 +1,10 @@
+Package {
+    name: "supervised"
+    version: "0.1.0"
+    entry: "supervised.main"
+    ffi: Ffi { symbols: [
+        "rv_mask", "rv_clear", "rv_sync", "rv_vector", "rv_stack", "rv_enter",
+        "rv_status", "rv_mie", "rv_mtvec", "rv_trap_address", "rv_pending",
+        "esp_mmio_read32", "esp_mmio_write32"
+    ] }
+}

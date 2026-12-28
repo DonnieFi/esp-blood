@@ -1,0 +1,23 @@
+namespace supervised
+
+extern service Cpu {
+    fn status() -> u32 = "rv_status"
+    fn mie() -> u32 = "rv_mie"
+    fn vector() -> u32 = "rv_mtvec"
+    fn trap_address() -> u32 = "rv_trap_address"
+    fn pending() -> u32 = "rv_pending"
+}
+
+extern service Bus {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+// Refuse a busy interrupt controller; never acknowledge someone else's event.
+priv fn quiet() -> bool needs { Cpu, Bus } {
+    if (Cpu.status() & 8) != 0 || Cpu.mie() != 0 { return false }
+    if Cpu.vector() != Cpu.trap_address() || Cpu.pending() != 0 { return false }
+    if Bus.read(0x2000_1000) != 0 || Bus.read(0x2000_100c) != 0 { return false }
+    if Bus.read(0x6001_0134) != 0 || Bus.read(0x6001_0138) != 0 { return false }
+    Bus.read(0x6001_013c) == 0
+}
