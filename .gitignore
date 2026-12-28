@@ -44,3 +44,4 @@ node_modules/
 !/runtime/lease/dhcp.blood.patch
 !/runtime/lease/stack.blood.patch
 !/docs/firstlight/beacon.json
+!/docs/firstlight/beacon-relay.json

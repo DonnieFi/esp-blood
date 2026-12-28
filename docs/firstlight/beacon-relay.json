@@ -1,0 +1,96 @@
+{
+  "variant": "beacon-relay",
+  "entry": "0x40820000",
+  "payload_elf_sha256": "d001a7a9ffc12127e7c88aa9dac24a97cc57d08121f9573a2927505bee1a4211",
+  "padded_sha256": "5aca085d434a4b4ca7d2b080d24806d7fb813f1169312a7fcfc0ca11abfa7ff6",
+  "elf_sha256": "7b6e129edcb715e447add58dbf782d2d57416d4ec0a9dee7859c40b00569f0fa",
+  "manifest_sha256": "93fdf499fc85de717cb4ff056d97912c8259e36467707d146a0ce22d55e38626",
+  "generated": {
+    "ram.ld": "c3ac3b1b9f4c0a4923e53b5c6b7a6766491ae0f20de6f14b9eb57a40c54b52fb",
+    "package.blood": "713ef4ff364a52dbed7f2da1d7c5e71f06169233615ab98dcccb3dcbf695f6c2",
+    "reset.blood": "1a552ada43d4ccdc9696d9acbd2cf61ea8e73fb35f9f74dc19308e844c5661d7",
+    "main.blood": "504a7ce7263b829057821e588f2629eddbc6b02fa282a6ae90a0848c575d95f4"
+  },
+  "rx": 782,
+  "bytes": {
+    "blood_root": 550,
+    "glue": 20,
+    "assembly": 40,
+    "c_runtime": 0,
+    "vendor": 0,
+    "unknown": 0,
+    "alignment": 172
+  },
+  "ranges": [
+    [
+      "0x40820000",
+      12,
+      "assembly"
+    ],
+    [
+      "0x4082000c",
+      8,
+      "glue"
+    ],
+    [
+      "0x40820014",
+      8,
+      "assembly"
+    ],
+    [
+      "0x4082001c",
+      4,
+      "blood_root"
+    ],
+    [
+      "0x40820020",
+      4,
+      "glue"
+    ],
+    [
+      "0x40820024",
+      4,
+      "assembly"
+    ],
+    [
+      "0x40820028",
+      4,
+      "blood_root"
+    ],
+    [
+      "0x4082002c",
+      8,
+      "glue"
+    ],
+    [
+      "0x40820034",
+      264,
+      "blood_root"
+    ],
+    [
+      "0x4082013c",
+      4,
+      "assembly"
+    ],
+    [
+      "0x40820140",
+      276,
+      "blood_root"
+    ],
+    [
+      "0x40820254",
+      172,
+      "alignment"
+    ],
+    [
+      "0x40820300",
+      12,
+      "assembly"
+    ],
+    [
+      "0x4082030c",
+      2,
+      "blood_root"
+    ]
+  ]
+}

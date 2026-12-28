@@ -73,3 +73,55 @@ an inherited watchdog may still reset the chip.
 
 [Physical decision: NO-GO](boot-review.md). No USB device, radio,
 flash or live network is used here.
+
+## Separate fixed loader
+
+The [builder](../../tooling/build_beacon_relay.py) first replays the app
+ledger and checks the reviewed ELF, segment shape, and padded bytes. It
+stages a second copy of the [passive relay](relay.md) sources, changing
+only the fixed length, span, CRC and comments. Nothing on the target
+chooses the address or bounds. The original linker script, reset
+policy, relocation replay, control-flow checks and passive sources are
+unchanged. Only the fresh build directory name is normalized after
+checking every compiler input. The [second ledger](beacon-relay.json)
+also binds the template, generated package, builder and app identity.
+
+The two different ELFs happen to have equal executable lengths. Both
+reproduced in fresh directories and REA identified each as RV32 LE.
+There is no C runtime, vendor archive or unknown code in either RX span.
+
+| Linked executable bytes | Blood roots | Glue | Assembly | Alignment | RX |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Loader | 550 | 20 | 40 | 172 | 782 |
+| One-shot report | 526 | 28 | 52 | 176 | 782 |
+| Combined | 1,076 | 48 | 92 | 348 | 1,564 |
+
+Continuing with the same tag as above:
+
+```sh
+python3 -B tooling/build_beacon_relay.py obs1 --build "$BE" --check
+python3 -B tests/beacon_evidence.py obs1
+stage=.local/beacon-relay-obs1/loader/relay.elf
+app=.local/supervised-beacon-obs1/supervised.elf
+python3 -B tests/beacon_stage.py "$stage" "$app"
+python3 -B tests/beacon_capsule.py "$stage" "$app"
+```
+
+* The [evidence tests](../../tests/beacon_evidence.py) reject three
+  wrong pairs, three missing compiler inputs and four altered records.
+  A separate [reader](../../tests/beacon_capsule.py) checks the
+  1,680-byte in-memory C6 envelope: padded relay at `0x40820000`,
+  32-byte descriptor and padded payload at `0x40821000`. It refused
+  one mutation per byte position and two length changes. These are
+  **host checks**, not proof of ROM or firmware behavior.
+* On two RAM fills, the [RV32 witness](../../tests/beacon_stage.py)
+  observed 998 non-stack word accesses including 196 writes to low
+  SRAM and a real `fence.i` and call to `0x40800000`. It saw 44 bytes
+  of relay stack. CRC-32 covers 784 bytes including two required
+  zeros; it detects accidental damage, not authenticity.
+* The **compiled loader** refused 272 initial layout faults, 196
+  pre-copy CRC faults, 392 comparison faults, 196 second CRC faults
+  and 272 final layout faults. Four supplied trap paths ran. Two
+  further late changes were caught only by the observer. The relay
+  still assumes exclusive SRAM and a working trap and stack. Its
+  parked outcomes are not recovery guarantees.
