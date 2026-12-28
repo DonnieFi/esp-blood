@@ -1,0 +1,6 @@
+Package {
+    name: "stagejump"
+    version: "0.1.0"
+    entry: "stagejump.main"
+    ffi: Ffi { symbols: ["esp_mmio_read32", "stage_copy", "stage_sync", "firstlight_start"] }
+}
