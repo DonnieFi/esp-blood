@@ -52,8 +52,11 @@ Differences and limits:
   than programming all 16 together. A prefix cut cannot publish a partial
   header even if the CRC ends in FF. The CRC does **not** cover the sequence;
   arbitrary metadata corruption or non-prefix erase damage can misorder slots.
-- Unlike upstream, Blood checks for erased magic before programming and
-  reads back each programmed range before proceeding or reporting success.
+- Blood checks for erased magic immediately after the first sector erase.
+  Otherwise, a skipped first erase followed by a second erase could restore
+  a newer slot's corrupt payload to its original FF tail and valid CRC.
+  Unlike upstream, Blood also reads back each programmed range before
+  proceeding or reporting success.
   Mismatches use the same stage errors (-4/-5/-6). This assumes operations
   cannot disturb bytes outside their addressed range.
 - The trait assumes stable, infallible byte reads. Blood verifies before

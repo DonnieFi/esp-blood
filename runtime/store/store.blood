@@ -91,10 +91,10 @@ pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
     let sector = base
     while sector < base + HEADER + src.len() {
         if !n.erase(sector) { return -4 }
+        // With stale magic, erasing a later sector could revive a corrupt record.
+        if sector == base && word(n, base) != 0xffffffff { return -4 }
         sector += 4096
     }
-    // A missed erase must not leave the previous commit marker in place.
-    if word(n, base) != 0xffffffff { return -4 }
 
     let crc = 0xffffffffu32
     let off = 0u64
