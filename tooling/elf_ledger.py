@@ -32,7 +32,8 @@ def digest(data):
 
 class Ledger:
     """Every byte in the file-backed executable spans has exactly one owner."""
-    def __init__(self, elf):
+    def __init__(self, elf, extra=()):
+        self.kinds = KINDS + extra
         require(elf.elfclass == 32 and elf.little_endian and elf["e_machine"] == "EM_RISCV"
                 and elf["e_type"] == "ET_EXEC", "not a linked RV32 ELF")
         self.parts = {}
@@ -51,7 +52,7 @@ class Ledger:
         self.marks = {a: [None] * len(b) for a, b in self.parts.items()}
 
     def assign(self, addr, size, kind):
-        require(kind in KINDS and size > 0, "invalid attribution")
+        require(kind in self.kinds and size > 0, "invalid attribution")
         for start, marks in self.marks.items():
             i = addr - start
             if 0 <= i <= len(marks) - size:
@@ -61,7 +62,7 @@ class Ledger:
         raise ValueError("outside executable bytes")
 
     def finish(self):
-        ranges, totals = [], Counter(dict.fromkeys(KINDS, 0))
+        ranges, totals = [], Counter(dict.fromkeys(self.kinds, 0))
         for start, marks in sorted(self.marks.items()):
             addr = start
             for kind, run in groupby(marks):

@@ -64,6 +64,8 @@ This is an application, not a complete flash dump. Before installation verify th
 
 ## Inspect the linked application
 
+[Separate USB and SDK byte ledgers](docs/firstlight/baseline-ledger.md) distinguish the preflight runtime from the original second stage. Neither is part of the C-runtime-free [First Light application builds](docs/firstlight/elf-ledger.md).
+
 [symbols.txt](symbols.txt) is the complete output of LLVM 19.1.7 `llvm-nm` on the tested application ELF. Look for `blood$bluecheck_bluecheck.main` and `blood$bluecheck_bluecheck.report` alongside the upstream `_start`, `esp_app_main` and `esp_delay_us`. The separate second-stage bootloader is not part of this ELF.
 
 After building, check the snapshot without overwriting it:
