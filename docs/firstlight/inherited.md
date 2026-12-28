@@ -120,3 +120,41 @@ interrupt. A changed legal selector is not an error until both surveys
 finish. The two cuts stop **before** the respective register load, with
 no report. They locate a dependency, not an emulated timeout. No
 application peripheral writes on any of the 26 paths.
+
+## What the CPU cannot tell us
+
+```sh
+python3 -B tests/inherited_faults.py "$ROM_ELF" .local/supervised-inherited-ia/supervised.elf
+```
+
+The [independent controls](../../tests/inherited_faults.py) exercise both
+passes. There are 20 CPU changes (global interrupt enable, three individual
+machine enables, two trap vectors, a writable pending bit and three modeled
+machine pending signals). They stop at 40 or 52. The three machine signals
+are supplied at the output of the actual pending CSR read because Unicorn
+ignores attempts to set those inputs. The remaining 64 controls distinguish
+zero register-clock reads from changes outside the selector mask. All check
+for a complete report and no host timeout.
+
+Starting from the ROM vector, the fully readable model observed 70,679
+instructions before the first visit to park. We separately varied:
+
+- the remaining *synthetic instruction allowance* at that point (one or
+  100,000 units),
+- values not sampled by the program: three later RTC holds and both timer
+  group prescalers and first holds (nominal fixture words versus zeros).
+
+All four combinations produced identical instruction addresses, read counts
+and report 60 per fill. This survey does not inspect those hidden words
+or the group watchdog write keys. The unsampled values are alternative
+input data, **not** simulations of their effects on the hardware.
+
+Seven shorter allowances per fill stopped at exact prefixes of the same
+trace: first payload word, loader call, app entry, first load of each
+survey, final load, and the instruction before park. Even after all 96
+loads, the last cut had no reported result. No clocks, deadlines in
+seconds or resets are inferred. These are observation cuts, not firmware
+exits and not a watchdog simulator. Five additional synthetic observer
+challenges after each completed run check that a peripheral write, ROM
+execution or data read, and out-of-stack or uninitialized reads all
+reject for the intended reasons. They are not injected CPU instructions.
