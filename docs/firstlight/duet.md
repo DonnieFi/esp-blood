@@ -65,3 +65,41 @@ are separate. No ROM bytes are credited to Blood.
   and both tickets clear. A return code alone does not prove the wire
   contents. This is a short, fixed exchange, not a DHCP lifecycle
   test, a latency measurement or an unattended hardware test.
+
+## Who sent the packets?
+
+The [wire observer](../../tests/duet_wire.py) starts at the pinned ELF
+entry. It maps only code, constants and writable SRAM above the guard.
+No host packet, clock, interrupt, receipt, page producer or MMIO device
+is supplied. After 66,560 consecutive zero stores at startup the
+observer requires an empty workspace and the expected CPU state. The
+two constructor results are disjoint, 48,416 bytes each (the ILP32
+`sret` extent). All eight polls alternate those same two addresses.
+The lowest observed stack operand was 145,652 bytes below the top;
+this is **not** a worst-case stack or call-depth guarantee.
+
+| Sending turn | Sender | Complete modeled Ethernet frame | Bytes |
+| ---: | --- | --- | ---: |
+| 0 | Station | DHCP DISCOVER | 342 |
+| 1 | Server | DHCP OFFER | 342 |
+| 2 | Station | DHCP REQUEST | 342 |
+| 3 | Server | DHCP ACK | 342 |
+| 4 | Station | Gratuitous ARP reply | 42 |
+| 5 | Server | UDP `PING` | 46 |
+| 6 | Station | UDP `PONG` | 46 |
+
+Turn 7 consumes the response. These are buffer lengths, excluding
+physical padding and FCS. The application owns the ten-millisecond
+**synthetic** turn spacing. No timing or throughput claim follows.
+
+For each of two opposite fills we observed all 3,147 link operations,
+including 1,502 payload-byte stores and the matching 1,502 loads.
+Check actual load return values and store arguments at the SRAM
+primitives. Only **after** the run, construct expected frames, protocol
+checksums and every ticket, length and slot event independently in
+Python. Changing one bit in each recorded event in turn produces 3,147
+rejections per run; those are observer checks, not firmware faults.
+
+```sh
+python3 -B tests/duet_wire.py .local/duet-one
+```
