@@ -61,7 +61,7 @@
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
 | [Progress supervisor](runtime/health/README.md) | Blood host tests and RV32 simulation | Both scheduler and worker must advance before a service decision. A fault or expired deadline blocks service until reinitialization. No hardware watchdog is fed. |
 | [USB diagnostic](runtime/usb/README.md) | RV32 simulation | Sends `ALIVE\n` one byte at a time. If the FIFO fills, the next call resumes the line. Submission is not proof the host received it. |
-| [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Runs the Blood A/B store on simulated flash in RAM, including interrupted writes. |
+| [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Tests both slot orders at every erase and program prefix for a 336-byte replacement. No device data. |
 
 The [runtime inventory](runtime/feasibility.md) covers clocks, traps, task handoff and radio frames. **The offline fixtures are not installation candidates.** The [loader check](docs/firstlight/loader-reference.md) found no overlap with First Light’s SRAM ranges. It cannot tell us how much watchdog time remains at entry. See the [boot review](docs/firstlight/boot-review.md) before considering hardware work.
 
@@ -136,7 +136,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Use GNU patch (tested with 2.8) and build ten fresh ELF fixtures before running the twelve properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For all 18 properties use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce) and GNU patch (tested with 2.8). Use fresh output names as below. The firmware checks execute compiled RV32 code. The separate [storage replay](runtime/store-rv32/README.md#reproduce-the-prefix-sweep) also runs the exhaustive sweep; if you already ran it with tag `ready`, omit the `store_ledger.py` build below.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
@@ -149,8 +149,16 @@ python3 tooling/direct.py inherited gate --build "$BE" --check
 python3 tooling/build_relay.py "$BE" gate
 python3 tooling/build_air.py "$BE" gate
 python3 tooling/build_lease.py "$BE" gate
+python3 tooling/direct.py owned gate --build "$BE" --check
+python3 tooling/build_beacon.py gate --build "$BE" --check
+python3 tooling/build_wake.py "$BE" gate
+python3 tooling/build_duet.py "$BE" ready
+python3 tooling/build_duet_sized.py "$BE" ready
+python3 tooling/build_duet_confirmed.py "$BE" ready
+python3 tooling/build_flight.py "$BE" ready
+python3 tests/store_ledger.py ready "$BE"
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
-node --test tests/*.tear.test.mjs
+node --test --test-concurrency=1 tests/*.tear.test.mjs
 ```
 
 ## Credits and licence

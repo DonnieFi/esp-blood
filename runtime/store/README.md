@@ -61,5 +61,7 @@ Differences and limits:
   cannot disturb bytes outside their addressed range.
 - The trait assumes stable, infallible byte reads. Blood verifies before
   copying to the destination. There is no null pointer, unlock, ROM, cache,
-  IRQ or hardware backend. This is not evidence of physical power-loss
-  safety, RV32 execution or integration with firmware.
+  IRQ or hardware backend. These host tests are not evidence of physical
+  power-loss safety, RV32 execution or integration with firmware. The
+  [separate RV32 replay](../store-rv32/README.md) tests the same Blood
+  policy and RAM mock on an emulated CPU.
