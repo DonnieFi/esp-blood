@@ -12,6 +12,7 @@
 |---|---|---|
 | [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
 | [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
+| [First Light · standalone](docs/firstlight/standalone.md) | RV32 simulation | Blood reset, button application and trap path. No C runtime or entry wrapper. Seven inline machine instructions remain. |
 | [Progress supervisor](runtime/health/README.md) | Blood host tests and RV32 simulation | Both scheduler and worker must advance before a service decision. A fault or expired deadline blocks service until reinitialization. No hardware watchdog is fed. |
 | [USB diagnostic](runtime/usb/README.md) | RV32 simulation | Sends `ALIVE\n` one byte at a time. If the FIFO fills, the next call resumes the line. Submission is not proof the host received it. |
 | [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Runs the Blood A/B store on simulated flash in RAM, including interrupted writes. |

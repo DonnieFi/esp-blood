@@ -1,0 +1,6 @@
+Package {
+    name: "machine"
+    version: "0.1.0"
+    entry: "machine.main"
+    ffi: Ffi { symbols: ["rv_mask", "rv_clear", "rv_vector", "rv_stack", "rv_enter", "rv_cause", "rv_pc", "rv_value"] }
+}
