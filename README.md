@@ -121,7 +121,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build five fresh ELF fixtures before running the seven properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build six fresh ELF fixtures before running the eight properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
@@ -129,6 +129,7 @@ python3 tooling/build-standalone.py "$BE" --timer-boot --name standalone-timer
 python3 tooling/build-supervised.py "$BE" --probe clock --name supervised-clock
 python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
 python3 tooling/build-network.py "$BE"
+python3 tooling/build-network.py "$BE" --station
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/*.tear.test.mjs
 ```

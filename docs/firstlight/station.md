@@ -9,7 +9,20 @@ its byte ledger are unchanged.
 ## Reproduce
 
 Use the [same pinned tools and BE checkout](README.md#reproduce-it) from
-the repository root, with fresh local output names.
+the repository root. With Node.js 24+ and `@anomaly/tear` 0.4.0
+installed globally, run **both** profiles twice, compare their ELFs and
+manifests, run the CPU tests and check both network properties:
+
+```sh
+bash tooling/check-network.sh pair1 "$BE"
+```
+
+Use a fresh alphanumeric lowercase tag. The [deadline property](../../tests/station.tear.test.mjs)
+varies the starting millisecond, lease duration (1 to 4,294,000 seconds)
+and distance from expiry (−2 to +2 ms). A timestamp at the deadline must
+already be unbound. Times stay inside the 32-bit fixture interval.
+
+For just the station checks, with fresh default output names:
 
 ```sh
 set -euo pipefail
