@@ -118,3 +118,52 @@ the application's return, each carrying the preceding SRAM. Removing
 the cutoff on a fourth trial leads to the same refusal 34. None of
 these observations establishes a spontaneous restart, physical SRAM
 retention, an attempt limit or an operational recovery path.
+
+## Does refusal turn off a previously lit LED?
+
+**No clear is requested on these restart paths.** Whether the LEDs
+actually remain lit depends on external power, pin behavior, frame
+delivery and the reset. We did not measure any of those.
+
+```sh
+python3 -B tests/rom_latched.py "$ROM_ELF" "$app"
+```
+
+The [two-run experiment](../../tests/rom_latched.py) first uses the
+[conditional LED fixture](owned.md#countdown-and-restart-limits) with
+an initially inactive RTC watchdog. Its independent decoder observes
+the words at each TX start, **not physical delivery**. It then starts
+a separate CPU from the original ROM, carrying only the prior image's
+exact mapped code and stack bytes, filling other SRAM with a known
+pattern. The second CPU has freshly modeled RTC inputs, including a
+closed write gate and CONFIG0 `0x13214`. Even the interrupted service
+case does **not** prove a reset relocks an open gate.
+
+| First run | Decoded commands | Modeled GPIO8 enable supplied at restart |
+| --- | --- | --- |
+| Short initial count | clear | 1 |
+| Later cutoff | clear, colour | 1 |
+| Interrupted third service, gate open | clear, colour | 1 |
+| Uninterrupted control | clear, colour, clear | 0 |
+
+Two fills × four histories × six watchdog cause/flag combinations
+give **48 restarts**. Of these, 24 followed a colour command. Each
+reloaded application refused at 34 after 20 peripheral reads and no
+peripheral writes. The 320 bytes between the old 424-byte stack depth
+and the new 104-byte depth compared equal. A second set of **24**
+colour-history runs supplied GPIO8 enable zero instead. The same PC
+paths and app refusals occurred, but the GPIO enable values differed.
+
+ROM **does** access whole GPIO control registers. The model checks
+every transaction against a same-cause control, including the order,
+issuing PCs and values of two read/modify/write pairs for
+`GPIO_ENABLE` and eight for `LP_AON_GPIO_HOLD0`. The simulated ROM
+preserved bits 8 and 9 as **supplied**. Four extra system-cause runs
+use both bits or all bits set as sensitivity controls, not expected
+boot states. No modeled restart issued a new RMT command. Eight
+synthetic writes separately challenge the observer.
+
+Under an external hold-last-frame assumption, there is no replacement
+command for a prior colour. This does not model continued transmission
+by a peripheral, pad routing or residual electrical activity. **Do not
+rely on a reset, a clean boot log or a software refusal to force dark.**
