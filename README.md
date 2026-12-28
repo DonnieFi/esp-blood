@@ -25,6 +25,7 @@
 | [XTAL transmitter](docs/firstlight/transmitter.md) | RV32 simulation | Read back two RMT blocks and decoded off → on → off. The strict control refuses 25/40 valid simulated schedules. |
 | [Paced TX](docs/firstlight/pacing.md) | Responsive RV32 simulation | Same 40 schedules: 40/40 accepted after a late busy observation. Wrong-divider controls refused. No physical waveform measurement. |
 | [Finite First Light session](docs/firstlight/session.md) | Integrated RV32 simulation | Off → qualified BOOT press → on → release → off. Three simulated RTC service requests. The test-only time grant is not supplied by a real loader. |
+| [SDK to supervised session](docs/firstlight/sdk-session.md) | Single post-init RV32 run | Factory selection and verification through the SDK’s own jump and three simulated frames. With no artificial time grant the app refuses before pin takeover. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |

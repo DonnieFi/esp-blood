@@ -68,4 +68,5 @@ Two builds matched; REA confirmed RV32 little-endian. ELF SHA-256:
 `c8dd6363eb19e873a8385e0bd71d7030bb755870ca556ea12859c5eabba95816`.
 There are 9,998 bytes of RX including alignment; the 16 KiB stack is
 NOLOAD. Neither number is a language percentage or the size of an ESP
-image. The [hardware review](boot-review.md) remains binding.
+image. The [SDK replay](sdk-session.md) checks the framed image and
+performs the transfer without a simulated host jump. The [hardware review](boot-review.md) remains binding.
