@@ -155,23 +155,27 @@ pub fn main() -> u8 {
         let clock = Clock { at:0, repeats:0, valid:false }
         if !clock.low() { return 2 }
         let result = send(mut clock, false)
+        // First require a stable release of the boot strap, then alternate edges.
+        let stable: u32 = 20000 * 16
         let armed = false
-        let held = false
-        let raw = false
-        let edge = clock.at
+        let want_pressed = false
+        let pending = false
+        let since = clock.at
         while result == 0 {
+            let previous = clock.at
             let sample = (Esp.mmio_read32(0x6009_103c) & 0x200) == 0
             if !clock.read() { return 2 }
-            if sample != raw {
-                edge = clock.at
-                raw = sample
-            } else if clock.at - edge >= 20000 * 16 {
-                // A strap held during reset must be released before it can light.
-                if !sample { armed = true }
-                if armed && sample != held {
-                    result = send(mut clock, sample)
-                    held = sample
-                }
+            if sample != want_pressed {
+                pending = false
+            } else if !pending || clock.at - previous > stable {
+                // Never credit a whole missed window or time spent in TX.
+                since = clock.at
+                pending = true
+            } else if clock.at - since >= stable {
+                pending = false
+                want_pressed = !sample
+                if armed { result = send(mut clock, sample) }
+                armed = true
             }
         }
         result

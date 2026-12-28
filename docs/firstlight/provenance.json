@@ -14,7 +14,7 @@
   "retarget_sha256": "0d86272e5f1cdc08a6e470d39d2eec2ae38d532c360bf6544883d4a911279141",
   "generated_entry": "@blood$firstlight_firstlight.main$d1075364f3b52319b1bded92489f4255",
   "inputs": {
-    "firmware/firstlight/main.blood": "2fb0aa5367aa11de75f2c02908fa9f76a6d5d224b95dff66b9b679192cf957c8",
+    "firmware/firstlight/main.blood": "8c351e188ccbbad0085a3ff9b3506d116294bff05f2cd50f22f51e575e98440f",
     "firmware/firstlight/package.blood": "ffc49d820dd1fcef3233c6cb307530a64a49a526f1c3e9c0dd9d34ca25e8d98d",
     "firmware/firstlight-abi/entry.s": "f489aec70924bc6cd22a93d369f96ac73c147304d19e989e5b6cd9a3bc774133",
     "firmware/firstlight-abi/ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
@@ -30,13 +30,13 @@
   ],
   "sha256": {
     "entry.ll": "17a20bccc68bf64e9feb17187c99cc8359cbb5b8b04afc6d6d4c1f898c2dde3b",
-    "0022-shard_0.ll": "f9b1815dd84c8052740b81f3c3feced900952a994dde68060f6c7af1d752b03e",
-    "firstlight.ll": "c0781a323d637a9c512a27cbc7b0d17bbb49d257c2e22df2ee75c5604939ce8e",
-    "app.o": "9aabee07f260d1f49c9f4b867d39f292aa716afa8741541989b987a5afbd08d2",
+    "0022-shard_0.ll": "60be5c73dbd1030057324feab2f014427194bdc82b179df5a36f18b453b78158",
+    "firstlight.ll": "203d90e1eec3f7ebf743a77eb83c33212360a726c3cfac681bc11dd2ba38e021",
+    "app.o": "33220ffa0658bd718fc8f7046fb39909423304254f738a01287ae70ec10654fa",
     "entry.o": "c3ba2f6f179d25593ee4c8fb13eb1231a5e8b9bb3bbab96a9585aa5876dddcb5",
-    "symbols.txt": "ed9d5e56db42586d330dd171467bd9eb90f67832765ad81cd6c0a8364a3ed801",
-    "firstlight.map": "428aa208fedac149997d2ba02535715701dd64c786f7c93696a8ce4f73ca1ff5",
-    "disassembly.txt": "9c6fd590ade0040033c031ec655adf9691fff8e3b4a6ebea7f2d1197d1aef12c",
-    "firstlight.elf": "7ab01f6e0f32021a6e7532cef6636fad3c0541556fdb0f6460999daf021891b0"
+    "symbols.txt": "ca7126ddc56f9c0b1a4de7ccda40ceba35203976688d23b70ee9c4cf71839452",
+    "firstlight.map": "f3710bf3de1415227070be6c31bc2f735aca09453ead563738bac5b0c9e06524",
+    "disassembly.txt": "79bf09891ccce56556bd306ab2e4f4bc10c6e86f15fc6043f24749e558885f3b",
+    "firstlight.elf": "4a71be52cf295df9dd4a0110f8c00335199def43b39a41e2f8dae9a5f43ea705"
   }
 }

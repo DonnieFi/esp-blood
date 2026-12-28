@@ -18,6 +18,7 @@ name=firstlight
 python3 tooling/build-firstlight.py "$BE" --name "$name"
 out=".local/$name"
 python3 tests/timed_rv32.py "$out/firstlight.elf" > "$out/simulation.json"
+python3 tests/debounce_rv32.py "$out/firstlight.elf"
 for artifact in symbols.txt provenance.json simulation.json; do
     cmp "$out/$artifact" "docs/firstlight/$artifact"
 done
@@ -49,14 +50,14 @@ reserves a separate 16 KiB writable stack. No ROM services are linked.
 
 | Executable code in this build | Bytes |
 |---|---:|
-| Eleven Blood functions | 1,742 |
+| Eleven Blood functions | 1,762 |
 | Generated `esp_app_main` wrapper | 22 |
 | Assembly startup, park and register access | 28 |
-| **Total .text** | **1,792** |
+| **Total .text** | **1,812** |
 
 These counts describe code, not ELF file length or stack space. No linked C
 runtime does not mean 100% Blood. Two fresh output directories yielded the
-same ELF SHA-256: `7ab01f6e0f32021a6e7532cef6636fad3c0541556fdb0f6460999daf021891b0`.
+same ELF SHA-256: `4a71be52cf295df9dd4a0110f8c00335199def43b39a41e2f8dae9a5f43ea705`.
 
 [Link map](firstlight.map) · [Symbols](symbols.txt) · [Build inputs and hashes](provenance.json) · [Simulated traces](simulation.json)
 
@@ -69,8 +70,10 @@ The fixture supplies GPIO9 and peripheral responses, including a running
 the results are **not** optical measurements or CPU cycle counts.
 
 - Hold low for at least 280 µs before the first transfer and recovery.
-  Require 20 ms of stable samples to arm, press or release. A button held
-  at startup must be released first. A held press does not repeat.
+  Require 20 ms of matching GPIO9 samples to arm, press or release. Start
+  at the first matching sample, never at TX completion. A gap over 20 ms
+  restarts the window. A button held at startup must be released first.
+  A held press does not repeat.
 - A frame including reset needs at most 342.4 µs at the assumed rate. Allow
   1,000 µs from just before TX start through observation of completion.
   TX error takes priority. Completion at the deadline counts; a late
@@ -88,6 +91,13 @@ low-word wrap, timeout, simultaneous error and completion, failed recovery,
 a stalled clock and missing VALID. The [original poll-count baseline](https://github.com/DonnieFi/esp-blood/tree/cfd3bee3d26163cb8ce2214840e9d8d2ddab9e17/docs/firstlight)
 retains its own ELF hash, nine scenarios and eight negative controls. Its
 untimed ELF is rejected by this receiver for a missing start timestamp.
+
+Six [gap and clock cases](../../tests/debounce_rv32.py) also check the
+first sample after TX, a missed sample window, long press and release
+gaps, stalled time and an ambiguous half-range jump. The [previous timed
+ELF](https://github.com/DonnieFi/esp-blood/tree/bf7b8eb1029a0af82d5925f99c1ce0d071d3cc0f/docs/firstlight)
+could arm on one late release sample and issue an extra frame. This build
+retains the original nine traces and rejects that premature press.
 
 ## Before hardware
 

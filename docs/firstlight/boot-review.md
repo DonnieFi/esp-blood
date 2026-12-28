@@ -21,7 +21,7 @@ half-open; physical and virtual addresses agree.
 
 | RAM range | Flags | ELF file offset | File / RAM bytes |
 |---|---|---|---:|
-| `[0x40800000, 0x40800700)` · .text | RX | `0x1000` | 1,792 / 1,792 |
+| `[0x40800000, 0x40800714)` · .text | RX | `0x1000` | 1,812 / 1,812 |
 | `[0x4080c000, 0x40810000)` · .stack | RW | `0x2000` · NOBITS | 0 / 16,384 |
 
 The gap is not loaded. [Entry](../../firmware/firstlight-abi/entry.s)
