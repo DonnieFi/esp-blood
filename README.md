@@ -15,6 +15,9 @@
 | [First Light · standalone](docs/firstlight/standalone.md) | RV32 simulation | Blood reset, button application and trap path. No C runtime or entry wrapper. Seven inline machine instructions remain. |
 | [GPIO9 takeover](docs/firstlight/takeover.md) | RV32 simulation | An optional Blood startup path changes one routing bit only under explicit assumptions. Refuses unsafe handoffs and checks readback before LED setup. |
 | [SYSTIMER preflight](docs/firstlight/timer.md) | RV32 simulation | Qualifies three 52-bit observations before the GPIO9 takeover. Rejects stale snapshots, conflicting gates and hidden rollovers. |
+| [App framing](docs/firstlight/image.md) | Offline image inspection + RV32 | Two flash mappings, exact SRAM payload, checksum and digest; the extracted code drives three simulated frames. Not a boot test. |
+| [SDK verified load](docs/firstlight/sdk-load.md) | Original SDK RV32 code + modeled ROM | Checks and copies the framed program, rejects ten damaged inputs. This is not a replacement bootloader. |
+| [Factory to First Light](docs/firstlight/sdk-handoff.md) | Continuous RV32 simulation | The SDK selects the factory partition, checks the image and jumps into Blood. Scripted press and release yield off → on → off. Starts **after** SDK initialization. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
@@ -22,7 +25,7 @@
 | [USB diagnostic](runtime/usb/README.md) | RV32 simulation | Sends `ALIVE\n` one byte at a time. If the FIFO fills, the next call resumes the line. Submission is not proof the host received it. |
 | [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Runs the Blood A/B store on simulated flash in RAM, including interrupted writes. |
 
-The [runtime inventory](runtime/feasibility.md) covers clocks, traps, task handoff and radio frames. **The simulations are not firmware images.** The [loader check](docs/firstlight/loader-reference.md) found no overlap with First Light’s SRAM ranges. It cannot tell us how much watchdog time remains at entry. See the [boot review](docs/firstlight/boot-review.md) before considering hardware work.
+The [runtime inventory](runtime/feasibility.md) covers clocks, traps, task handoff and radio frames. **The offline fixtures are not installation candidates.** The [loader check](docs/firstlight/loader-reference.md) found no overlap with First Light’s SRAM ranges. It cannot tell us how much watchdog time remains at entry. See the [boot review](docs/firstlight/boot-review.md) before considering hardware work.
 
 ## What runs on the board
 
