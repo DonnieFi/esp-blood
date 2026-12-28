@@ -1,0 +1,87 @@
+{
+  "variant": "relay",
+  "elf_sha256": "e10d05ef266de8f777dc4478166b89aaa58bdd5edde6ff7434e650454698d084",
+  "manifest_sha256": "e3ff9818cf9dbccb1e15c1c3022df3cf602a2b123dc57bfca1fb51eabcb59337",
+  "rx": 782,
+  "bytes": {
+    "blood_root": 550,
+    "glue": 20,
+    "assembly": 40,
+    "c_runtime": 0,
+    "vendor": 0,
+    "unknown": 0,
+    "alignment": 172
+  },
+  "ranges": [
+    [
+      "0x40820000",
+      12,
+      "assembly"
+    ],
+    [
+      "0x4082000c",
+      8,
+      "glue"
+    ],
+    [
+      "0x40820014",
+      8,
+      "assembly"
+    ],
+    [
+      "0x4082001c",
+      4,
+      "blood_root"
+    ],
+    [
+      "0x40820020",
+      4,
+      "glue"
+    ],
+    [
+      "0x40820024",
+      4,
+      "assembly"
+    ],
+    [
+      "0x40820028",
+      4,
+      "blood_root"
+    ],
+    [
+      "0x4082002c",
+      8,
+      "glue"
+    ],
+    [
+      "0x40820034",
+      264,
+      "blood_root"
+    ],
+    [
+      "0x4082013c",
+      4,
+      "assembly"
+    ],
+    [
+      "0x40820140",
+      276,
+      "blood_root"
+    ],
+    [
+      "0x40820254",
+      172,
+      "alignment"
+    ],
+    [
+      "0x40820300",
+      12,
+      "assembly"
+    ],
+    [
+      "0x4082030c",
+      2,
+      "blood_root"
+    ]
+  ]
+}

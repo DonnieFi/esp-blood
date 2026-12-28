@@ -35,3 +35,5 @@ node_modules/
 !/docs/firstlight/network.json
 !/docs/firstlight/station.json
 !/docs/firstlight/direct-inherited.json
+!/firmware/relay/ram.ld
+!/docs/firstlight/relay.json

@@ -27,6 +27,17 @@ a known boot path, a defensible first countdown, reset containment,
 verified electrical behavior and an [operator recovery gate](#recovery-gate--plan-only).
 No simulator image is approved.
 
+## Separate decision · Blood SRAM relay
+
+**NO-GO for installation.** The [two-stage relay](relay.md) runs from
+the original C6 ROM in simulation without the SDK stage. Its payload
+is the fixed passive diagnostic, **not** the LED program. It adds
+177,843 observed instructions before the same report. There is no new
+evidence of residual watchdog time, fault delivery, SRAM exclusivity,
+electrical safety or hardware recovery. Do not replace the installed
+bootloader on the strength of these tests. The app-only recovery plan
+below does not authorize a loader change.
+
 ## Separate decision · SDK-backed supervised First Light
 
 **NO-GO for installation.** The [USB preflight](../../README.md#what-runs-on-the-board)
