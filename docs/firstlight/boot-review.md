@@ -241,6 +241,12 @@ bootloader handoff, physical fault delivery or a watchdog policy.
 
 ## Recovery gate · plan only
 
+The [28 December bench check](signal.md) confirmed manual ROM entry,
+one SYNC with eight replies and a fresh connection from the unchanged
+paired app. No image was sent. This is **not** a flash rollback test.
+Signal is a separate USB observation candidate, not clearance to use
+the LEDs or a replacement for the time bound.
+
 **An accepted image does not qualify a restore.** In the [offline
 sector rehearsal](sector-seam.md), the SDK accepted the witness even
 when 3,984 adjacent native10 bytes were absent. Verify the entire last
