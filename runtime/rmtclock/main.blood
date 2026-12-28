@@ -1,0 +1,27 @@
+namespace rmtclock
+
+// Offline diagnostic only. No code here enables the bus or starts a channel.
+extern service Esp {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+}
+
+// 0 = unknown or changed. 1/2 identify driver encodings, NOT clock readiness.
+pub fn main() -> u8 {
+    provide { rmtclock.Esp } {
+        let previous: u32 = 0
+        while true {
+            // Check the bus gate and reset before reading the RMT peripheral.
+            if (Esp.read(0x6009_602c) & 3) != 1 { return 0 }
+            let group = Esp.read(0x6009_6030) & 0x007f_ffff
+            if group != 0x0050_0000 && group != 0x0050_0040 { return 0 }
+            if (Esp.read(0x6000_6010) & 0xff00) != 0x0800 { return 0 }
+            // Neither recognized group is zero. Always return on pass two.
+            if previous != 0 {
+                if previous != group { return 0 }
+                return if group == 0x0050_0000 { 1 } else { 2 }
+            }
+            previous = group
+        }
+        0
+    }
+}
