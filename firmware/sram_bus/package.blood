@@ -1,0 +1,6 @@
+Package {
+    name: "sram"
+    version: "0.1.0"
+    entry: "sram.main"
+    ffi: Ffi {}
+}

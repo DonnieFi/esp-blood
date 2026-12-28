@@ -54,5 +54,6 @@ node_modules/
 !/docs/firstlight/duet-confirmed.json
 !/firmware/flight/ram.ld
 !/docs/firstlight/flight.json
+!/docs/firstlight/c6.json
 !/docs/firstlight/witness.json
 !/docs/firstlight/signal.json

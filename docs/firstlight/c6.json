@@ -1,0 +1,279 @@
+{
+  "scope": "Flight and Duet POC only; host selector, ROM and vendor radio excluded",
+  "inputs": {
+    "tooling/c6isel/main.blood": "ce1454abd869c64afd71e0b8a32d0e534d1137d4a22735ce54fa3cd2835b44b3",
+    "tooling/c6isel/package.blood": "6b072b2279c431acd7802f4153fa40342b8b1bebead8c7534f7a5ba4ff13a72f",
+    "firmware/sram_bus/main.blood": "f8f5b1d563db41e698dd697cb52e4a81076ec77e612c02437fa9a27d76686891",
+    "firmware/sram_bus/package.blood": "c01999d0528bc43715aa493eaf04ce4856e088725b91c99151f032981bd4b48e",
+    "docs/firstlight/duet-confirmed.json": "12492da13f6876cf1191b1a4f0526ea8f12f5fdab730a890da2b81e3ea2da7a2",
+    "docs/firstlight/flight.json": "085b9bc171b0de448695da4b06e77c1edadb3ec8c9d72ebae30505cc4fcf20db",
+    "tooling/build_c6.py": "f3c8d9b335a028c262542846591d3075c1e58fd737a743fb749a20e6980587bd",
+    "tooling/c6_ledger.py": "ce684f1886c73806b89e191cf8b64aabc1550e8a08642e232e86a0a2ca3f33d6"
+  },
+  "accessor_ir": "ee6948581069b99cae7fe9d3789725aab663681afcdc63c6fe9cbfd8c27511ed",
+  "profiles": {
+    "duet": {
+      "inputs": [
+        "reset.ll",
+        "ether.ll",
+        "trap.ll",
+        "moves.ll",
+        "globals.ll",
+        "sram.ll",
+        "failures.ll"
+      ],
+      "reference_elf": "7b08744233949eeda4e8098653706bf4c3b96a8a68ddbc0812b42433165f2aa8",
+      "text": "d26d1e74fbeea930535eeee7478dc7d2fd81eca38223dfc483d9bc9799213b2b",
+      "ledger": {
+        "rx": 25108,
+        "bytes": {
+          "blood_root": 24748,
+          "glue": 18,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 150,
+          "blood_std": 132,
+          "blood_sram": 24,
+          "blood_mir": 36
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            12,
+            "blood_mir"
+          ],
+          [
+            "0x4080000c",
+            8,
+            "glue"
+          ],
+          [
+            "0x40800014",
+            8,
+            "blood_mir"
+          ],
+          [
+            "0x4080001c",
+            18,
+            "blood_root"
+          ],
+          [
+            "0x4080002e",
+            4,
+            "blood_sram"
+          ],
+          [
+            "0x40800032",
+            6,
+            "blood_root"
+          ],
+          [
+            "0x40800038",
+            4,
+            "glue"
+          ],
+          [
+            "0x4080003c",
+            4,
+            "blood_mir"
+          ],
+          [
+            "0x40800040",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40800044",
+            20,
+            "blood_sram"
+          ],
+          [
+            "0x40800058",
+            168,
+            "blood_root"
+          ],
+          [
+            "0x40800100",
+            132,
+            "blood_std"
+          ],
+          [
+            "0x40800184",
+            24550,
+            "blood_root"
+          ],
+          [
+            "0x4080616a",
+            150,
+            "alignment"
+          ],
+          [
+            "0x40806200",
+            12,
+            "blood_mir"
+          ],
+          [
+            "0x4080620c",
+            2,
+            "blood_root"
+          ],
+          [
+            "0x4080620e",
+            6,
+            "glue"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "a05d27419c79373bd2163852d89eb274e7751e0f6c0a111dfe84d47225127916",
+        "ether.ll": "bfb1866e52d3cd71e39529f5ae3709a498ff2a12d84512bb0cc9d3c79d5a3831",
+        "trap.ll": "96c64a18c0f5497c9dd53cd7134242fcbc94191c3b3922ce795dc5a2d553e946",
+        "moves.ll": "0966e6dc8de4052deaed3aa1d8c9d758270a2e7a0f1289a9fc7985d8aca48dcb",
+        "globals.ll": "e0f61e298fac9dd82a0c566ab0842d3aa6f49ffbc6e032f6a7ef5a0743ef3629",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "failures.ll": "18d152211dee3b83e05ac4f5a9397511a27f831096c4f0a5eadf4cfa3f1f7b3d",
+        "_start.ll": "e07d5c6eb5f6d6bb16c38809c87c89015db704a6ebe2d19e8ffbc9e411baff98",
+        "ram.ld": "efa8b9f2ebd6b9b83bd52fe5d12fcd1792b813d7df3aee76dee5ad6b5b79139f",
+        "linked.bc": "6495c4a780296b01a8bbecf239e5c257ebae4afe90f4fc2415944688d182633c",
+        "machine.ll": "1126c132d15a7db089000861fd1b32493e77ad27b45ec55dcf30e21995224909",
+        "raw.mir": "ab940ba44747ed58bdc705249b891083939e060abf7552baa60a40fc98ae6218",
+        "selected.mir": "eb31cef71bff586785907606a429a22fc536cd6ee9226c55c4a2cdbb6e1e661e",
+        "relaxed.mir": "b0775b57ec573ed9a5e97bff93daba3f3a36f51a85815a27beb75900f5822e12",
+        "direct.mir": "20d7953daa3ae9821c3af4c50a32a8485b53eb3a8fb66fbf455786c301b24708",
+        "selected.o": "8176d7ac6a069cf53a39417b77c5c5d497271a3f7cf61a0fb7c88de05425497e",
+        "machine.o": "4b3b918a6ad5cb82d5a95bda351760dec39f9cce9501d83da6634c587dd354dc",
+        "duet.map": "b2cfae3062aaa7b1a61e44c3215b01f88679b535e43fe8cf3fda560fb63587b5",
+        "duet.elf": "db23f6e06eae0d1f0781ec038338ce0f79677e60ae2caaf68d8a4ad2d0cbf12d"
+      }
+    },
+    "flight": {
+      "inputs": [
+        "reset.ll",
+        "esp_app_main.ll",
+        "trap.ll",
+        "sram.ll"
+      ],
+      "reference_elf": "f7bf4f72d5b96ea1ab78d2a8c28e11c4592eea3cd12f1aa377dfd20bca036dc7",
+      "text": "8ca58ca2874d6f36ca3dbd7f516b2b0fc197da5e53a4e88556563654bea1a94d",
+      "ledger": {
+        "rx": 782,
+        "bytes": {
+          "blood_root": 664,
+          "glue": 12,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 58,
+          "blood_std": 0,
+          "blood_sram": 8,
+          "blood_mir": 40
+        },
+        "ranges": [
+          [
+            "0x40860000",
+            12,
+            "blood_mir"
+          ],
+          [
+            "0x4086000c",
+            8,
+            "glue"
+          ],
+          [
+            "0x40860014",
+            8,
+            "blood_mir"
+          ],
+          [
+            "0x4086001c",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x40860020",
+            4,
+            "glue"
+          ],
+          [
+            "0x40860024",
+            4,
+            "blood_mir"
+          ],
+          [
+            "0x40860028",
+            4,
+            "blood_root"
+          ],
+          [
+            "0x4086002c",
+            8,
+            "blood_sram"
+          ],
+          [
+            "0x40860034",
+            262,
+            "blood_root"
+          ],
+          [
+            "0x4086013a",
+            4,
+            "blood_mir"
+          ],
+          [
+            "0x4086013e",
+            392,
+            "blood_root"
+          ],
+          [
+            "0x408602c6",
+            58,
+            "alignment"
+          ],
+          [
+            "0x40860300",
+            12,
+            "blood_mir"
+          ],
+          [
+            "0x4086030c",
+            2,
+            "blood_root"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.ll": "5f3e0f5eda03fa877d2336519d5f0fc102d5d22c201aa48dc62f9e4ab9b81352",
+        "esp_app_main.ll": "8c29883551384f8e542a40d5cfcb8a8f325ff5eea0d20df00f532c2e317a5e0f",
+        "trap.ll": "96c64a18c0f5497c9dd53cd7134242fcbc94191c3b3922ce795dc5a2d553e946",
+        "sram.ll": "c02a199c53fef87588e9d4c3733557315182711364c438f8084671f4d7337302",
+        "_start.ll": "e5d50f7fef3dbe6edaf6d9fc6915f67a1477ad6e4b5dfa93df047877a12034ea",
+        "ram.ld": "d31666439ae6c71e9a1ccef946fa3bdcb70e6ec85196c4f91718aa27144ced94",
+        "linked.bc": "ca6f9283a20e5c74cfbba6e01bee00436e0ee0fe274e86b31354b72c9a8e4d31",
+        "machine.ll": "837f003768dbef257968a41ff3670945ce219c9f55781fe21607c54dcb3b61bb",
+        "raw.mir": "22b112f13dbf382960d1cbeb71fd0245389051cc8cab29ace8402538861a01e5",
+        "selected.mir": "3eda3c2366de3deeae8cefd5253099b5b88dc1ec1cf6063feaaec6b92068a7bb",
+        "relaxed.mir": "1d5fbcb57b54d0f257b8832a3d062767626670d6b1f93ee9823c24c0e732416c",
+        "direct.mir": "fc2116f4b795c03def113b453351db938503a5e145fe7295626b84cc4ab27cfc",
+        "selected.o": "26aee4a16f6f2119ed93af4d4bd6a98ac40e323cabf6e9232aabb1404c26be38",
+        "machine.o": "6ba9346dea0ebeee7bb602f12acac634a3b4043bfd9b4f647f4d1c510a7adcbb",
+        "relay.map": "32238b382774517416ba1b2b43784716547b4044a4a10478198a797e3d285f90",
+        "relay.elf": "0766e50423331b1acec92dc8a4103f80e79f985b181d041761b379cef550f5a6"
+      }
+    }
+  },
+  "combined": {
+    "blood_root": 25412,
+    "glue": 30,
+    "assembly": 0,
+    "c_runtime": 0,
+    "vendor": 0,
+    "unknown": 0,
+    "alignment": 208,
+    "blood_std": 132,
+    "blood_sram": 32,
+    "blood_mir": 76
+  }
+}

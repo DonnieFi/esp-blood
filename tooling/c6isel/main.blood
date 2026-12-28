@@ -1,0 +1,207 @@
+namespace c6isel
+
+// Small host-side target pass for the pinned Blood frontend and LLVM 19.
+// Work on named calls and virtual registers, never on instruction bytes.
+priv fn replace_once(s: str, old: str, new: str) -> str {
+    assert s.split(old).len() == 2
+    s.replace(old, new)
+}
+
+priv fn reset(ir: str, stack: u64) -> str {
+    // No return address or stack exists when the reset root is entered.
+    let s = replace_once(ir, "minsize noinline nounwind", "minsize naked noinline nounwind")
+    s = replace_once(s, "call void () @rv_vector()", "call void @rv_vector(ptr @trap)")
+    s = replace_once(s, "declare void @rv_vector()", "declare void @rv_vector(ptr)")
+    s = replace_once(s, "call i32 () @rv_trap_address()", "ptrtoint ptr @trap to i32")
+    s = replace_once(s, "call void (i32) @rv_stack(i32 ", "call void @llvm.write_register.i32(metadata !2, i32 ")
+    s.push("\n@stack = global [$stack x i8] zeroinitializer, section \".stack\", align 16\n")
+    s.push("declare zeroext i8 @trap()\ndeclare void @llvm.write_register.i32(metadata, i32)\n!2 = !{!\"sp\"}\n")
+    s
+}
+
+// Map Blood's unit, integer widths and pointer preconditions to the SRAM ABI.
+// Both programs only operate on non-null addresses. This is NOT a generic
+// pointer conversion, or a claim that std.ffi reads are normally volatile.
+priv fn port(name: str, args: str) -> str {
+    let addr = "i32 noundef %arg_0"
+    let params = args.replace(addr, "i32 %addr").replace("noundef %arg_1", "%value")
+    let fn_name: str = ""
+    let result = "void"
+    let mode = "noinline"
+    if name == "byte_store" {
+        assert args == "$addr, i8 noundef %arg_1"
+        params = params.replace("i8 %value", "i8 zeroext %value")
+        fn_name = "rv_write8"
+    } else if name == "bus_store" {
+        assert args == "$addr, i32 noundef %arg_1"
+        fn_name = "esp_mmio_write32"
+    } else {
+        assert args == addr
+        if name == "byte_load" {
+            result = "i8"
+            fn_name = "rv_read8"
+        } else if name == "bus_load" {
+            result = "i32"
+            fn_name = "esp_mmio_read32"
+        } else {
+            assert name == "zero32"
+            mode = "alwaysinline"
+            fn_name = "rv_zero32"
+        }
+    }
+    "define $result @$fn_name($params) $mode nounwind {"
+}
+
+priv fn bus(ir: str) -> str {
+    let text = ""
+    let discard = false
+    let unit = false
+    let in_port = false
+    let roots = 0u64
+    let access = 0u64
+    for line in ir.lines() {
+        if line.starts_with("define ") && line.contains("@blood$$sram_sram.") {
+            let name = line.split("@blood$$sram_sram.")[1].split("$$")[0]
+            discard = name == "main"
+            if !discard {
+                text.push(port(name, line.split("(")[1].split(")")[0]))
+                text.push("\n")
+                unit = !name.ends_with("_load")
+                in_port = true
+                roots += 1
+            }
+        } else if discard {
+            if line == "}" { discard = false }
+        } else {
+            if line == "}" { in_port = false }
+            if in_port && line == "entry_alloca:" {
+                // SRAM starts above zero. Keep this local ABI precondition
+                // separate from the externally checked ILP32 signatures.
+                text.push("entry_alloca:\n  %live = icmp ne i32 %addr, 0\n  call void @llvm.assume(i1 %live)")
+            } else if in_port && unit && line.starts_with("  ret i8 ") {
+                text.push("  ret void")
+            } else if in_port {
+                text.push(line.replace("%arg_0", "%addr").replace("%arg_1", "%value"))
+            } else if line.contains("ptr %clp_") {
+                text.push(replace_once(line, "load ", "load volatile "))
+                access += 1
+            } else if line.contains("ptr %csp_") {
+                text.push(replace_once(line, "store ", "store volatile "))
+                access += 1
+            } else if line.starts_with("define ") && line.contains("@blood$$std.ffi.") {
+                text.push(replace_once(line, "inlinehint", "alwaysinline"))
+            } else {
+                text.push(line)
+            }
+            text.push("\n")
+        }
+    }
+    assert roots == 5 && access == 4 && !discard
+    text
+}
+
+// Compiler failure entry points use the target's illegal-instruction trap.
+// These are distinct from the architectural exception handler in Blood.
+priv fn failures(ir: str) -> str {
+    let s = ""
+    for line in ir.lines() {
+        if line.starts_with("target ") {
+            s.push(line)
+            s.push("\n")
+        }
+    }
+    s.push("declare void @llvm.trap()\n")
+    for reason in ["bounds_check", "requires_violation", "integer_overflow"] {
+        s.push("define hidden void @__blood_trap_${reason}_id(i32 %fn, i32 %expr) cold noreturn noinline nounwind {\n")
+        s.push("  call void @llvm.trap()\n  unreachable\n}\n")
+    }
+    s
+}
+
+// CSR numbers from the privileged ISA. Preserve the trap captures in t0..t2.
+priv const MSTATUS: u32 = 0x300
+priv const MIE: u32 = 0x304
+priv const MTVEC: u32 = 0x305
+priv const MEPC: u32 = 0x341
+priv const MCAUSE: u32 = 0x342
+priv const MTVAL: u32 = 0x343
+
+priv fn read_csr(dst: str, csr: u32) -> str {
+    "$dst = CSRRS $csr, $$x0"
+}
+
+priv fn select(name: str, vector: str) -> str {
+    if name == "mask" { return "$$x0 = CSRRCI $MSTATUS, 8" }
+    if name == "clear" { return "$$x0 = CSRRW $MIE, $$x0" }
+    if name == "sync" { return "FENCE_I" }
+    if name == "vector" {
+        assert vector.starts_with("%")
+        return "$$x0 = CSRRW $MTVEC, $vector, post-instr-symbol <mcsymbol abi_entry>"
+    }
+    if name == "cause" { return read_csr("$$x5", MCAUSE) }
+    if name == "pc" { return read_csr("$$x6", MEPC) }
+    assert name == "value"
+    let capture = read_csr("$$x7", MTVAL)
+    "$capture, post-instr-symbol <mcsymbol fault_park>"
+}
+
+// Operate just after instruction selection. Use the vector's virtual register
+// directly, not a fixed a0 result that would overwrite the value being checked.
+priv fn early(mir: str) -> str {
+    let out = ""
+    let vector = ""
+    let reading = false
+    let start = false
+    let count = 0u64
+    let prefix = "    PseudoCALL target-flags(riscv-call) @rv_"
+    for line in mir.lines() {
+        if line.starts_with("name:") { start = line.ends_with(" _start") }
+        if start && line.starts_with("    $$x10 = COPY %") {
+            assert vector.is_empty()
+            vector = line.split(" COPY ")[1].clone()
+            continue
+        }
+        if reading && line.ends_with(" = COPY $$x10") {
+            out.push(read_csr(line.split(" = COPY ")[0], MTVEC))
+            reading = false
+        } else if line.starts_with(prefix) && !line.contains("@rv_enter,") &&
+            !line.contains("@rv_read8,") && !line.contains("@rv_write8,") {
+            let name = line.split(prefix)[1].split(",")[0]
+            count += 1
+            if name == "mtvec" {
+                reading = true
+                continue
+            }
+            out.push("    ")
+            out.push(select(name, vector))
+        } else {
+            out.push(line)
+        }
+        out.push("\n")
+    }
+    assert !reading && !vector.is_empty() && (count == 8 || count == 9)
+    out
+}
+
+// Keep the reset handoff as a real call during register allocation. Lower
+// it after branch relaxation when the link can check the final displacement.
+priv fn late(mir: str) -> str {
+    let call = "    PseudoCALL target-flags(riscv-call) @rv_enter, csr_ilp32_lp64, implicit-def dead $$x1, implicit-def $$x2"
+    replace_once(mir, call, "    $$x1 = JAL @esp_app_main, post-instr-symbol <mcsymbol park>")
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        assert args.len() == 1
+        let src = std.sys.Stdio.read_all_bytes(16 * 1024 * 1024)?.to_str()?
+        let mode = args[0]
+        let code = if mode == "bus" { bus(src) }
+            else if mode == "flight" { reset(src, 16384) }
+            else if mode == "duet" { reset(src, 262144) }
+            else if mode == "failures" { failures(src) }
+            else if mode == "early" { early(src) }
+            else { assert mode == "late"; late(src) }
+        std.sys.Stdio.write_out(code)?
+    }
+}

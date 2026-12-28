@@ -1,0 +1,47 @@
+namespace sram
+
+// C6 SRAM ABI only: non-null, live addresses, aligned for the access width.
+// std.ffi provides the actual loads/stores. c6isel gives just those pointer
+// accesses volatile semantics before optimization, including the scrub store.
+// The frontend emits helpers by name: keep word operations before byte operations.
+@inline(never)
+priv fn bus_load(addr: u32) -> u32 needs { std.Unsafe } {
+    let p: std.ffi.Ptr<u32> = std.ffi.Ptr.from_raw(addr.to_u64())
+    p.read()
+}
+
+@inline(never)
+priv fn bus_store(addr: u32, value: u32) needs { std.Unsafe } {
+    let p: std.ffi.MutPtr<u32> = std.ffi.MutPtr.from_raw(addr.to_u64())
+    p.write(value)
+}
+
+@inline(never)
+priv fn byte_load(addr: u32) -> u8 needs { std.Unsafe } {
+    let p: std.ffi.Ptr<u8> = std.ffi.Ptr.from_raw(addr.to_u64())
+    p.read()
+}
+
+@inline(never)
+priv fn byte_store(addr: u32, value: u8) needs { std.Unsafe } {
+    let p: std.ffi.MutPtr<u8> = std.ffi.MutPtr.from_raw(addr.to_u64())
+    p.write(value)
+}
+
+@inline(never)
+priv fn zero32(addr: u32) needs { std.Unsafe } {
+    let p: std.ffi.MutPtr<u32> = std.ffi.MutPtr.from_raw(addr.to_u64())
+    p.write(0)
+}
+
+// Emit every ABI root. The driver discards this frontend-only entry;
+// it is never linked, and this package must not be run on the host.
+pub fn main() -> u8 {
+    provide { std.Unsafe } {
+        let addr = 0x4081_1000u32
+        bus_store(addr, bus_load(addr))
+        byte_store(addr, byte_load(addr))
+        zero32(addr)
+        0
+    }
+}

@@ -1,0 +1,5 @@
+Package {
+    name: "c6isel"
+    version: "0.1.0"
+    entry: "c6isel.main"
+}
