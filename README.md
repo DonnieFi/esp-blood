@@ -81,7 +81,14 @@ The checker allows boot banners before the first marker. It rejects recognizable
 
 The packed app rebuilt byte for byte from this source. SHA-256: `ec31b13346a1b67bf6be61411850f9b4eda3c6a207c1e6650158d37577ef275e`. This preflight does not measure OpenClaw performance.
 
-Optional host property tests: use Node.js 24+ with `@anomaly/tear` 0.4.0 installed globally, then run `TEAR_ROOT="$(npm root -g)/@anomaly/tear" node --test tests/*.tear.test.mjs`.
+Optional property tests: use Node.js 24+ with `@anomaly/tear` 0.4.0 installed globally. The USB-only test needs no emulator:
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+node --test tests/heartbeat.tear.test.mjs
+```
+
+For the full suite, first build the [guarded First Light ELF](docs/firstlight/standalone.md#guarded-boot-variant) and install the simulator dependencies listed there, then run `node --test tests/*.tear.test.mjs`. The BOOT property runs the compiled RV32 program, not a JavaScript copy of the firmware.
 
 ## Credits and licence
 

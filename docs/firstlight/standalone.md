@@ -105,3 +105,24 @@ field enumeration, not a physical success rate.
 Guarded ELF SHA-256: `643c383df164e566fc617adc941139a9c7f9aed8e5e141c9cc61a7ede456de34`.
 The guard consumes 80 bytes of alignment space: 2,062 total RX bytes,
 including 164 bytes of zero fill. The seven inline instructions are unchanged.
+
+### Tear property test
+
+After building the guarded variant above, use Node 24+ and
+`@anomaly/tear` 0.4.0. The [property](../../tests/guard.tear.test.mjs)
+checks the recorded artifact and source hashes before using the
+[RV32 receiver](../../tests/guard_property.py). Each case varies unrelated
+register bits, runs a complete button cycle and then flips one of the eight
+safety bits. The second run must park with status 3 before any MMIO write.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+PBT_SEED=7309 node --test tests/guard.tear.test.mjs
+```
+
+Use `FIRSTLIGHT_ELF` to select another fresh artifact alongside its
+`provenance.json`. With the unguarded control, Tear reduced the failure
+to the generator inputs `[0, 0, 0, 0]` (not raw register values): a peripheral
+write preceded qualification. The same replay passed on the guarded ELF.
+That case is pinned. Use the printed `PBT_REPLAY` token on this test file
+alone for future failures. No physical GPIO or flash is accessed.
