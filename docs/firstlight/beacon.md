@@ -125,3 +125,65 @@ python3 -B tests/beacon_capsule.py "$stage" "$app"
   further late changes were caught only by the observer. The relay
   still assumes exclusive SRAM and a working trap and stack. Its
   parked outcomes are not recovery guarantees.
+
+## From the original C6 ROM
+
+Use the [same local ROM reference](rom.md) and the two built files above:
+
+```sh
+python3 -B tests/rom_beacon.py "$ROM_ELF" "$stage" "$app"
+python3 -B tests/beacon_cuts.py "$ROM_ELF" "$stage" "$app"
+```
+
+The [joined test](../../tests/rom_beacon.py) starts at ROM reset. It
+checks every flash fetch, SRAM copy and reread, ordered loader events
+and both transfers on the **same RV32 CPU**. The host supplies the ROM
+ELF and simulated peripherals, not a jump into Blood. The inherited
+RTC configuration remains `0x13214`. The application runs only the
+six-byte diagnostic, never the LED policy.
+
+| Same application | Direct | With Blood relay |
+| --- | ---: | ---: |
+| In-memory C6 envelope | 864 B | 1,680 B |
+| Modeled flash reads | 223 | 427 |
+| Steps before first Blood instruction | 67,057 | 80,414 |
+| Steps in relay | 0 | 99,590 |
+| Steps from app entry through first park hook | 604 | 604 |
+| Total observed steps | 67,661 | 180,608 |
+
+The relay costs 816 extra envelope bytes and 112,947 observed steps.
+**Not cycles or wall time.** The last 604 instruction addresses match
+exactly for both flags on both RAM fills. The unmodified ROM issued
+the same eight packets in the relayed flag pair. Only the Blood
+application distinguishes the inputs on the modeled console.
+
+The [console model](../../tests/beacon_console.py) follows all 202 ROM
+bytes in packets of 26, 19, 50, 12, 23, 27, 27 and 18 bytes. Each
+earlier packet is consumed by a scripted reader before the next
+ready sample. The final packet requires a separate handoff assumption.
+No host receipt of the app packet is modeled.
+
+The joined suite pins 80 reset-origin runs: four successful direct
+and four successful relayed controls, plus the following failures.
+
+* **Firmware:** 52 exact console refusal prefixes (24 before the first
+  byte, 28 after a prefix), including the final
+  ROM packet still pending, a lost ROM flush with 18 stale bytes but
+  available room, a stale cursor before app flush and a busy endpoint
+  at each of the seven write positions. Ten injected relay failures
+  reached no app instruction.
+* **Blind spots:** four runs lost the app's final strobe yet still
+  reported submission. A false-ready endpoint and unknown ownership
+  reached an attempted write on both fills. Only the external observer
+  stopped these four attempts. Two late SRAM faults were likewise
+  observer-only. This is **not safe console takeover on silicon**.
+* **Separate from the 80 runs:** [fourteen injected store traps](../../tests/beacon_cuts.py)
+  reached the compiled stackless handler without a later write. A
+  prefix can remain. Two separate cuts after the flush instruction
+  observed a pending packet without an application return. These are
+  supplied traps and observation cuts, not hardware reset tests.
+
+The direct control has one fewer ROM packet. Its trace, the relayed
+trace and the original write-free experiment remain independently
+pinned. This does not establish USB enumeration, watchdog margin,
+reset recovery or permission to replace the installed loader.
