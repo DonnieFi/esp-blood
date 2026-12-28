@@ -60,7 +60,7 @@ unrelated bits with faults at every prefix, including before flush.
 With `TEAR_ROOT` set as in the [relay instructions](relay.md), run
 `FIRSTLIGHT_BEACON_ELF=.local/supervised-beacon-obs1/supervised.elf node --test tests/beacon.tear.test.mjs`.
 The longest observed
-path hit 604 instruction hooks including the park boundary; observed
+path hit 604 instruction hooks before the park stop; observed
 stack use reached 44 bytes. Neither is a silicon time bound.
 
 ## What the model must supply
@@ -162,12 +162,14 @@ six-byte diagnostic, never the LED policy.
 | Modeled flash reads | 223 | 427 |
 | Steps before first Blood instruction | 67,057 | 80,414 |
 | Steps in relay | 0 | 99,590 |
-| Steps from app entry through first park hook | 604 | 604 |
+| Steps from app entry through return | 604 | 604 |
 | Total observed steps | 67,661 | 180,608 |
 
 The relay costs 816 extra envelope bytes and 112,947 observed steps.
 **Not cycles or wall time.** The last 604 instruction addresses match
-exactly for both flags on both RAM fills. The unmodified ROM issued
+exactly for both flags on both RAM fills. The last sampled instruction
+is the return at `0x40800110`; the stop hook at `0x40800028` prevents
+the park instruction from being counted. The unmodified ROM issued
 the same eight packets in the relayed flag pair. Only the Blood
 application distinguishes the inputs on the modeled console.
 

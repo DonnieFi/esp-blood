@@ -164,6 +164,10 @@ def record(boot, expected):
     boot.m.hook_add(uc.UC_HOOK_CODE, lambda m, pc, *_: pcs.append(pc))
     check(boot.observe() == 74 + boot.console.flag and boot.app.index == 42, "report result")
     check(sha256(pack(f"<{len(pcs)}I", *pcs)).hexdigest() == expected, "instruction drift")
+    # The park hook stops before this recorder sees the park instruction.
+    at = boot.app.image.sym["park"]
+    check(pcs[-1] == SRAM+0x110 and boot.m.mem_read(pcs[-1], 2) == b"\x82\x80"
+          and at not in pcs and boot.m.reg_read(PC) == at, "recording boundary")
     return pcs
 
 
