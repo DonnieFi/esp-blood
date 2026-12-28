@@ -1,0 +1,14 @@
+--- a/stack.blood
++++ b/stack.blood
+@@ -356,0 +357,5 @@
++                    // The reply path can send a REQUEST or an ARP.
++                    // Only an accepted REQUEST opens the binding window.
++                    if s.dhcp_client.state == DHCPC_REQUESTING {
++                        s.dhcp_client.submitted = true
++                    }
+@@ -436,0 +442,3 @@
++        // The frame was latched before this poll's outgoing messages.
++        // Preserve an outstanding request across a rejected retry.
++        s.dhcp_client.eligible = s.dhcp_client.submitted
+@@ -446,0 +455 @@
++                s.dhcp_client.submitted = true

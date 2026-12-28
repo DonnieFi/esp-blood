@@ -39,3 +39,7 @@ node_modules/
 !/docs/firstlight/relay.json
 !/docs/firstlight/air.json
 !/docs/firstlight/airnet.json
+!/docs/firstlight/lease.json
+!/runtime/lease/LICENSE.blood-esp
+!/runtime/lease/dhcp.blood.patch
+!/runtime/lease/stack.blood.patch
