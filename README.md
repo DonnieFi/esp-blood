@@ -27,6 +27,7 @@
 | [Finite First Light session](docs/firstlight/session.md) | Integrated RV32 simulation | Off → qualified BOOT press → on → release → off. Three simulated RTC service requests. The test-only time grant is not supplied by a real loader. |
 | [SDK to supervised session](docs/firstlight/sdk-session.md) | Single post-init RV32 run | Factory selection and verification through the SDK’s own jump and three simulated frames. With no artificial time grant the app refuses before pin takeover. |
 | [SDK CPU entry](docs/firstlight/sdk-entry.md) | One RV32 run from second-stage entry | Checks actual early initialization and the jump into Blood. PLL and SPI stalls outlast the test limit; ordinary input supplies no time grant. |
+| [Executable bytes](docs/firstlight/elf-ledger.md) | 12 reproduced app ELFs | Supervised session: 9,870 Blood-root output + 28 glue + 52 assembly + 48 alignment. No C runtime in these app ELFs. |
 | [CPU regions](docs/firstlight/regions.md) | SDK requests + RV32 access checks | App execution, stack and MMIO fit the requested profile. SRAM is requested RWX, not enforced RX. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |

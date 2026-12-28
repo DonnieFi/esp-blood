@@ -21,6 +21,7 @@ node_modules/
 !/docs/firstlight/symbols.txt
 !/docs/firstlight/firstlight.map
 !/docs/firstlight/provenance.json
+!/docs/firstlight/elf-ledger.json
 !/docs/firstlight/simulation.json
 !/tests/startup/entry.s
 !/runtime/entry.s
