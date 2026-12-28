@@ -1,7 +1,8 @@
 namespace abstore
 
 // Offsets are relative to the two-slot region. Reads must be reliable and
-// stable between writes. A failed erase or program may have changed bytes.
+// stable between writes. Erase and program affect only the addressed range
+// but may leave it partially changed even when reporting success.
 pub trait Flash {
     fn read(n: Self, at: u64) -> u8
     fn erase(mut n: Self, at: u64) -> bool
@@ -70,6 +71,14 @@ pub fn load<T: Flash>(n: T, mut dst: [u8]) -> i32 {
     record.len.to_i32()
 }
 
+priv fn program_verified<T: Flash>(mut n: T, at: u64, src: [u8]) -> bool {
+    if !n.program(at, src) { return false }
+    for i in 0..src.len() {
+        if n.read(at + i) != src[i] { return false }
+    }
+    true
+}
+
 pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
     if src.len() > SLOT - HEADER { return -2 }
     let base = 0u64
@@ -84,6 +93,8 @@ pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
         if !n.erase(sector) { return -4 }
         sector += 4096
     }
+    // A missed erase must not leave the previous commit marker in place.
+    if word(n, base) != 0xffffffff { return -4 }
 
     let crc = 0xffffffffu32
     let off = 0u64
@@ -97,7 +108,7 @@ pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
             crc = crc_step(crc, page[i])
         }
         let padded = ((count + 3) / 4) * 4
-        if !n.program(at, page[..padded]) { return -5 }
+        if !program_verified(mut n, at, page[..padded]) { return -5 }
         off += count
     }
 
@@ -107,7 +118,7 @@ pub fn save<T: Flash>(mut n: T, src: [u8]) -> i32 {
     put(mut header, 4, seq)
     put(mut header, 8, src.len().to_u32())
     put(mut header, 12, crc ^ 0xffffffff)
-    if !n.program(base + 4, header[4..]) { return -6 }
-    if !n.program(base, header[..4]) { return -6 }
+    if !program_verified(mut n, base + 4, header[4..]) { return -6 }
+    if !program_verified(mut n, base, header[..4]) { return -6 }
     0
 }

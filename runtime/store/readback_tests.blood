@@ -1,0 +1,46 @@
+namespace abstore
+
+// Acknowledge one short operation, then let later writes (including magic) run.
+priv struct SilentCut {
+    nor: Nor = Nor {}
+}
+
+impl Flash for SilentCut {
+    fn read(n: SilentCut, at: u64) -> u8 { n.nor.read(at) }
+
+    fn erase(mut n: SilentCut, at: u64) -> bool {
+        if !n.nor.erase(at) { n.nor.left = 65536 }
+        true
+    }
+
+    fn program(mut n: SilentCut, at: u64, src: [u8]) -> bool {
+        if !n.nor.program(at, src) { n.nor.left = 65536 }
+        true
+    }
+}
+
+test "acknowledged short programs cannot publish incomplete data or report success" {
+    let n = SilentCut {}
+    assert save(mut n, b"prior") == 0
+    let data = [0x5au8; 244]
+    let dst = [0u8; 5]
+    // Drop the last byte of the second payload page, metadata or magic.
+    for cut in [243u64, 255, 259] {
+        n.nor.left = 4096 + cut
+        let rc = save(mut n, data)
+        if cut < 244 { assert rc == -5 }
+        else { assert rc == -6 }
+        if cut < 256 { assert word(n, SLOT) == 0xffffffff }
+        assert load(n, mut dst) == 5 && dst == b"prior"
+    }
+}
+
+test "a missed erase must not rewrite through stale magic" {
+    let n = SilentCut {}
+    assert save(mut n, b"older") == 0
+    assert save(mut n, b"prior") == 0
+    n.nor.left = 0
+    assert save(mut n, b"newer") == -4
+    let dst = [0u8; 5]
+    assert load(n, mut dst) == 5 && dst == b"prior"
+}

@@ -9,7 +9,7 @@ BLOOD_NO_VERDICT_CACHE=1 blood test --engine native
 blood lint
 ```
 
-The five tests run the Blood store against a 32 KiB RAM array. The mock
+The tests run the Blood store against a 32 KiB RAM array. The mock
 erases 4 KiB sectors to FF, programs by bitwise AND and checks aligned,
 page-bounded writes. A byte budget stops an operation after a prefix has
 changed. Recovery calls `load` on the remaining bytes; no slot choice is
@@ -17,6 +17,9 @@ cached. Tests cut an erase seven bytes in and stop before each of 352
 programmed bytes (336 payload, 16 header), then complete a retry. They also
 cover corrupt payloads and headers, failure while replacing a corrupt copy,
 empty and full slots, length limits, reserved sequences and wraparound.
+A wrapper reports success for a skipped erase or a one-byte-short payload,
+metadata or magic write, then allows later writes. Tests check that a short
+payload or metadata write leaves magic erased and the prior value still loads.
 
 ## Comparison with blood-esp
 
@@ -25,7 +28,7 @@ where `esp_flash_load/save` forward to `wifi_flash_load/save`. No C or
 device code is run. Offsets 0 and 16384 correspond to 0x3e0000 and
 0x3e4000 upstream. Each slot starts with four little-endian u32s: magic
 0x42435356, sequence, length (0–16368), and IEEE CRC-32 of just the payload.
-The payload follows at +16; final word padding is FF. The first test checks
+The payload follows at +16; final word padding is FF. The 336-byte test checks
 the stored bytes against a synthetic fixture reproducible with Python:
 
 ```python
@@ -49,6 +52,10 @@ Differences and limits:
   than programming all 16 together. A prefix cut cannot publish a partial
   header even if the CRC ends in FF. The CRC does **not** cover the sequence;
   arbitrary metadata corruption or non-prefix erase damage can misorder slots.
+- Unlike upstream, Blood checks for erased magic before programming and
+  reads back each programmed range before proceeding or reporting success.
+  Mismatches use the same stage errors (-4/-5/-6). This assumes operations
+  cannot disturb bytes outside their addressed range.
 - The trait assumes stable, infallible byte reads. Blood verifies before
   copying to the destination. There is no null pointer, unlock, ROM, cache,
   IRQ or hardware backend. This is not evidence of physical power-loss
