@@ -7,6 +7,27 @@ of a full time allowance. These experiments use the same
 as the prior direct control. There is no SDK stage or host jump to
 the app. No live device, flash image file, radio or OpenClaw node.
 
+## Reproduce the full experiment
+
+Use the [standalone tool versions](README.md#reproduce-it), esptool
+5.7.0, Node.js 24+, `@anomaly/tear` 0.4.0 and the
+[matching local ROM ELF](rom.md). Use a fresh lowercase alphanumeric
+tag. No attached board, prior capture or application secrets are needed.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-expiry.sh restart1 "$BE" "$ROM_ELF"
+```
+
+This builds the owned LED control twice, compares the build artifacts
+and runs the original isolated LED and counter cases plus all checks
+below. The [Tear property](../../tests/expiry.tear.test.mjs) also
+starts the compiled app directly with generated stack patterns,
+irrelevant cause bits, other reset words and adverse RTC inputs. It
+checks the exact read-only prefix for an ineligible reset, a nonzero
+write-gate sample, flashboot and active RTC configurations. It is
+not a randomized ROM or physical watchdog model.
+
 ## What code 34 means
 
 With the [pinned tools](README.md#reproduce-it), local ROM ELF and a fresh tag:
