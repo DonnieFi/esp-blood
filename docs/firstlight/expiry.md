@@ -85,3 +85,36 @@ after their twentieth load on both fills. The PC sequences match,
 yet register `a0` changes from the reset-register address to 9 or 41.
 Swapping those expectations must fail. This checks the data loaded
 by compiled code, not just the fixture dictionary.
+
+## Re-entry with retained SRAM
+
+```sh
+python3 -B tests/rom_retry.py "$ROM_ELF" "$app"
+```
+
+The [re-entry test](../../tests/rom_retry.py) makes two things explicit:
+the host supplies each new reset vector, and the next CPU receives the
+**entire 512 KiB SRAM snapshot** from its predecessor. The second
+instance starts with a contrasting fill, which the test replaces and
+checks byte for byte before its first instruction. Registers and
+peripherals use fresh model inputs, including system RTC watchdog
+reason 16. A cutoff does not generate that reason. No bootloader,
+flash contents or reset circuitry is changed.
+
+For each of the two fills, eleven snapshots span the early polls,
+empty, four-byte, all-but-one-word and complete copies, ROM transfer,
+the last RTC load and arrival at park. On all 22 second attempts, ROM
+recopied and reread all 11,280 bytes. The test checks inactive regions
+outside the low payload, observed stack and upper ROM workspace. The
+second CPU's PC sequence and loader events must match the corresponding
+fresh system-reset control; the app refuses at the reset cause after
+20 reads. It does not emit an LED frame.
+
+Two extra runs start with stale first, middle and final SRAM bytes.
+The ROM replaced all three from the unchanged simulated flash source.
+This **does not** test recovery from damaged flash. Then three
+consecutive system-reset trials per fill are cut immediately before
+the application's return, each carrying the preceding SRAM. Removing
+the cutoff on a fourth trial leads to the same refusal 34. None of
+these observations establishes a spontaneous restart, physical SRAM
+retention, an attempt limit or an operational recovery path.
