@@ -1,0 +1,141 @@
+{
+  "scope": "Flight loader for the two-section Duet self-test; offline only",
+  "link_trace": [
+    "machine.o"
+  ],
+  "blood": "blood 0.0.25 (store vintage #e480e909)",
+  "blood-esp": "39098ca5f6d9c5b92ae1b49b77b263cda110ee06",
+  "roots": {
+    "_start": "@blood$relay_relay.reset.main$509b91c723d7757accbd645bff3ef61d",
+    "esp_app_main": "@blood$relay_relay.main$48773b9617dead99d33c23650f402edd",
+    "trap": "@blood$machine_machine.fault.main$84e72287b556dca7bdcb819474257441"
+  },
+  "tools": {
+    "llvm-link": "Debian LLVM version 19.1.7",
+    "opt": "Debian LLVM version 19.1.7",
+    "llc": "Debian LLVM version 19.1.7",
+    "llvm-nm": "Debian LLVM version 19.1.7",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "llvm-objdump": "Debian LLVM version 19.1.7"
+  },
+  "retarget_sha256": "0d86272e5f1cdc08a6e470d39d2eec2ae38d532c360bf6544883d4a911279141",
+  "inputs": {
+    "firmware/flight/main.blood": "4eac30a154a2cf4535cdbf87f843bdc808cc8f2ec23f6e3436f431fafe25cf54",
+    "firmware/flight/package.blood": "713ef4ff364a52dbed7f2da1d7c5e71f06169233615ab98dcccb3dcbf695f6c2",
+    "firmware/flight/reset.blood": "4514fbc7be0ee68ccdf6e41883c9933d914b7885ba45c506296f3d8037ef758b",
+    "firmware/flight/ram.ld": "d31666439ae6c71e9a1ccef946fa3bdcb70e6ec85196c4f91718aa27144ced94",
+    "firmware/firstlight-machine/claim.blood": "f2f1119a303dc3d8dc80cd9c8ab76f660421d0664370e6719f30d4cf742f7d9c",
+    "firmware/firstlight-machine/fault.blood": "9fe52c08389aaeafecb6395968b289adf4d228e44f73c80e72924baaca02e8bc",
+    "firmware/firstlight-machine/guard.blood": "721562967cebbb29a280622ffdf53bcb4a02faadf6541da649a85642dacc133e",
+    "firmware/firstlight-machine/main.blood": "bc14eb7c85c5c477cc08468a66f6dcf4fe0da11ab15b079597bac7f7ca7e92f6",
+    "firmware/firstlight-machine/package.blood": "6bc4959962439d8c3ac64ce751f450d6ab222b0010cd75545d6b54b3d7c12fbb",
+    "firmware/firstlight-machine/timer.blood": "8159ec9d7293bbc2cb2ab7146e84641cffb37080d1013e0ad244c81b130a884d",
+    "firmware/firstlight-machine/target.ll": "ef4bb986c11344880a7a579683ec98b01215926c34cdee9535fea72dbd53178d",
+    "firmware/supervised/control.ll": "4638cf8999cea854e06279d463e7e2a9245c780e1f8be53dadd9e20ac96599ee",
+    "tooling/build-firstlight.py": "742ae2c9d2012dd6a0d38afea282a21e316e27aa0de3869bc94a48038b56854f",
+    "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
+    "tooling/build_relay.py": "c65f48545443ab6fc641ead3c08442de51c5f45236336849a2fabf1288d19933",
+    "docs/firstlight/duet-confirmed.json": "12492da13f6876cf1191b1a4f0526ea8f12f5fdab730a890da2b81e3ea2da7a2",
+    "tooling/build_flight.py": "04a4f6d7425f336906a403c7147db38f2faf2639e664d4ce98e84258bc3696d2"
+  },
+  "sha256": {
+    "_start.ll": "e5d50f7fef3dbe6edaf6d9fc6915f67a1477ad6e4b5dfa93df047877a12034ea",
+    "esp_app_main.ll": "8c29883551384f8e542a40d5cfcb8a8f325ff5eea0d20df00f532c2e317a5e0f",
+    "trap.ll": "96c64a18c0f5497c9dd53cd7134242fcbc94191c3b3922ce795dc5a2d553e946",
+    "machine.ll": "8fc8f1da68a47ef0cf6d9eb3e9cf470385d572b29c63a3a38b746f7cf29b3495",
+    "machine.o": "b3f2ff2069a36c423a30bb1e4f6de4beb05dda729ac5ff4c6d3c4953e5421b5c",
+    "symbols.txt": "605106505b8b24042862a3dc4b7fd5805020143e8630442ee4e0d33a76d8f6bc",
+    "relay.map": "32238b382774517416ba1b2b43784716547b4044a4a10478198a797e3d285f90",
+    "disassembly.txt": "ea6e9a266e1969b102849f4e4a8dedf84f75bc927e5ebd99a35ae9dcf0acfc57",
+    "relay.elf": "f7bf4f72d5b96ea1ab78d2a8c28e11c4592eea3cd12f1aa377dfd20bca036dc7"
+  },
+  "target": {
+    "duet_elf": "7b08744233949eeda4e8098653706bf4c3b96a8a68ddbc0812b42433165f2aa8",
+    "padded_payload": "7bf7b659f2a0c7dd594b0f690642e289db33c4a353bf66be85ec98c21ce7f032"
+  },
+  "linked_bc": "ebf11db723b9e06044dae407bff54e82da2d0cdd0a6364d6b62047798f7ff22a",
+  "ledger": {
+    "rx": 782,
+    "bytes": {
+      "blood_root": 664,
+      "glue": 20,
+      "assembly": 40,
+      "c_runtime": 0,
+      "vendor": 0,
+      "unknown": 0,
+      "alignment": 58
+    },
+    "ranges": [
+      [
+        "0x40860000",
+        12,
+        "assembly"
+      ],
+      [
+        "0x4086000c",
+        8,
+        "glue"
+      ],
+      [
+        "0x40860014",
+        8,
+        "assembly"
+      ],
+      [
+        "0x4086001c",
+        4,
+        "blood_root"
+      ],
+      [
+        "0x40860020",
+        4,
+        "glue"
+      ],
+      [
+        "0x40860024",
+        4,
+        "assembly"
+      ],
+      [
+        "0x40860028",
+        4,
+        "blood_root"
+      ],
+      [
+        "0x4086002c",
+        8,
+        "glue"
+      ],
+      [
+        "0x40860034",
+        262,
+        "blood_root"
+      ],
+      [
+        "0x4086013a",
+        4,
+        "assembly"
+      ],
+      [
+        "0x4086013e",
+        392,
+        "blood_root"
+      ],
+      [
+        "0x408602c6",
+        58,
+        "alignment"
+      ],
+      [
+        "0x40860300",
+        12,
+        "assembly"
+      ],
+      [
+        "0x4086030c",
+        2,
+        "blood_root"
+      ]
+    ]
+  }
+}
