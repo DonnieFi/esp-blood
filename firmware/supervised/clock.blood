@@ -116,6 +116,10 @@ priv fn Clock.mark(mut c: Clock, first: bool) -> bool needs { Bus } {
     true
 }
 
+priv fn sample_clock(mut c: Clock) -> bool needs { Bus } {
+    c.sample()
+}
+
 priv fn advance_clock(mut c: Clock) -> bool needs { Bus } {
     c.mark(false)
 }
