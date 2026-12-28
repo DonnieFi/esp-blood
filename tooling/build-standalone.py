@@ -1,4 +1,4 @@
-"""Compile three Blood roots to one standalone SRAM ELF; no ESP image output."""
+"""Compile Blood roots to one standalone SRAM ELF; no ESP image output."""
 import argparse
 import json
 import re
@@ -29,12 +29,17 @@ def compile_root(rt, out, entry, name, section, align):
         shard.read_text(), is_user_shard=True, tiering="flash", iram_patterns=[],
         flash_patterns=[], noinline_patterns=[], hot_funcs=[], cold_funcs=[],
         target_features=FEATURES, force_all_minsize=True)
-    # Give the actual Blood root a named, zero-extending ILP32 ABI. Never
+    # Give each machine root a zero-extending ILP32 ABI. The guarded body's
+    # internal call instead matches Blood's plain i8 service signature. Never
     # call a fastcc function through the machine ABI or add a wrapper.
     root = re.escape(entry.split(".")[0] + "_" + entry)
     pattern = rf"(?m)^define hidden fastcc noundef i8 (@blood\${root}\$[0-9a-f]{{32}})\(\) [^{{\n]*\{{"
     match, = re.finditer(pattern, ir)
-    definition = (f'define dso_local zeroext i8 @{name}() minsize noinline nounwind '
+    if name == "firstlight_body":
+        result, policy = "i8", "alwaysinline"
+    else:
+        result, policy = "zeroext i8", "noinline"
+    definition = (f'define dso_local {result} @{name}() minsize {policy} nounwind '
                   f'section "{section}" align {align} {{')
     (out / f"{name}.ll").write_text(ir[:match.start()] + definition + ir[match.end():])
     return match[1]
@@ -78,7 +83,7 @@ def audit(ir, assembly):
     }, "unexpected trap instructions")
 
 
-def build(upstream, name):
+def build(upstream, name, guard_boot):
     check(re.fullmatch(r"standalone(?:-[0-9a-z]+)*", name), "invalid output name")
     rt = base["load_retarget"](upstream)
     reference = json.loads((ROOT / "docs/firstlight/provenance.json").read_text())
@@ -88,10 +93,16 @@ def build(upstream, name):
         check(reference["tools"][tool] in run(tool, "--version").splitlines(), f"wrong {tool}")
     out = ROOT / ".local" / name
     out.mkdir(parents=True, exist_ok=False)
-    roots = {r[1]: compile_root(rt, out, *r) for r in ROOTS}
+    entries = list(ROOTS)
+    if guard_boot:
+        entries[1:2] = [
+            ("machine.guard.main", "esp_app_main", ".flash.text", 2),
+            ("firstlight.main", "firstlight_body", ".flash.text", 2),
+        ]
+    roots = {r[1]: compile_root(rt, out, *r) for r in entries}
     inputs = [f"{s}.ll" for s in roots]
     run("llvm-link", *inputs, TARGET, "-o", "linked.bc", cwd=out)
-    exports = [*roots, "stack", *sorted(base["MMIO"])]
+    exports = [*(r[1] for r in ROOTS), "stack", *sorted(base["MMIO"])]
     run("opt", "-internalize-public-api-list=" + ",".join(exports),
         "-passes=verify,internalize,globaldce,default<Oz>,globaldce,verify",
         "linked.bc", "-S", "-o", "machine.ll", cwd=out)
@@ -115,7 +126,7 @@ def build(upstream, name):
                "disassembly.txt", elf]
     proof = {
         "scope": "RV32 SRAM simulation; inline CSR and handoff instructions; not a boot image",
-        "blood": reference["blood"], "blood-esp": base["REV"],
+        "guard_boot": guard_boot, "blood": reference["blood"], "blood-esp": base["REV"],
         "tools": {tool: reference["tools"][tool] for tool in tools},
         "retarget_sha256": base["RETARGET_SHA"], "roots": roots, "link_trace": [trace],
         "inputs": {str(p.relative_to(ROOT)): digest(p) for p in sources},
@@ -129,5 +140,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blood_esp", type=Path)
     parser.add_argument("--name", default="standalone", help="fresh standalone[-tag] under .local")
+    parser.add_argument("--guard-boot", action="store_true", help="require an input-only GPIO9 handoff")
     args = parser.parse_args()
-    build(args.blood_esp.resolve(), args.name)
+    build(args.blood_esp.resolve(), args.name, args.guard_boot)

@@ -64,3 +64,44 @@ the intended reason.
 The model supplies clocks and trap state. It does not prove automatic C6
 trap delivery, pad safety, watchdog deadlines, recovery or physical light.
 The [hardware gate](boot-review.md) remains closed.
+
+## Guarded BOOT variant
+
+[The Blood guard](../../firmware/firstlight-machine/guard.blood) runs before
+any peripheral write. A previous program could have left the BOOT output
+enable inverted or controlled by a peripheral. Clearing a software enable
+bit alone would not guarantee that GPIO9 is an input.
+
+With `--guard-boot`, the application body is inlined after three checks:
+
+1. GPIO_ENABLE bit 9 is clear.
+2. GPIO_FUNC9_OUT_SEL_CFG selects software output enable with no inversion.
+3. IO_MUX_GPIO9 selects GPIO with sleep override and sleep output disabled.
+
+On the first mismatch, park with status **3**. No write attempts to repair
+an unknown configuration. This may reject power-on defaults. Refusal leaves
+any pre-existing drive untouched. On acceptance, the original init configures
+input enable and pull-up. The guard assumes stable registers and does not
+detect pad hold, a concurrent writer or physical contention.
+
+Register references: ESP-IDF v5.4.2 C6
+[software enable](https://github.com/espressif/esp-idf/blob/f5c3654a1c2d2a01f7f67def7a0dc48e691f63c0/components/soc/esp32c6/register/soc/gpio_reg.h#L110-L135),
+[enable source and inversion](https://github.com/espressif/esp-idf/blob/f5c3654a1c2d2a01f7f67def7a0dc48e691f63c0/components/soc/esp32c6/register/soc/gpio_reg.h#L5313-L5347)
+and [mux fields](https://github.com/espressif/esp-idf/blob/f5c3654a1c2d2a01f7f67def7a0dc48e691f63c0/components/soc/esp32c6/register/soc/io_mux_reg.h#L12-L65).
+These are register definitions, not evidence of the actual loader handoff.
+
+```sh
+python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
+python3 tests/guard_boot.py .local/standalone-guard/standalone.elf .local/standalone-a/standalone.elf
+```
+
+The [receiver](../../tests/guard_boot.py) varies enable, source, inversion,
+mux and sleep fields (2 × 2 × 2 × 8 × 4). One combination ran a clear,
+press and release. The other 255 returned 3 without a peripheral write.
+Separate cases exercise a timeout followed by recovery and a clock fault.
+The unguarded control fails the pre-write check as expected. This is a
+field enumeration, not a physical success rate.
+
+Guarded ELF SHA-256: `643c383df164e566fc617adc941139a9c7f9aed8e5e141c9cc61a7ede456de34`.
+The guard consumes 80 bytes of alignment space: 2,062 total RX bytes,
+including 164 bytes of zero fill. The seven inline instructions are unchanged.
