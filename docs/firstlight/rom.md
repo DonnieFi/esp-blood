@@ -194,3 +194,32 @@ establishes a control path, not the mask revision, reset state, first
 deadline, recovery or electrical behavior of a device. Neither test image
 is a replacement for the installed bootloader. See the
 [physical gate](boot-review.md).
+
+## Three-segment SDK comparison
+
+Run a separate [reset-to-SDK check](../../tests/rom_sdk.py) on the same
+ROM reference and the [pinned v5.5.7 artifacts](sdk-load.md):
+
+```sh
+python3 tests/rom_sdk.py "$ROM_ELF" "$IDF_BUILD"
+```
+
+The only flash contents here are the 22,064 bytes of
+`bootloader/bootloader.bin`. No device capture, partition or application
+is supplied. Require an exact esptool parse, compare the three segments
+against the SDK ELF loads, begin with dirty SRAM, and verify the actual
+source reads, stores, ordered rereads and post-copy contents. Test two
+fills; each observes 5,523 flash reads, 5,493 copied words (21,972 bytes
+including segment padding), and the same 25,375-event loader trace.
+
+The ROM jumps to 0x4086b91a, with RA 0x4001b1c0 and SP 0x4087e450.
+The SDK saves that return address at 0x4087e44c and calls
+`bootloader_init` at 0x4086b99c with SP 0x4087e390 and RA 0x4086b92e.
+The 280 bytes of SDK BSS are **still dirty**. No emulator-supplied
+stack or BSS clear at this handoff.
+
+This first-call test deliberately stops there. The [separate SDK
+replay](sdk-entry.md) uses SP 0x4087c600, which is 7,760 bytes lower at
+entry. Its findings are conditional on its synthetic initial state.
+Do not splice those traces into an end-to-end measurement or infer that
+either stack is safe on hardware.

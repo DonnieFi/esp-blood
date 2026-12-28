@@ -17,6 +17,9 @@ python3 tests/sdk_entry.py "$IDF_BUILD" .local/supervised-session/supervised.elf
 `0x4086b91a`, not the [post-init checkpoint](sdk-session.md). It checks
 the three packed segments against the pinned ELF, poisons BSS, supplies a
 synthetic ROM stack, and leaves initialization to the actual instructions.
+Its entry SP of 0x4087c600 is **7,760 bytes lower** than in the
+[separate ROM replay](rom.md#three-segment-sdk-comparison); these runs
+must not be combined as though they were a continuous boot.
 The initial cache state, 40 MHz XTAL record, simulated revision-zero part and
 ROM addresses are fixture choices. The application is only in simulated
 flash. There is one CPU and one emulator start; no PC change from the host.
