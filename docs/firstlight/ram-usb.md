@@ -125,3 +125,38 @@ not an integrity or fault-tolerance guarantee.
 ```sh
 python3 -B tests/ram_copy.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
 ```
+
+## Did the Blood app run? Did the peer receive anything?
+
+**The documented SLC case runs the app but refuses output.** All four
+flag/fill combinations stop at code 70. The [original program](../../firmware/supervised/probes/beacon.blood)
+masks interrupts at CPU startup but does **not** clear the controller.
+Its first peripheral read sees 2 at the enable register, not 0. It
+never reads the reset flag, writes a byte or requests a flush. A host
+seeing the download acknowledgements cannot infer application success.
+
+The [single-core run](../../tests/ram_beacon.py) follows the ROM's own
+call through Blood's stack setup and park. No CPU swap, jump by the
+observer, descriptor reset, implanted reply or second boot stage.
+It checks stack reads, USB operations, vector, interrupt state and
+return code. Gates and additional idle status values are modeled;
+no asynchronous interrupt delivery, independent DMA, countdown,
+physical ownership, or clock progress is asserted.
+
+In the **zero SLC date contrast only**:
+
+- Four favorable runs write six bytes and request one flush. The
+  marker is still absent at park. A separate host dequeue consumes
+  `FL1:0\n` or `FL1:1\n` as appropriate.
+- In four lost-flush runs the application still returns 74 or 75, but
+  there is nothing to dequeue. Sixteen further runs with initial
+  backpressure, final backpressure, stale cursor or no empty indication
+  stop without a flush. A fragment may remain in the FIFO.
+- Separately, with the documented SLC sample and two RAM fills, the
+  observer withholds the host's final ROM dequeue. The ROM is about
+  to call the application, but **the observer** rejects the incomplete
+  exchange. These two stops are not firmware safeguards.
+
+```sh
+python3 -B tests/ram_beacon.py "$ROM_ELF" .local/supervised-beacon-peer1/supervised.elf
+```
