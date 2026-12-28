@@ -1,0 +1,24 @@
+namespace stagejump
+
+// Simulator contract: the caller pins the immutable source and provides
+// permissions, stack and a stable descriptor. The branch target is a fixed
+// linker symbol, never a function pointer supplied by the descriptor.
+extern service Stage {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn copy() -> u8 = "stage_copy"
+    fn sync() -> () = "stage_sync"
+    fn enter() -> () = "firstlight_start"
+}
+
+pub fn main() -> u8 {
+    provide { stagejump.Stage } {
+        // Only the reviewed 2,318-byte image is eligible for transfer.
+        if Stage.read(0x4084_0008) != 2318 { return 1 }
+        let status = Stage.copy()
+        if status != 0 { return status }
+        Stage.sync()
+        Stage.enter()
+        // A reset entry is not a returning function. Do not retry.
+        3
+    }
+}

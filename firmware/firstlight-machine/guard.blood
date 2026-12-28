@@ -1,0 +1,18 @@
+namespace machine.guard
+
+extern service Pin {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn application() -> u8 = "firstlight_body"
+}
+
+// An inherited peripheral or inverted enable can drive BOOT even after W1TC.
+// Do not try to repair an unknown handoff with a sequence of live pin writes.
+pub fn main() -> u8 {
+    provide { machine.guard.Pin } {
+        // Status 3 is distinct from the application's timeout/clear results.
+        if (Pin.read(0x6009_1020) & 0x200) != 0 { return 3 }
+        if (Pin.read(0x6009_1578) & 0x600) != 0x200 { return 3 }
+        if (Pin.read(0x6009_0028) & 0x7003) != 0x1000 { return 3 }
+        Pin.application()
+    }
+}

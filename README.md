@@ -12,6 +12,12 @@
 |---|---|---|
 | [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
 | [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
+| [First Light · standalone](docs/firstlight/standalone.md) | RV32 simulation | Blood reset, button application and trap path. No C runtime or entry wrapper. Seven inline machine instructions remain. |
+| [GPIO9 takeover](docs/firstlight/takeover.md) | RV32 simulation | An optional Blood startup path changes one routing bit only under explicit assumptions. Refuses unsafe handoffs and checks readback before LED setup. |
+| [SYSTIMER preflight](docs/firstlight/timer.md) | RV32 simulation | Qualifies three 52-bit observations before the GPIO9 takeover. Rejects stale snapshots, conflicting gates and hidden rollovers. |
+| [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
+| [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
+| [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
 | [Progress supervisor](runtime/health/README.md) | Blood host tests and RV32 simulation | Both scheduler and worker must advance before a service decision. A fault or expired deadline blocks service until reinitialization. No hardware watchdog is fed. |
 | [USB diagnostic](runtime/usb/README.md) | RV32 simulation | Sends `ALIVE\n` one byte at a time. If the FIFO fills, the next call resumes the line. Submission is not proof the host received it. |
 | [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Runs the Blood A/B store on simulated flash in RAM, including interrupted writes. |
@@ -80,7 +86,14 @@ The checker allows boot banners before the first marker. It rejects recognizable
 
 The packed app rebuilt byte for byte from this source. SHA-256: `ec31b13346a1b67bf6be61411850f9b4eda3c6a207c1e6650158d37577ef275e`. This preflight does not measure OpenClaw performance.
 
-Optional host property tests: use Node.js 24+ with `@anomaly/tear` 0.4.0 installed globally, then run `TEAR_ROOT="$(npm root -g)/@anomaly/tear" node --test tests/*.tear.test.mjs`.
+Optional property tests: use Node.js 24+ with `@anomaly/tear` 0.4.0 installed globally. The USB-only test needs no emulator:
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+node --test tests/heartbeat.tear.test.mjs
+```
+
+For the full suite, first build the [guarded First Light ELF](docs/firstlight/standalone.md#guarded-boot-variant) and install the simulator dependencies listed there, then run `node --test tests/*.tear.test.mjs`. The BOOT property runs the compiled RV32 program, not a JavaScript copy of the firmware.
 
 ## Credits and licence
 

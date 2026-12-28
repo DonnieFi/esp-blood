@@ -1,0 +1,72 @@
+namespace machine.timer
+
+extern service Timer {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+    fn claim() -> u8 = "claimed_body"
+}
+
+priv const OP: u32 = 0x6000_a004
+priv const VALID: u32 = 0x2000_0000
+priv const UPDATE: u32 = 0x4000_0000
+priv const LO: u32 = 0x6000_a044
+priv const HI: u32 = 0x6000_a040
+
+// Exclusive timer ownership and bounded MMIO completion are prerequisites.
+// Only the snapshot latch is writable here. Do not start or retune a timer.
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { machine.timer.Timer } {
+        let remaining: u32 = 3
+        let low: u32 = 0
+        let high: u32 = 0
+        while true {
+            // Both PMU clock paths: SYSTIMER, IOMUX and RMT. Then timer PCR.
+            if (Timer.read(0x600b_019c) & 0x0401_8000) != 0x0401_8000 { return 5 }
+            if (Timer.read(0x600b_0198) & 0x1024_0000) != 0x1024_0000 { return 5 }
+            if (Timer.read(0x6009_6054) & 3) != 1 { return 5 }
+            if (Timer.read(0x6009_6058) & 0x0050_0000) != 0x0040_0000 { return 5 }
+            // LP access is a prerequisite, not proven by this enable bit.
+            if (Timer.read(0x600b_0404) & 0x400) == 0 { return 5 }
+            // Redundant 40 MHz XTAL metadata, with the optional ROM log flag.
+            let xtal = Timer.read(0x600b_1010)
+            if (xtal >> 16) != (xtal & 0xffff) || (xtal & 0xfffe) != 40 { return 5 }
+            // Strict profile: register clock and unit 0 on, no unit 0 stall,
+            // unit 1, targets, ETM, enabled interrupts or pending alarms.
+            if (Timer.read(0x6000_a000) & 0xf9c0_0002) != 0xc000_0000 { return 5 }
+            if (Timer.read(0x6000_a064) & 7) != 0 { return 5 }
+            if (Timer.read(0x6000_a068) & 7) != 0 { return 5 }
+
+            // VALID is write-one-to-clear. Observe it low, even before exit.
+            Timer.write(OP, VALID)
+            if (Timer.read(OP) & VALID) != 0 { return 6 }
+            if remaining == 0 { return Timer.claim() }
+            Timer.write(OP, UPDATE)
+            let polls: u32 = 0
+            while (Timer.read(OP) & VALID) == 0 {
+                polls += 1
+                if polls == 64 { return 6 }
+            }
+
+            let next_low = Timer.read(LO)
+            let next_high = Timer.read(HI)
+            // Reject reserved bits rather than turning a failed read into a timestamp.
+            if next_high > 0x000f_ffff { return 6 }
+            if Timer.read(LO) != next_low || Timer.read(HI) != next_high { return 6 }
+            if (Timer.read(OP) & VALID) == 0 { return 6 }
+            if remaining < 3 {
+                // Check the high word too: a whole low-word rollover must
+                // not masquerade as a small step. This is not a rate test.
+                let delta = next_low - low
+                // Wrapping 0 - 1 also rejects a stationary counter.
+                if delta - 1 >= 16000 { return 7 }
+                if next_low < low { high = (high + 1) & 0x000f_ffff }
+                if next_high != high { return 7 }
+            }
+            low = next_low
+            high = next_high
+            remaining -= 1
+        }
+        7
+    }
+}

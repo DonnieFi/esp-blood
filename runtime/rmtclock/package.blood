@@ -1,0 +1,6 @@
+Package {
+    name: "rmtclock"
+    version: "0.1.0"
+    entry: "rmtclock.main"
+    ffi: Ffi { symbols: ["esp_mmio_read32"] }
+}

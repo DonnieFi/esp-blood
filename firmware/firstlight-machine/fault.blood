@@ -1,0 +1,18 @@
+namespace machine.fault
+
+// The interrupted stack might be unusable. Retain three words in registers.
+extern service Capture {
+    fn cause() -> () = "rv_cause"
+    fn pc() -> () = "rv_pc"
+    fn value() -> () = "rv_value"
+}
+
+pub fn main() -> u8 {
+    provide { machine.fault.Capture } {
+        Capture.cause()
+        Capture.pc()
+        Capture.value()
+        while true {}
+        0
+    }
+}

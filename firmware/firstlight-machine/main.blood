@@ -1,0 +1,23 @@
+namespace machine
+
+// Simulator entry. No inherited stack, global pointer or interrupt state.
+extern service Cpu {
+    fn mask() -> () = "rv_mask"
+    fn clear_sources() -> () = "rv_clear"
+    fn direct_vector() -> () = "rv_vector"
+    fn set_sp(top: u32) -> () = "rv_stack"
+    fn enter() -> () = "rv_enter"
+}
+
+pub fn main() -> u8 {
+    provide { machine.Cpu } {
+        Cpu.mask()
+        Cpu.clear_sources()
+        Cpu.direct_vector()
+        Cpu.set_sp(0x4081_0000)
+        Cpu.enter()
+        // If the application returns, preserve its result and never retry.
+        while true {}
+        0
+    }
+}

@@ -24,3 +24,5 @@ node_modules/
 !/docs/firstlight/simulation.json
 !/tests/startup/entry.s
 !/runtime/entry.s
+!/firmware/firstlight-machine/target.ll
+!/runtime/stagejump/sync.ll

@@ -67,8 +67,9 @@ bootloader handoff, physical fault delivery or a watchdog policy.
   servicing and bounded failure handling to prevent hangs or reset loops.
 - **Clocks.** [Blood](../../firmware/firstlight/main.blood) snapshots SYSTIMER
   unit 0 without establishing clock, reset or enable state. Verify 40 MHz
-  XTAL / 2.5 = 16 MHz; VALID cannot detect the wrong rate. RMT selects
-  PLL_F80M / 1 then TX0 / 8 (100 ns), not proof of PLL readiness.
+  XTAL / 2.5 = 16 MHz; VALID cannot detect the wrong rate. RMT targets
+  PLL_F80M / 1 then TX0 / 8 (100 ns). Its [legacy divider setting](../../runtime/rmtclock/README.md)
+  differs by one bit from the modern driver. Neither proves PLL readiness or rate.
 - **Pins.** Check cold/warm reset, RMT RAM ownership, GPIO8 idle low and
   both strap pins. Clearing GPIO9's enable bit alone does not rule out
   inherited peripheral output enable. Require independent waveform and
