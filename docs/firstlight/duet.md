@@ -199,3 +199,58 @@ or recovery.
 A successful complete trace still requires two valid peers and an
 exclusive, synchronous link. Nothing here tests RF, real link loss,
 concurrent ownership, physical RAM retention or a board watchdog.
+
+## Cold reset, not a host jump
+
+The [frame reader](../../tests/duet_capsule.py) checks a 25,200-byte
+**in-memory** C6 encoding of the final program. Compare both segment
+headers against independent offsets. Compare the entire executable
+region and all fourteen constants. Account separately for two alignment
+bytes after the constants. Check the rest of the frame, checksum and
+digest. A changed bit at each of 25,200 positions and two length changes
+are rejected by this host reader. These are **not** ROM fault tests.
+
+```sh
+python3 -B tests/duet_capsule.py .local/duet-confirmed-one
+python3 -B tests/rom_duet.py "$ROM_ELF" .local/duet-confirmed-one
+```
+
+The [boot test](../../tests/rom_duet.py) starts one RV32 CPU at the
+original [C6 rev0 ROM reset vector](rom.md). The ROM chooses its normal
+simulated flash path. There is no SDK second stage, Blood relay,
+synthetic packet producer, register jump or preloaded application.
+The existing ROM model supplies the device responses and checks
+the ROM's original call and CPU state. The test constrains all 6,307
+flash reads, 6,281 words copied and the same words reread, console
+output, and the order of the 28,424 events recorded by the flash
+observer. Only emulator permissions change at the handoff.
+
+On two fills, from that call to the return boundary, the program uses
+only SRAM for data and reproduces the same eight polls, 3,147 link
+operations and seven frames. Ten more reset-origin runs introduce one
+disturbance **after** a real publication: the extra DHCP byte, either
+of two matching occupied tickets, an incorrect but consistently
+checksummed ARP, or a damaged final UDP response. Each stops on the
+affected turn without a new publication.
+
+The inherited watchdog samples are recorded, not serviced. This
+model does not advance their countdown, deliver asynchronous
+interrupts, establish real permissions, or establish a safe execution
+time. These trials do not transfer authority to change the loader,
+hardware, or the [physical recovery gate](boot-review.md).
+
+## Separate sender checks
+
+The preceding ROM faults disturb a committed slot, not the sender's
+arguments. In [84 separate direct runs](../../tests/duet_sender.py),
+first observe the actual sending function, caller buffer, 1,536-byte
+slice capacity and expected packet. Then alter only the length in
+`a3` at function entry. Test six bad sizes on each of seven sending
+turns and two fills. The sender records the failed attempt, makes
+no further store to either slot, and the app stops on that turn.
+These register changes are deliberate fault inputs on an isolated
+emulated CPU, **not** part of the ROM proof or successful exchange.
+
+```sh
+python3 -B tests/duet_sender.py .local/duet-confirmed-one
+```
