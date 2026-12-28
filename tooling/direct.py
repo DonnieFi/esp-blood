@@ -9,7 +9,7 @@ import sys
 
 from elf_ledger import ROOT, read, require
 
-PROBES = ("arrival", "owned")
+PROBES = ("arrival", "owned", "inherited")
 
 
 def ledger(probe, suffix, upstream):
