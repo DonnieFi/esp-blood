@@ -52,7 +52,7 @@ ROM implementation, recovery mechanism or secure-boot decision is included.
 
 ## Reproduce without a device
 
-Use the [direct tools](direct.md#reproduce) and esptool 5.7.0.
+Use the [direct tools](direct.md#run-both-experiments) and esptool 5.7.0.
 
 ```sh
 python3 tooling/direct.py owned b1 --build "$BE" --check

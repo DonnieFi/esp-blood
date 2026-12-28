@@ -5,7 +5,25 @@ that **only observes** the inherited supervised profile. It does not obtain a
 watchdog allowance or touch the LEDs. This is an SRAM simulation. It neither
 replaces the existing bootloader nor starts at the chip's ROM reset vector.
 
-## Reproduce
+## Run both experiments
+
+Use the pinned [standalone dependencies](README.md#reproduce-it),
+esptool 5.7.0, Node.js 24+ and `@anomaly/tear` 0.4.0 (global or set
+`TEAR_ROOT` to its package directory). From the repository root:
+
+```sh
+bash tooling/check-direct.sh first1 "$BE"
+```
+
+[This command](../../tooling/check-direct.sh) requires a fresh lower-case
+alphanumeric tag and no saved SDK artifacts. It checks the read-only probe
+below and the [conditional startup and LED session](owned.md), both byte
+ledgers, counter controls and the capsule-size property. A passing run
+means the modeled results reproduced. It does **not** grant hardware
+approval. Here “direct” means one host-modeled SRAM load followed by one
+entry. It is **not** Espressif's alternate Direct Boot mode.
+
+## Reproduce the diagnostic
 
 Use the [standalone tools](README.md#reproduce-it) with a fresh tag:
 

@@ -1,6 +1,24 @@
 # First Light · C6 boot review
 
-## Current decision · supervised First Light
+## Current decision · standalone SRAM
+
+**NO-GO for installation.** A separate [single-load experiment](direct.md)
+removes the SDK stage and mailbox from the tested path. The [Blood entry](owned.md)
+uses a pre-arm clock bracket and checks configuration, timing and ownership
+before enabling GPIO8. The host models the initial ROM handoff. A physical
+ROM-to-program handoff and an acceptable inactive watch profile have not
+been established. In fact the C6 flashboot reset default is rejected.
+Do not clear it to make the experiment work.
+
+[Counter controls](owned.md#countdown-and-restart-limits) demonstrate why
+identical readbacks and completed LED commands do not prove a running
+watchdog. A stale initial count can expire with colour latched. Repeated
+power-on conditions can repeat output. For a board trial we still need
+a known boot path, a defensible first countdown, reset containment,
+verified electrical behavior and an [operator recovery gate](#recovery-gate--plan-only).
+No simulator image is approved.
+
+## Separate decision · SDK-backed supervised First Light
 
 **NO-GO for installation.** The [USB preflight](../../README.md#what-runs-on-the-board)
 is the physical standalone result. The newer application is a separate
@@ -18,7 +36,7 @@ mailbox-reading program on a board.**
 | Watchdogs | [Profile and progress guards](watchdog.md); [20 countdown scenarios](watchdog.md#independent-deadline-experiment). Missing grant refuses before pin changes; TG1 flashboot also refuses. | No trusted time issuer. Service writes are not reload receipts. A grant can be well-formed and false. A terminal loop can be followed by watchdog reset and repeated entry. |
 | Pins and lights | [Full simulated takeover checks](ownership.md), [timed TX](pacing.md), hold, bounce, deadline and teardown tests. | Actual strap levels, holds, GPIO8 idle, GPIO9 isolation, RMT ownership, XTAL waveform and visible off after faults. A successful decode does not prove an LED is dark. |
 
-**Next engineering gate:** remove the mailbox from any deployment path.
+**SDK-specific gate:** remove the mailbox from any deployment path.
 Establish a bounded time source and a trustworthy minimum service margin
 before any output, or refuse. Keep startup and recovery independent of
 a working LED, network, app or serial console. The 160 ms synthetic
