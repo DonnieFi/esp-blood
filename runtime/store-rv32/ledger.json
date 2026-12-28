@@ -1,0 +1,62 @@
+{
+  "inputs": {
+    "runtime/store-rv32/entry.s": "74da82211a4fd8da0a0109104a0c7d34db81289a3591db895cc086ec2a92ae9b",
+    "runtime/store-rv32/main.blood": "29749d8a34f8cf674786651eae51393f6745cadd3f1a8914e0e98c58b05b640f",
+    "runtime/store-rv32/ram.ld": "36cbe10186b9e6c805504f91619c46532d7ff1ffdbd93d4bb1b042d9dd6f8ea0",
+    "runtime/store/package.blood": "9caf0ee68cde7c188f0b6bfbfcb4b9270c0934caecf2833e8695a6b5ef433380",
+    "runtime/store/store.blood": "e3f093ec51855d8b78b0b94fe3be23dd9e67d26f3e352875e7c4df4dea3cbd95",
+    "runtime/store/store_tests.blood": "ed9ea17aa01246d2219be33932303c13a6cc2096afe0166b49b219ef9e243d69",
+    "tests/store_rv32.py": "3bb1174402aa8523df4db5d4baf396954dc96d8b68fae0abac095de5e9d49594",
+    "tooling/build-firstlight.py": "742ae2c9d2012dd6a0d38afea282a21e316e27aa0de3869bc94a48038b56854f"
+  },
+  "ledger": {
+    "bytes": {
+      "alignment": 0,
+      "assembly": 50,
+      "blood_root": 3346,
+      "blood_std": 526,
+      "c_runtime": 0,
+      "glue": 22,
+      "unknown": 0,
+      "vendor": 0
+    },
+    "ranges": [
+      [
+        "0x100000",
+        50,
+        "assembly"
+      ],
+      [
+        "0x100032",
+        22,
+        "glue"
+      ],
+      [
+        "0x100048",
+        2626,
+        "blood_root"
+      ],
+      [
+        "0x100a8a",
+        526,
+        "blood_std"
+      ],
+      [
+        "0x100c98",
+        720,
+        "blood_root"
+      ]
+    ],
+    "rx": 3944
+  },
+  "scope": "Unchanged RV32 RAM NOR probe; emulator supplies write permission to the stack.",
+  "sha256": {
+    "0022-shard_0.ll": "eab87e382e13d6034bfb1ea4f0c54d1525736b88509f68091d71ef4d1d32a315",
+    "app.o": "d8936c5424ccaf3f73363f152ae31d06fa2861e35c4751293b25fd14ebd1eaa2",
+    "entry.ll": "ef6eabceaf195ea8feec40e6da7d7c44536439f0e4326441c81bf7b837e9b4af",
+    "entry.o": "16aa179397f9dee7382a746d796463a0b0fc0290937c34e48533ad77e94bb7f6",
+    "firstlight.ll": "862b41b17f007fc95709451c80cfd912ad8b81f17dddb505ebe6573f022fa1e0",
+    "linked.bc": "b230bf04b6bd1cd0cf20ad55e9a673967d9e416166d0ba75a74aeb9051e6e1be",
+    "store.elf": "19807254e8543c26aa0031fdfab7d3f2cc454e7e10b5c4e020daaabaf23291be"
+  }
+}
