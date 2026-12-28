@@ -81,6 +81,11 @@ use separate inputs. Tear workers have fixed subprocess timeouts; if a
 busy host times out, investigate the worker output and rerun with a fresh
 tag. Do not treat a timeout or a skipped property as a pass.
 
+For the [complete ROM replay](rom.md#repeat-the-offline-suite), run the SDK
+suite and the direct suite with one fresh tag, then supply the matching
+local vendor ROM ELF to `tooling/check-rom.sh`. The tests deliberately
+expect no LED output from the power-on profiles.
+
 ## Original timed ELF · historical review
 
 This older SRAM ELF is not an ESP application image. A [later

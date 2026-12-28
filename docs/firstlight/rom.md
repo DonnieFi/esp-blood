@@ -19,6 +19,41 @@ ROM. All executable bytes here are **vendor ROM**, beyond
 [the app ledger](direct-owned.json). No source-language split of ROM is
 inferred. REA independently identified the reference as little-endian RV32.
 
+## Repeat the offline suite
+
+Use the [pinned tools](README.md#reproduce-it), Node.js 24+ and
+`@anomaly/tear` 0.4.0. Set `BE` to the pinned upstream checkout,
+`ROM_ELF` to the matching local C6 reference, and `IDF_BUILD` to the
+[saved SDK build directory](sdk-load.md). Use a fresh lowercase
+alphanumeric tag for the first two commands. They create disjoint output
+directories for the same tag. No board connection is required.
+
+```sh
+bash tooling/check-firstlight.sh recon1 "$BE" --sdk "$IDF_BUILD"
+bash tooling/check-direct.sh recon1 "$BE"
+bash tooling/check-rom.sh recon1 "$ROM_ELF" "$IDF_BUILD"
+```
+
+[The last command](../../tooling/check-rom.sh) can be repeated with
+those existing outputs. It rechecks the reference files, executable-byte
+ledgers and seven ROM test programs; it does not rebuild the ELFs,
+download inputs, read a device or publish images. Do not substitute a
+flash backup, edit the identity pins or interpret a missing file as a
+pass. The saved SDK files and ROM ELF are not distributed here.
+The separate [direct suite](direct.md) needs neither.
+
+| Continuous path | Executable code after ROM | Observed result in the model |
+|---|---|---|
+| [Single SRAM, Arrival](#reset-through-the-original-flash-loader-to-blood) | 1,294 B, no linked C runtime | Cold timer → 16. No application MMIO writes. |
+| [Single SRAM, Owned](#reset-through-the-original-flash-loader-to-blood) | 11,278 B, no linked C runtime | RTC flashboot → 34. No application MMIO writes. |
+| [Factory, Session](#one-cpu-from-rom-reset-through-sdk-to-blood) | [SDK second stage](baseline-ledger.md) **plus** 9,998 B app without linked C runtime | Good clock samples but no grant → 15. Clock controls → 10 or 11. No app GPIO writes. |
+
+All three paths stop **without** lighting the eyes. The [separate LED
+model](owned.md) starts with different watchdog inputs. The byte counts
+are linked executable spans, not flash file sizes, performance measures
+or percentages of the entire boot chain. These tests do not replace
+the [hardware gate](boot-review.md).
+
 ## Watchdog comparison
 
 Use the [saved IDF build](sdk-load.md) and both direct probe ELFs:
