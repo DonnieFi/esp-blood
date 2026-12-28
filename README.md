@@ -2,7 +2,11 @@
 
 # esp-blood
 
-**A USB bring-up test for Blood on the ESP32-C6.** On a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4, the preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+**Standalone Blood on the ESP32-C6, from USB bring-up to a C-runtime-free application.**
+
+**On hardware:** The preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG on a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+
+**In simulation:** First Light runs from the original ESP-IDF second stage into a Blood app with no linked C runtime. The three decoded frames require a simulator-supplied time grant. Without it the app refuses before driving the LEDs or servicing the watchdog. This is **not for installation**. [Run offline checks (SDK replay needs saved artifacts)](docs/firstlight/boot-review.md#repeat-the-offline-checks) · [See the byte ledger](docs/firstlight/elf-ledger.md).
 
 [Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
