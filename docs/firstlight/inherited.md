@@ -6,6 +6,25 @@ return, including a match, the CPU parks. No LED, radio, console, mailbox,
 counter capture, watchdog unlock or feed. It does set up its CPU trap
 vector, mask interrupts, and use its own stack.
 
+## Reproduce the complete experiment
+
+With the [standalone tools](README.md#reproduce-it), Node.js 24+,
+`@anomaly/tear` 0.4.0, esptool 5.7.0, a fresh alphanumeric tag, and
+the [local C6 rev0 ROM reference](rom.md):
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-inherited.sh cold1 "$BE" "$ROM_ELF"
+```
+
+The command builds twice, compares both ELFs and ledgers, runs all three
+CPU checks below and exercises [a Tear property](../../tests/inherited.tear.test.mjs)
+against the compiled program. The property combines two selectors and
+unrelated bit patterns, then introduces a hazard at one of 47 masked
+read positions in either survey. Both the report and exact prefix must
+match. REA inspection of the linked image independently identified
+little-endian RV32 and the ledger's ELF SHA-256.
+
 ## Two ordered, passive surveys
 
 After the shared entry prefix, the program stops on the first mismatch.

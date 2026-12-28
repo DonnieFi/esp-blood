@@ -49,7 +49,19 @@ def passive_controls(image):
                     m.reg_write(reg, value)
                     check(m.reg_read(reg) == value, "fault did not stick")
 
-            trace.m.hook_add(uc.UC_HOOK_CODE, inject, None, pc, pc)
+            if reg == dest:
+                previous = None
+
+                def observe(m, at, size, arg):
+                    nonlocal previous
+                    if at == pc:
+                        check(previous == (pc-4, 4), "pending CSR read not executed")
+                        inject(m)
+                    previous = at, size
+
+                trace.m.hook_add(uc.UC_HOOK_CODE, observe)
+            else:
+                trace.m.hook_add(uc.UC_HOOK_CODE, inject, None, pc, pc)
         trace.run(code)
         check(not trace.m.query(uc.UC_QUERY_TIMEOUT) and trace.primitive is None
               and (not injection or seen == sweep), "incomplete injection or timeout")
