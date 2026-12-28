@@ -25,9 +25,9 @@ Thanks to [@nskier’s blood-esp][upstream] for the compiler tools, hardware sup
 
 Here we went in the other direction: **below the app**. Blood sets up the [stack and trap vector](firmware/c6boot/entry/main.blood). [Flight](firmware/flight/main.blood) checks the payload before and after copying it. [Duet](runtime/duet/main.blood) runs two peers on one core: four DHCP messages, one ARP frame and a UDP round trip. Our [custom C6 target pass](tooling/c6target/main.blood) and LLVM compile the pair without a linked C runtime, handwritten assembly or vendor radio libraries.
 
-[build]: https://github.com/DonnieFi/openclaw-esp-blood/blob/6067f3728d1d355ab58ffaa2730df95edb556528/BUILD.md
-[hardware]: https://github.com/DonnieFi/openclaw-esp-blood/blob/6067f3728d1d355ab58ffaa2730df95edb556528/blood-node/docs/hardware10.md
-[candidate]: https://github.com/DonnieFi/openclaw-esp-blood/tree/6067f3728d1d355ab58ffaa2730df95edb556528/candidates/native16
+[build]: https://github.com/DonnieFi/openclaw-esp-blood/blob/759d6476c039c5e82ef6f26460c0868514ed439e/BUILD.md
+[hardware]: https://github.com/DonnieFi/openclaw-esp-blood/blob/759d6476c039c5e82ef6f26460c0868514ed439e/blood-node/docs/hardware10.md
+[candidate]: https://github.com/DonnieFi/openclaw-esp-blood/tree/759d6476c039c5e82ef6f26460c0868514ed439e/candidates/native16
 [upstream]: https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06
 [echo]: https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/examples/wifi_echo/main.blood
 [node]: https://github.com/DonnieFi/openclaw-esp-blood
@@ -210,7 +210,7 @@ Thank you to the people who made these experiments possible:
 
 - **[@nskier](https://github.com/nskier)** built [blood-esp][upstream]. Its C6 toolchain and Blood network stack gave Duet its starting point.
 - **[Anomaly (@anomalyco)](https://github.com/anomalyco)** and contributors built [Blood](https://github.com/anomalyco/blood), the language and compiler, and [Tear](https://github.com/anomalyco/tear), which we use for property tests.
-- **[Vincent Koc (@vincentkoc)](https://github.com/vincentkoc)** created [Blood Anything](https://github.com/vincentkoc/blood-anything). We used it for two small ports in the [companion node project](https://github.com/DonnieFi/openclaw-esp-blood/blob/f80c253ef2d63bad6fa31f52360cc3223119ba83/README.md#credit-and-licence), not to generate Flight or Duet.
+- **[Vincent Koc (@vincentkoc)](https://github.com/vincentkoc)** created [Blood Anything](https://github.com/vincentkoc/blood-anything). We used it for two small ports in the [companion node project](https://github.com/DonnieFi/openclaw-esp-blood/blob/759d6476c039c5e82ef6f26460c0868514ed439e/README.md#credit-and-licence), not to generate Flight or Duet.
 - **[@morluto](https://github.com/morluto)** and the [REA (Reverse Engineer Anything)](https://github.com/morluto/rea) contributors gave us a second way to [check the compiled files](docs/firstlight/c6-roots.md#results-and-limits). REA 7.2.0 identified 17 offline ELFs by hash and architecture. Our source ledger accounts for the instructions.
 
 Original work: [MIT](LICENSE). [blood-esp](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) supplies the C6 toolchain and runtime under its own [MIT licence](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/LICENSE). This repository does not distribute firmware images or private captures.
