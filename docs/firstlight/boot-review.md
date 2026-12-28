@@ -1,9 +1,13 @@
 # First Light · C6 boot review
 
-**NO-GO for packing or a physical trial.** This simulator ELF is not an ESP
+**NO-GO for a physical trial.** The original timed simulator ELF is not an ESP
 app image. This original offline review did not pack an image or access a
 device. A [later readback](loader-reference.md) confirmed the loader and
 partition table on the native10 board, not a First Light boot.
+
+The separate [timer variant now has an offline image fixture](image.md).
+That resolves framing for a specific loader profile, not the live device or
+permission to install it. The original measurements and gaps follow.
 
 ## Verified offline
 
@@ -48,7 +52,7 @@ The [separate startup experiment](../../tests/startup/README.md) links the
 same application object under a simulated trap vector. It does not establish
 bootloader handoff, physical fault delivery or a watchdog policy.
 
-## Blockers before packing
+## Original blockers before packing
 
 - **Loader.** ROM starts the existing second stage, not this ELF. Confirm its
   C6 revision, security and image requirements. The ELF lacks ESP headers,
