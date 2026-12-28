@@ -53,6 +53,8 @@ flash. There is one CPU and one emulator start; no PC change from the host.
 
 ## Limits that matter before a board test
 
+The [independent expiry model](watchdog.md#independent-deadline-experiment)
+also shows why treating a configured timeout as unused time would be unsafe.
 An ordinary run **does not issue the time grant**. With untouched mailbox
 bytes the real Blood code returns 15 before pin takeover. Never install
 a probe that trusts a test mailbox. A pending interrupt returns 8.

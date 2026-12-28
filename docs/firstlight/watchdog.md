@@ -77,3 +77,44 @@ at `74fa0db` had the same measured outcomes.
 This is a finite test, not a reset-loop safeguard. The actual ROM state,
 remaining time at entry, physical gate access, real delays and safe
 recovery after a trap are still [hardware blockers](boot-review.md).
+
+## Independent deadline experiment
+
+[Run the deadline observer](../../tests/sdk_deadline.py) around the
+[full CPU-entry replay](sdk-entry.md) with the same two inputs:
+
+```sh
+python3 tests/sdk_deadline.py "$IDF_BUILD" .local/supervised-session/supervised.elf
+```
+
+The observer arms a **synthetic** countdown at the compiled SDK's RTC
+enable request. The period comes from the preceding stage request, not
+the application. In the ordinary fixtures the observation clock advances
+at the app's zero-origin, nonwrapping LP samples. Separate delays can be
+injected even when those samples stop. This is a discrete event model,
+not a bound on how long any instruction takes.
+
+- All eight subsets of accepted reloads for the three observed strobes
+  give the same app return value. The nominal strobe samples are 4,570,
+  7,290 and 10,011 ticks. With none accepted, expiry remains at 1,224,000;
+  with the last accepted it moves to 1,234,011. Every terminal park is a
+  self-loop, not a shutdown or reset-loop safeguard.
+- Stall after the write key and before each strobe. Check the last live
+  tick, expiry at equality, no actual strobe at that point and rejection
+  of a late model reload. Observation stops **with the write gate open**.
+- Charge 1,224,000 ticks to the loader at image verification: expiry
+  precedes handoff. Leave only 2,300 ticks and dishonestly supply the
+  usual 68,000-tick grant: the app starts the initial clear but the model
+  expires before the first feed. A register profile cannot certify time
+  remaining. A real design cannot trust uninitialized RAM as a grant.
+- No grant, a held-button timeout and an injected fault while lit all
+  lead to terminal loops. External time can still expire there. A fault
+  while lit does **not** show a confirmed clear.
+- With the PLL or SPI stuck, one synthetic tick per poll block permits
+  an assumed 32-tick inherited timer to expire. Without it the test hits
+  exactly 50,000 instructions with no host timer expiry; the SDK's later
+  RTC enable is not reached.
+
+An expiry is an observer event, not a prediction about silicon. In
+particular there is no physical reload acknowledgment, reset execution,
+measurement of watchdog tolerance or proof that a later boot recovers.
