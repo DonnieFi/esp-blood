@@ -10,6 +10,7 @@
 !*.tear.test.mjs
 !/assets/banner.svg
 !/assets/flight-duet.svg
+!/assets/flight-owl.png
 !/symbols.txt
 .local/
 __pycache__/

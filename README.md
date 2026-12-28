@@ -1,5 +1,17 @@
 ![Flight + Duet on an ESP32-C6. Two peers exchange PING and PONG through shared SRAM.](assets/flight-duet.svg)
 
+<div align="center">
+
+<a href="docs/firstlight/physical-pair.md"><img src="assets/flight-owl.png" width="246" alt="Flight: a red circuit-board owl with electric-blue eyes and a microchip at its heart"></a>
+
+[![Blood 0.0.25](https://img.shields.io/badge/Blood-0.0.25-D63437?style=flat&labelColor=22364C)](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+[![ESP32-C6 · hardware tested](https://img.shields.io/badge/ESP32--C6-hardware%20tested-007663?style=flat&labelColor=22364C)](docs/firstlight/physical-pair.md)
+[![Flight + Duet · 100% of core instructions traced to Blood](https://img.shields.io/badge/Flight%20%2B%20Duet-100%25%20Blood-BA2D2C?style=flat&labelColor=22364C)](docs/firstlight/c6-roots.md#what-changed)
+[![MIT licence](https://img.shields.io/badge/License-MIT-166693?style=flat&labelColor=22364C)](LICENSE)
+[![Support Donnie on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-BA3946?style=flat&labelColor=22364C&logo=kofi&logoColor=white)](https://ko-fi.com/donniefi)
+
+</div>
+
 # esp-blood
 
 **Flight brings it to life. Duet makes it talk.** On a real ESP32-C6, the factory ROM started **Flight** in RAM. Our Blood loader checked, copied and started **Duet**. The board returned two complete Ethernet frames over USB, carrying the UDP payloads `PING` and `PONG`.
