@@ -42,7 +42,18 @@ them. They cannot distinguish stale packets reintroduced under a current tag.
 ## Reproduce
 
 Use the [pinned tools](README.md#reproduce-it) and the [reference builds](station.md).
-For the individual checks from the repository root (fresh output names):
+With the [frame-port](air.md) dependencies, Node.js 24+ and
+`@anomaly/tear` 0.4.0 installed globally, run the [combined replay](../../tooling/check-air.sh)
+with a fresh lowercase alphanumeric tag:
+
+```sh
+bash tooling/check-air.sh pair1 "$BE"
+```
+
+It builds the two reference ELFs once apiece and each new image twice,
+compares all recorded outputs, runs the reference retry checks and exercises
+both new ELFs and the frame-ring property. For the individual checks from
+the repository root (fresh output names):
 
 ```sh
 python3 -B tooling/build-network.py "$BE"
