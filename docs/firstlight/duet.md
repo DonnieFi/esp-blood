@@ -8,6 +8,24 @@ input page, host tick, device, socket, live network or OpenClaw node.
 This is a separate ELF, not a radio driver, a bootable distribution
 or a change to the [board decision](boot-review.md).
 
+## Reproduce all three versions
+
+The [offline replay](../../tooling/check-duet.sh) builds the control,
+the [length-only change](#a-checksum-does-not-establish-the-frame-boundary)
+and the [confirmed version](#a-ticket-can-be-present-without-a-successful-send)
+twice each. It checks every listed output against the matching
+ledger and independent build, then runs the direct, fault, property
+and [original ROM](#cold-reset-not-a-host-jump) checks below.
+Use the pinned [standalone tools](README.md#reproduce-it), GNU patch,
+Unicorn 2.1.4, pyelftools 0.32, esptool 5.7.0, Node.js 24+,
+`@anomaly/tear` 0.4.0 and the unmodified [C6 rev0 ROM ELF](rom.md).
+Choose a fresh lowercase alphanumeric tag.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-duet.sh lab1 "$BE" "$ROM_ELF"
+```
+
 ## Build and inspect
 
 Use the [pinned tools](README.md#reproduce-it), GNU patch and the
