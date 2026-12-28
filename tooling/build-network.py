@@ -31,8 +31,13 @@ def lower(rt, directory, entry, front):
     run("blood", "check", cwd=directory)
     run("blood", "build", entry, "--release", "--emit", "ir", "--target",
         "wasm32-unknown-unknown", "-o", front, cwd=directory)
-    shard, = (p for p in front.glob("*-shard_*.ll")
-              if re.fullmatch(r"[0-9]+-shard_[0-9]+\.ll", p.name))
+    modules = [retarget(rt, p) for p in sorted(front.glob("*-shard_*.ll"))
+               if re.fullmatch(r"[0-9]+-shard_[0-9]+\.ll", p.name)]
+    check(modules, "missing numbered Blood shard")
+    return modules
+
+
+def retarget(rt, shard):
     ir, _, _ = rt.retarget_blood_shard(
         shard.read_text(), is_user_shard=True, tiering="flash", iram_patterns=[],
         flash_patterns=[], noinline_patterns=[], hot_funcs=[], cold_funcs=[],
@@ -64,10 +69,15 @@ def memory(ir, roots):
     return ir
 
 
-def constants(ir, front):
+def single_entry(modules, entry):
+    result, = [(i, m) for i, text in enumerate(modules) for m in re.finditer(entry, text)]
+    return result
+
+
+def constants(modules, front):
     # Import only the four generated IP/MAC constants, not any host runtime.
-    expected = [line.replace("available_externally ", "") for line in ir.splitlines()
-                if re.match(r"^@qconst_val_[0-9a-f]{32} = available_externally ", line)]
+    expected = {line.replace("available_externally ", "") for ir in modules for line in ir.splitlines()
+                if re.match(r"^@qconst_val_[0-9a-f]{32} = available_externally ", line)}
     shapes = [f"hidden constant [{n} x i8] {value}, align 1"
               for n in [4, 6] for value in ["zeroinitializer", 'c"' + r"\FF"*n + '"']]
     check(sorted(s.split(" = ")[1] for s in expected) == sorted(shapes), "wrong constants")
@@ -75,16 +85,18 @@ def constants(ir, front):
     actual = [s for file in front.glob("*-const_shard_*.ll") for s in file.read_text().splitlines()
               if s.partition(" ")[0] in names]
     check(len(names) == 4 and sorted(actual) == sorted(expected), "constant definition mismatch")
-    return "\n".join(ir.splitlines()[1:3] + sorted(actual)) + "\n"
+    return "\n".join(modules[0].splitlines()[1:3] + sorted(actual)) + "\n"
 
 
-def snapshot():
+def snapshot(station):
     src = supervised["SOURCE"]
     sources = [*sorted(ETHER.glob("*.blood")), *sorted(MOVES.glob("*.blood")), ETHER / "support.ll",
                *sorted((ETHER / "start").glob("*.blood")), src / "control.ll", ROOT / "docs/firstlight/provenance.json",
                *sorted(standalone["MACHINE"].glob("*.blood")), standalone["TARGET"], base["ABI"] / "ram.ld",
                *(Path(m["__file__"]) for m in (supervised, standalone, base)), Path(__file__).resolve(),
                ROOT / "tooling/network_ledger.py", ROOT / "tooling/elf_ledger.py"]
+    if station:
+        sources.append(ROOT / "runtime/station/client.blood")
     return {p: digest(p) for p in sources}
 
 
@@ -100,7 +112,7 @@ def abi(ir):
         check(ir.count(expected) == 1, "bad network IR ABI: " + expected)
 
 
-def prepare(rt, upstream, out, captured):
+def prepare(rt, upstream, out, captured, station):
     stage = out / "ws"
     net, ether, moves = stage / "blood_net", stage / "ether", out / "moves"
     reset = out / "source"
@@ -125,13 +137,34 @@ def prepare(rt, upstream, out, captured):
         stage_file(ETHER / "start" / f"{stem}.blood", reset / f"{stem}.blood")
     roots = {"_start": supervised["lower"](rt, out, "supervised.reset.main", "_start", ".text.start"),
              "trap": standalone["compile_root"](rt, out, *standalone["ROOTS"][2])}
-    app = lower(rt, ether, "ether.main", out / "app-ir")
-    entry, = re.finditer(r"(?m)^define hidden fastcc noundef i8 (@blood\$ether_ether\.main\$[0-9a-f]{32})\(\) [^{}\n]*\{", app)
-    roots["esp_app_main"] = entry[1]
+    if station:
+        stage_file(ROOT / "runtime/station/client.blood", ether / "client.blood")
+    name = "ether.client.main" if station else "ether.main"
+    modules = lower(rt, ether, name, out / "app-ir")
+    check(len(modules) == (4 if station else 1), "unreviewed shard layout")
+    entry = r"(?m)^define hidden fastcc noundef i8 (@blood\$ether_" + re.escape(name) + r"\$[0-9a-f]{32})\(\) [^{}\n]*\{"
+    index, match = single_entry(modules, entry)
+    roots["esp_app_main"] = match[1]
     header = 'define dso_local zeroext i8 @esp_app_main() minsize noinline nounwind section ".flash.text" align 2 {'
-    (out / "ether.ll").write_text(app[:entry.start()] + header + app[entry.end():])
-    (out / "globals.ll").write_text(constants(app, out / "app-ir"))
-    (out / "moves.ll").write_text(memory(lower(rt, moves, "moves.main", out / "moves-ir"), roots))
+    app = modules[index]
+    modules[index] = app[:match.start()] + header + app[match.end():]
+    (out / "globals.ll").write_text(constants(modules, out / "app-ir"))
+    if station:
+        # Only numbered user modules, including cross-shard Blood monomorphizations.
+        files = []
+        for i, ir in enumerate(modules):
+            functions = re.findall(r"(?m)^define .*?@([^ (]+)\(", ir)
+            check(functions and all(fn == "esp_app_main" or fn.startswith((
+                "blood$ether_ether.", "blood$blood_net_blood_net.", "blood$std.Eq_for_slice_T_",
+                "blood$std.Eq_for_u8_", "blood$std.slice.eq_", "blood$std.slice_eq_nonempty_"))
+                for fn in functions), "unapproved user definition")
+            files.append(f"part-{i}.ll")
+            (out / files[-1]).write_text(ir)
+        run("llvm-link", *files, "-S", "-o", "ether.ll", cwd=out)
+    else:
+        (out / "ether.ll").write_text(modules[0])
+    loops, = lower(rt, moves, "moves.main", out / "moves-ir")
+    (out / "moves.ll").write_text(memory(loops, roots))
     (out / "target.ll").write_text(adapt(standalone["TARGET"], ("16384", "131072")))
     (out / "ram.ld").write_text(adapt(base["ABI"] / "ram.ld",
         ("LENGTH = 64K", "LENGTH = 192K"), ("ram) + 48K,", "ram) + 64K,"), ("ram) + 48K (NOLOAD)", "ram) + 64K (NOLOAD)"),
@@ -139,9 +172,11 @@ def prepare(rt, upstream, out, captured):
     return roots, pins
 
 
-def build(upstream, name):
-    check(re.fullmatch(r"network(?:-[0-9a-z]+)*", name), "invalid output name")
-    captured = snapshot()
+def build(upstream, name, station):
+    prefix = "station" if station else "network"
+    name = name or prefix
+    check(re.fullmatch(prefix + r"(?:-[0-9a-z]+)*", name), "invalid output name")
+    captured = snapshot(station)
     rt = base["load_retarget"](upstream)
     reference = json.loads((ROOT / "docs/firstlight/provenance.json").read_text())
     check(run("blood", "--version") == reference["blood"], "wrong Blood")
@@ -149,7 +184,7 @@ def build(upstream, name):
         check(reference["tools"][tool] in run(tool, "--version").splitlines(), f"wrong {tool}")
     out = ROOT / ".local" / name
     out.mkdir(parents=True, exist_ok=False)
-    roots, pins = prepare(rt, upstream, out, captured)
+    roots, pins = prepare(rt, upstream, out, captured, station)
     src = supervised["SOURCE"]
     inputs = ["_start.ll", "ether.ll", "trap.ll", "moves.ll", "globals.ll", "target.ll"]
     run("llvm-link", *inputs, src / "control.ll", ETHER / "support.ll", "-o", "linked.bc", cwd=out)
@@ -170,8 +205,10 @@ def build(upstream, name):
     ledger = inspect(out)
     check(all(digest(p) == sha for p, sha in captured.items()), "source changed during build")
     outputs = [*inputs, "ram.ld", "machine.ll", "machine.o", "symbols.txt", "net.map", "disassembly.txt", "net.elf"]
+    outputs.extend(p.name for p in sorted(out.glob("part-*.ll")))
     proof = {
-        "scope": "RV32 offline FIFO probe; no flash image, sockets or radio",
+        "scope": ("RV32 offline station" if station else "RV32 offline FIFO probe")
+                 + "; no flash image, sockets or radio",
         "blood": reference["blood"], "blood-esp": REV, "retarget_sha256": base["RETARGET_SHA"],
         "tools": {tool: reference["tools"][tool] for tool in TOOLS}, "roots": roots, "upstream": pins,
         "link_trace": [trace], "inputs": {str(p.relative_to(ROOT)): sha for p, sha in captured.items()},
@@ -184,6 +221,7 @@ def build(upstream, name):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blood_esp", type=Path)
-    parser.add_argument("--name", default="network", help="fresh network[-tag] under .local")
+    parser.add_argument("--station", action="store_true", help="build the standalone station policy")
+    parser.add_argument("--name", help="fresh network[-tag] or station[-tag] under .local")
     args = parser.parse_args()
-    build(args.blood_esp.resolve(), args.name)
+    build(args.blood_esp.resolve(), args.name, args.station)
