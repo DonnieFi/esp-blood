@@ -1,0 +1,18 @@
+namespace offlineentry
+
+extern service Cpu {
+    fn stack(top: u32, bytes: u32) -> () = "__blood_c6_stack"
+}
+
+extern service Application {
+    fn enter() -> u8 = "esp_app_main"
+}
+
+pub fn main() -> u8 {
+    provide { offlineentry.Cpu, offlineentry.Application } {
+        Cpu.stack(0x4081_0000, 16384)
+        let _ = Application.enter()
+        while true {}
+        0
+    }
+}

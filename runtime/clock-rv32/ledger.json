@@ -1,0 +1,110 @@
+{
+  "scope": "Offline machine-mode clock probe, not a hardware or radio result.",
+  "blood": "blood 0.0.25 (store vintage #e480e909)",
+  "blood-esp": "39098ca5f6d9c5b92ae1b49b77b263cda110ee06",
+  "tools": {
+    "llvm-link": "Debian LLVM version 19.1.7",
+    "opt": "Debian LLVM version 19.1.7",
+    "llc": "Debian LLVM version 19.1.7",
+    "llvm-nm": "Debian LLVM version 19.1.7",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "llvm-objdump": "Debian LLVM version 19.1.7"
+  },
+  "ledger": {
+    "rx": 312,
+    "bytes": {
+      "blood_root": 154,
+      "glue": 0,
+      "assembly": 0,
+      "c_runtime": 0,
+      "vendor": 0,
+      "unknown": 0,
+      "alignment": 54,
+      "blood_reset": 36,
+      "blood_counter": 12,
+      "blood_irq": 32,
+      "blood_irq_abi": 24
+    },
+    "ranges": [
+      [
+        "0x40800000",
+        36,
+        "blood_reset"
+      ],
+      [
+        "0x40800024",
+        154,
+        "blood_root"
+      ],
+      [
+        "0x408000be",
+        12,
+        "blood_counter"
+      ],
+      [
+        "0x408000ca",
+        54,
+        "alignment"
+      ],
+      [
+        "0x40800100",
+        10,
+        "blood_irq_abi"
+      ],
+      [
+        "0x4080010a",
+        22,
+        "blood_irq"
+      ],
+      [
+        "0x40800120",
+        14,
+        "blood_irq_abi"
+      ],
+      [
+        "0x4080012e",
+        10,
+        "blood_irq"
+      ]
+    ]
+  },
+  "sources": {
+    "firmware/firstlight-abi/ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+    "runtime/clock-rv32/cycle/counter.blood": "ef0b0de9ad274f5f152e0dfc05b2b9fab2e53e57035e47bde8c57c64da1a4ffc",
+    "runtime/clock-rv32/cycle/package.blood": "4068e02b5a5cbc4af8b6302a89fefed0823ce1fc6f0b496f8dc9199aab1e34f7",
+    "runtime/clock-rv32/irq/main.blood": "8b46cc930fcf64eaf98c99dcb3db2a540d36e6b942e3b8c4c5bdb747082b3653",
+    "runtime/clock-rv32/irq/package.blood": "6a7f2b76d836a451bf2149773ae6492cbbb4ce39f25904f9ccae02dfa17cca64",
+    "runtime/clock-rv32/reset/main.blood": "b7adf82e581204166bde99dbe437985fb7b565ae9eaedd35b73b2f06b91f353e",
+    "runtime/clock-rv32/reset/package.blood": "9a201e52a6214b2d33cc2d3606da2d5dd488eba68663f91fb6a2c1904a93d0bf",
+    "runtime/main.blood": "25dd2bfe27243dedebf4f874aed83e49ae8c605220e3c33cec585d801abbbd2f",
+    "runtime/package.blood": "1e259a7462a8e8fa9b551772aa1fdc2057c0c495a849a73aa937dfc8ced49288",
+    "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
+    "tooling/build_c6roots.py": "d0ebca2e90add74921f09cff38dfdf07da7961d267a8323ad0bf41aa48b28e14",
+    "tooling/c6target/main.blood": "173cffd3c155d653c2436bbd216ecd0a70478fbe3adff222eb4c003b92a809b9",
+    "tooling/c6target/package.blood": "3c05fe460c59d2fc2b53cfb03882989d555f006d9a4ff41e41eb5309a132c16e",
+    "tooling/clock_roots.py": "8fdf38304efdffa8cd6e428dfa97a1398afa1a3daa441472c896029b9b399630"
+  },
+  "sha256": {
+    "reset.ll": "178f60cd99f04945bb1a3735068292b0bd0578a450b0226bc2f84565d36d3276",
+    "esp_app_main.ll": "be1e6b7ca1ea994ec194c16940e1946ac63ed3a8d509b8a6d3ea76b767df95f1",
+    "cycle.ll": "cffdb51abedc67d0c2783236bffb8d80dd058e2a260d851af827412664efebea",
+    "irq.ll": "2b929bb7cc3b41f56c16c8ee2d9f476173a893e1c805a675e5d927bc8cef9fd4",
+    "_start.ll": "3e0bc433eec76051960e817c3496b7847393c738cdc3e49e47d3e531c4c9929f",
+    "irq-raw.ll": "3b2cbb49a31a753c15ba68a242495e6247fc09c71e9d24aa98ac2eea79602571",
+    "irq-abi.ll": "3576bca55f626058435b7e92a6fcd65d79c7f54d7621076cecba7e82adf057d2",
+    "cycle-raw.ll": "9e80890abb5d6678e0ef97e2476d0cc5be7c6ac3edd61addc45dc9d26421dbdd",
+    "cycle-abi.ll": "531387bba5a830c2f81f356be38a7b6d1bbaa6ce4fb8982d1bad919538a142ab",
+    "ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+    "linked.bc": "924091858af37fdfacef4b6f9eca465a8f6a1100e249c394fa5db416c107b40a",
+    "machine.ll": "3c324dc20824b8c4e0158d066f9f93dcbb10ad1737fe3e1dc045e3a0a51580e8",
+    "raw.mir": "5aa184734ba3548b4407ab6878b08a4fd38a8130cc1ef7f0b6b7653dfcb88f9d",
+    "selected.mir": "3f0a3f5a06bdc5862ea53dd63c38ccccd56f5b721d40f373da65ef643885a46c",
+    "relaxed.mir": "20c43094d2a131330b76846a8ac362d2d4ea529802a21b2676198d6af4f0147e",
+    "direct.mir": "4d5cd1e145f9292256d726bc65fe605d99f9e4306be1ba8d1cef161114f518cf",
+    "selected.o": "3140b36ccd72e0d9981105e194f839bf17f0db039c0bbb8cd911f745775bb05f",
+    "machine.o": "a4eec61fea268d608f0d26d937e96aff8cfcdd193d886d05bd16c69a43a50878",
+    "clock.map": "73ea83b2cf536ecd0ec0f1d8f7c15b60482a0a397c0e6a1ee4f615170109fe66",
+    "clock.elf": "a15642755a01620f2a0bbc2a56abb236292e9095879a6e2d57bf99f58b93d862",
+    "disassembly.txt": "20ac9ad2f16dce6094eb60d8b671b33ff93d4675ff42e18e84eb415f39f40854"
+  }
+}

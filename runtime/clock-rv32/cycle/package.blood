@@ -1,0 +1,6 @@
+Package {
+    name: "clockcounter"
+    version: "0.1.0"
+    entry: "clockcounter.main"
+    ffi: Ffi { symbols: ["__blood_c6_read"] }
+}

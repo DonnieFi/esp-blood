@@ -1,0 +1,21 @@
+namespace clockcounter
+
+extern service Cpu {
+    fn read(csr: u16) -> u32 = "__blood_c6_read"
+}
+
+priv const CYCLEH: u16 = 0xc80
+priv const CYCLE: u16 = 0xc00
+
+pub fn cycle_hi() -> u32 needs { Cpu } {
+    Cpu.read(CYCLEH)
+}
+
+pub fn cycle_lo() -> u32 needs { Cpu } {
+    Cpu.read(CYCLE)
+}
+
+// Frontend reachability only. Only the two named C ABI exports are retained.
+pub fn main() -> u8 {
+    provide { clockcounter.Cpu } { if cycle_hi() == cycle_lo() { 0 } else { 1 } }
+}

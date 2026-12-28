@@ -75,6 +75,11 @@ priv fn specialize(op: str, signature: str, raw: str) -> Primitive {
             assert signature == "void (i16, i8)" && args.len() == 2
             let field = checked_u8(args[1], 31)
             name = "${MARK}clear.${csr}.${field}"
+        } else if op == "set_mask" || op == "clear_mask" {
+            assert signature == "void (i16, i32)" && args.len() == 2
+            param = "i32"
+            operand = args[1].clone()
+            name = "${MARK}${op}.${csr}"
         } else if op == "write" {
             assert signature == "void (i16, i32, i8)" && args.len() == 3
             let value = typed(args[1], "i32 ")
@@ -152,6 +157,11 @@ priv fn select(marker: str, input: str) -> str {
         let field = number(ty[2], 31)
         return "    $$x0 = CSRRCI ${csr}, ${field}"
     }
+    if op == "set_mask" || op == "clear_mask" {
+        assert ty.len() == 2 && input.starts_with("%")
+        let insn = if op == "set_mask" { "CSRRS" } else { "CSRRC" }
+        return "    $$x0 = ${insn} ${csr}, ${input}"
+    }
     if op == "write" || op == "zero" {
         assert ty.len() == 3
         assert (op == "write" && input.starts_with("%")) || (op == "zero" && input.is_empty())
@@ -189,7 +199,7 @@ priv fn early(mir: str) -> str {
         }
         if line.starts_with(call) {
             let marker = line.split(call)[1].split(",")[0].clone()
-            if marker.starts_with("write.") {
+            if marker.starts_with("write.") || marker.starts_with("set_mask.") || marker.starts_with("clear_mask.") {
                 assert pending_copy.starts_with("    $$x10 = COPY %") && line.contains(", implicit $$x10,")
                 let src = pending_copy.split(" COPY ")[1]
                 out.push(select(marker, src))

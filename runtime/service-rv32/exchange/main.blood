@@ -1,0 +1,9 @@
+namespace offlineexchange
+
+// The Unicorn fixture can replace the A0 value at this ABI boundary.
+// Without the fixture, this is simply an identity, not an I/O service.
+@inline(never)
+pub fn exchange(reply: u32) -> u32 { reply }
+
+// Frontend reachability only; this root is discarded before object emission.
+pub fn main() -> u8 { exchange(0).to_u8() }

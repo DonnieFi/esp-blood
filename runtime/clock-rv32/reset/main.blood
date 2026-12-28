@@ -1,0 +1,29 @@
+namespace tickentry
+
+// The offline clock trial starts in machine mode with interrupts masked.
+extern service Cpu {
+    fn stack(top: u32, bytes: u32) -> () = "__blood_c6_stack"
+    fn enable(csr: u16, mask: u32) -> () = "__blood_c6_set_mask"
+    fn write(csr: u16, value: u32, checkpoint: u8) -> () = "__blood_c6_write"
+}
+
+extern service Application {
+    fn enter() -> u8 = "esp_app_main"
+}
+
+priv const MSTATUS: u16 = 0x300
+priv const MIE: u16 = 0x304
+priv const MTVEC: u16 = 0x305
+priv const VECTOR: u32 = 0x4080_0100
+
+pub fn main() -> u8 {
+    provide { tickentry.Cpu, tickentry.Application } {
+        Cpu.stack(0x4081_0000, 16384)
+        Cpu.write(MTVEC, VECTOR, 0)
+        Cpu.enable(MIE, 1 << 7)
+        Cpu.enable(MSTATUS, 1 << 3)
+        let _ = Application.enter()
+        while true {}
+        0
+    }
+}

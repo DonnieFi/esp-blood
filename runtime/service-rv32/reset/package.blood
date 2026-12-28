@@ -1,0 +1,6 @@
+Package {
+    name: "offlineentry"
+    version: "0.1.0"
+    entry: "offlineentry.main"
+    ffi: Ffi { symbols: ["__blood_c6_stack", "esp_app_main"] }
+}

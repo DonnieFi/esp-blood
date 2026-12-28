@@ -1,5 +1,11 @@
 # RV32 clock and trap probe — offline only
 
+The [Blood-source version](clock-rv32/README.md) replaces the assembly
+entry, counter reads and trap handler, including machine interrupt return.
+It replays the tests below against the reference and two independent builds.
+
+## Original control
+
 From the repository root, use the [First Light tool versions and local
 blood-esp checkout](../docs/firstlight/README.md#reproduce-it):
 

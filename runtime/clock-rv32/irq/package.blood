@@ -1,0 +1,6 @@
+Package {
+    name: "irq"
+    version: "0.1.0"
+    entry: "irq.main"
+    ffi: Ffi { symbols: ["__blood_c6_read", "__blood_c6_snapshot", "__blood_c6_clear_mask", "__blood_c6_resume"] }
+}

@@ -1,0 +1,8 @@
+Package {
+    name: "tickentry"
+    version: "0.1.0"
+    entry: "tickentry.main"
+    ffi: Ffi { symbols: [
+        "__blood_c6_set_mask", "__blood_c6_write", "__blood_c6_stack", "esp_app_main"
+    ] }
+}

@@ -1,5 +1,8 @@
 # Offline radio queue
 
+The [Blood-source service replay](../service-rv32/README.md) replaces
+the assembly entry and callback. The original control follows.
+
 With the [First Light toolchain and local blood-esp checkout](../../docs/firstlight/README.md#reproduce-it),
 run from the repository root:
 

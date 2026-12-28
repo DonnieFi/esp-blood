@@ -1,5 +1,8 @@
 # Progress supervisor · offline only
 
+The [Blood-source service replay](../service-rv32/README.md) replaces
+the assembly entry and exchange. The original control follows.
+
 From the repository root with the [First Light toolchain and local
 blood-esp checkout](../../docs/firstlight/README.md#reproduce-it):
 

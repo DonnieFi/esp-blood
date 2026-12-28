@@ -1,0 +1,6 @@
+// Staged into the ether package by the network builders, not part of clockprobe.
+Package {
+    name: "ether"
+    version: "0.1.0"
+    caps: []
+}

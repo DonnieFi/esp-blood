@@ -1,0 +1,32 @@
+namespace irq
+
+extern service Machine {
+    fn read(csr: u16) -> u32 = "__blood_c6_read"
+    fn snapshot(csr: u16, register: u8, checkpoint: u8) -> () = "__blood_c6_snapshot"
+    fn clear(csr: u16, mask: u32) -> () = "__blood_c6_clear_mask"
+    fn resume() -> () = "__blood_c6_resume"
+}
+
+priv const MCAUSE: u16 = 0x342
+priv const MEPC: u16 = 0x341
+priv const MIE: u16 = 0x304
+priv const TIMER: u32 = 0x80000007
+priv const MTIE: u32 = 0x80
+priv const T0: u8 = 5
+priv const T1: u8 = 6
+priv const FAULT_PARK: u8 = 2
+
+pub fn main() -> () {
+    provide { irq.Machine } {
+        if Machine.read(MCAUSE) == TIMER {
+            // Mask the timer IRQ once; preserve unrelated enable bits.
+            Machine.clear(MIE, MTIE)
+        } else {
+            Machine.snapshot(MCAUSE, T0, 0)
+            Machine.snapshot(MEPC, T1, FAULT_PARK)
+            while true {}
+        }
+        // Only a handled timer can reach the machine interrupt return.
+        Machine.resume()
+    }
+}

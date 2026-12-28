@@ -1,0 +1,136 @@
+{
+  "scope": "Offline queue and progress supervisor. Scripted callback inputs, no actual driver.",
+  "blood": "blood 0.0.25 (store vintage #e480e909)",
+  "blood-esp": "39098ca5f6d9c5b92ae1b49b77b263cda110ee06",
+  "tools": {
+    "llvm-link": "Debian LLVM version 19.1.7",
+    "opt": "Debian LLVM version 19.1.7",
+    "llc": "Debian LLVM version 19.1.7",
+    "llvm-nm": "Debian LLVM version 19.1.7",
+    "ld.lld": "Debian LLD 19.1.7 (compatible with GNU linkers)",
+    "llvm-objdump": "Debian LLVM version 19.1.7"
+  },
+  "sources": {
+    "firmware/firstlight-abi/ram.ld": "e29480d31649952e4a1fa7c6c33d6f31c284f55cac3e52d91a4f01c9bd99a5aa",
+    "runtime/clock-rv32/ledger.json": "d5fa073e846dc6ba3bc707fd679c9066ca2dd9a3c4e62ccf82bef70f9b481c65",
+    "runtime/health/main.blood": "79f5d92edf9da5220f0bf40300def30d8606b441f2d43e7211df470ac5dc9b9c",
+    "runtime/health/package.blood": "32550f64b6b3d431449f957daad677d24a713bb053c72ce7c33031e18027a5e2",
+    "runtime/health/supervisor.blood": "1f946389208c7975695b2879c1c86ed7c52323bfebe73db8f8452431463962c6",
+    "runtime/health/supervisor_tests.blood": "14a7a953ea8c479260c05666e3d4063c1016c81e7477e3164b02749f1030de36",
+    "runtime/queue/main.blood": "aea99bb6753dcda2d486af827f58be83b0733f3cb694344a216a2721bb712ac2",
+    "runtime/queue/package.blood": "0c321cc237d623cfd27fa180f5c9607152cbb7e0ddb27ae7281c316bec641a8f",
+    "runtime/service-rv32/exchange/main.blood": "e1f5f59fca106da3c4fc1250ac7a8524b4ad17f1fe5f278c7ae540350da52cf3",
+    "runtime/service-rv32/exchange/package.blood": "d6f2348d70baca3a895f308ba39bc4be1971b269fa511e8ef54b3ff1dbe22302",
+    "runtime/service-rv32/reset/main.blood": "c3319b83f438bd00ffac4bc99b21bea257c31045bca672386c9ef82e0be5b3c7",
+    "runtime/service-rv32/reset/package.blood": "13389f63e365e824142dab82e821af9668284ae5225d560216bd246d74e4f2fd",
+    "tooling/build-standalone.py": "bf00f2b3bdf17b68185c50a5f8110a79427026b3eeeec14efb822a83b5eb3afe",
+    "tooling/build_c6roots.py": "d0ebca2e90add74921f09cff38dfdf07da7961d267a8323ad0bf41aa48b28e14",
+    "tooling/c6target/main.blood": "173cffd3c155d653c2436bbd216ecd0a70478fbe3adff222eb4c003b92a809b9",
+    "tooling/c6target/package.blood": "3c05fe460c59d2fc2b53cfb03882989d555f006d9a4ff41e41eb5309a132c16e",
+    "tooling/clock_roots.py": "8fdf38304efdffa8cd6e428dfa97a1398afa1a3daa441472c896029b9b399630",
+    "tooling/service_roots.py": "d20a919cdaaa4d3189f2a6cbc26d12cb448308a6debc903d4e38eac0305a4d36"
+  },
+  "shared": {
+    "_start.ll": "d38eed90e48aee8550bcd855645cc83395b24e4dc206eee55f70b30835930624",
+    "reset.ll": "cfeaae4e77a5b4470d223b51549e281c62debca8529ce84fb3f54ce2607a0a7a",
+    "reset-opt.ll": "725b9a1dc6de8119febc8189c4cc9c3621d792194c1482ca015ef712ec315c52",
+    "raw.mir": "b6a29de7998fea684e51e64bfedd784330eecf30e0b5fabf64f321312dbeb6ff",
+    "selected.mir": "b6a29de7998fea684e51e64bfedd784330eecf30e0b5fabf64f321312dbeb6ff",
+    "relaxed.mir": "37ac549e99d33cc63e7da098d2fa463e91cc18148455bdaff878ceeeaaf4159d",
+    "direct.mir": "0e2e2d4befc00d080b10082e4b48d79ed450d6f9a7b57725ec2afb2866bf8b98",
+    "reset-selected.o": "0cfe84a7026a343da079e5b9945b8a2be69c74416b05054f12fa806523e234ab",
+    "reset.o": "40f35cee59135f15c4ef139906e991f16fabdda498de84e484fceae020ed2c2d",
+    "exchange-raw.ll": "d71b23ddf18f24929f686bec9a1fc2ebbd405036e1e91ad60318bb15123de097",
+    "exchange.ll": "f295b312b41c2eb9171bb12dde9869eb7d14fe921b40029f24d5433225142523",
+    "exchange-opt.ll": "9234ac2d823cd4ac794c1294c0e0c7a47ccaf6c13fd59efb23f12124cc503c5c",
+    "exchange.o": "caff59a96af4df76a9cdc3bca3580d504557b14295083cd7a03b6199046bb1ac"
+  },
+  "profiles": {
+    "queue": {
+      "ledger": {
+        "rx": 382,
+        "bytes": {
+          "blood_root": 370,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 0,
+          "blood_reset": 10,
+          "blood_callback": 2
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            10,
+            "blood_reset"
+          ],
+          [
+            "0x4080000a",
+            370,
+            "blood_root"
+          ],
+          [
+            "0x4080017c",
+            2,
+            "blood_callback"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.o": "40f35cee59135f15c4ef139906e991f16fabdda498de84e484fceae020ed2c2d",
+        "app.o": "c19ebd9ff2adb6b82c34fd7274869afb953a59deac1832e0cc568ede4364023b",
+        "exchange.o": "37c533eda489fe0c6bac816e048d7db70f5dab26d80c6854343fc3a978cc82a3",
+        "esp_app_main.ll": "d56963e8da34a914070b592b5ae34cc54d4e48d99380fe3b6d02502c56fd4ce3",
+        "app-opt.ll": "107f1c8bff3cdc673a5d5b3ffc49a9e7bef118834b2acc7e18ecb44ea7c700b7",
+        "queue.map": "35b65aef4b1b9c313f2c07345107f0369866fdfd32a6255d6af1a9dc68e8fedc",
+        "queue.elf": "8352ea2479de1cf3c73fb364d6db32870c16b8abc60629093f684d6c6f823d78",
+        "disassembly.txt": "db1a3ce036848524e0eafbc9e8bd533ca8cf42c1da59db6be2a548ba91f42dc1"
+      }
+    },
+    "health": {
+      "ledger": {
+        "rx": 522,
+        "bytes": {
+          "blood_root": 510,
+          "glue": 0,
+          "assembly": 0,
+          "c_runtime": 0,
+          "vendor": 0,
+          "unknown": 0,
+          "alignment": 0,
+          "blood_reset": 10,
+          "blood_callback": 2
+        },
+        "ranges": [
+          [
+            "0x40800000",
+            10,
+            "blood_reset"
+          ],
+          [
+            "0x4080000a",
+            510,
+            "blood_root"
+          ],
+          [
+            "0x40800208",
+            2,
+            "blood_callback"
+          ]
+        ]
+      },
+      "sha256": {
+        "reset.o": "40f35cee59135f15c4ef139906e991f16fabdda498de84e484fceae020ed2c2d",
+        "app.o": "53e07a1757ff679ccc9a158ec09389f4a8565fe918fea756a3a43db220702b31",
+        "exchange.o": "14d11f8e46ab7d7f30668a368e9d278fbc1c13a0eeb3e85c68cef77e69d7782d",
+        "esp_app_main.ll": "5e4617af3306220c4f1bb4978db3bec2740546a1d04670b6badc04644f02c39c",
+        "app-opt.ll": "e086a0f752ace11fc40fe54cf33b614ad63e9ff9d31a7af3ffce4dd1300023a6",
+        "health.map": "7f678919a7b4d72f07a69339de917e69da044ac5973decec062308c00d144402",
+        "health.elf": "9450654282aa1a4bee9dc507b8d66c7bc30f327bf2cf3a07d4c45c3aa6dc9527",
+        "disassembly.txt": "f71929d4ac65a106efaf11a32c783a5e0357543094e209301f098ff139a54c80"
+      }
+    }
+  }
+}
