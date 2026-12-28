@@ -3,7 +3,7 @@ from struct import pack, unpack_from
 
 from duet_contract import A0, PC, SP, check, rv, uc
 from firstlight_rv32 import END
-from flight_contract import APP, BASE, HEADER, RO, SIZE, SOURCE, TEXT, TOP, WORDS
+from flight_contract import APP, BASE, HEADER, RO, SOURCE, TEXT, TOP, WORDS
 from startup import verify as startup
 from supervised_cpu import core
 
@@ -176,7 +176,7 @@ def exercise(inputs):
               "stores", good.stores, "stack operand span", TOP-good.bottom,
               "route", [hex(pc) for pc in good.route], flush=True)
 
-        def refuse(index, addr, mask, result, stop, *extra):
+        def refuse(index, addr, mask, result, stop, *extra, fill=fill):
             edits = [(index, addr, mask), *extra]
             seen = execute(inputs, edits=edits, fill=fill)
             check((seen.result, seen.index, seen.stores, seen.loads) ==
@@ -231,8 +231,9 @@ def exercise(inputs):
 
 
 if __name__ == "__main__":
-    from pathlib import Path
     import sys
+    from pathlib import Path
+
     from flight_contract import Inputs
 
     exercise(Inputs(Path(sys.argv[1]), Path(sys.argv[2])))

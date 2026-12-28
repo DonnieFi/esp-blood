@@ -1,8 +1,8 @@
 """Field-level bit sweep and Tear worker for the compiled Flight contract."""
 import gc
 import json
-from pathlib import Path
 import sys
+from pathlib import Path
 
 from duet_contract import check
 from flight_contract import HEADER, Inputs
@@ -38,7 +38,7 @@ def stream(inputs):
         try:
             trial(inputs, *args)
             error = None
-        except Exception as exc:
+        except AssertionError as exc:
             error = repr(exc)
         print(json.dumps([args, error]), flush=True)
         if n % 16 == 0:
