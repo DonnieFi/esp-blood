@@ -35,7 +35,7 @@ def compile_root(rt, out, entry, name, section, align):
     root = re.escape(entry.split(".")[0] + "_" + entry)
     pattern = rf"(?m)^define hidden fastcc noundef i8 (@blood\${root}\$[0-9a-f]{{32}})\(\) [^{{\n]*\{{"
     match, = re.finditer(pattern, ir)
-    if name == "firstlight_body":
+    if name in ("firstlight_body", "claimed_body"):
         result, policy = "i8", "alwaysinline"
     else:
         result, policy = "zeroext i8", "noinline"
@@ -99,6 +99,8 @@ def build(upstream, name, mode):
             (f"machine.{mode}.main", "esp_app_main", ".flash.text", 2),
             ("firstlight.main", "firstlight_body", ".flash.text", 2),
         ]
+    if mode == "timer":
+        entries.insert(2, ("machine.claim.main", "claimed_body", ".flash.text", 2))
     roots = {r[1]: compile_root(rt, out, *r) for r in entries}
     inputs = [f"{s}.ll" for s in roots]
     run("llvm-link", *inputs, TARGET, "-o", "linked.bc", cwd=out)
@@ -146,5 +148,7 @@ if __name__ == "__main__":
                        help="require an input-only GPIO9 handoff")
     modes.add_argument("--claim-boot", dest="mode", action="store_const", const="claim",
                        help="simulate acquiring the exact GPIO9 reset route")
+    modes.add_argument("--timer-boot", dest="mode", action="store_const", const="timer",
+                       help="qualify SYSTIMER before attempting the simulated GPIO9 claim")
     args = parser.parse_args()
     build(args.blood_esp.resolve(), args.name, args.mode)

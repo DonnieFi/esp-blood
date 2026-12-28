@@ -5,6 +5,6 @@ Package {
     ffi: Ffi { symbols: [
         "rv_mask", "rv_clear", "rv_vector", "rv_stack", "rv_enter",
         "rv_cause", "rv_pc", "rv_value",
-        "esp_mmio_read32", "esp_mmio_write32", "firstlight_body"
+        "esp_mmio_read32", "esp_mmio_write32", "firstlight_body", "claimed_body"
     ] }
 }
