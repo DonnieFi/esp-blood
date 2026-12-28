@@ -55,3 +55,4 @@ node_modules/
 !/firmware/flight/ram.ld
 !/docs/firstlight/flight.json
 !/docs/firstlight/witness.json
+!/docs/firstlight/signal.json

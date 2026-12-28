@@ -1,0 +1,87 @@
+namespace supervised
+
+// One SDK handoff observation. No timer update, unlock, feed or pin writes.
+// Even matching fields say nothing about the actual remaining countdown.
+priv const EP: u32 = 0x6000_f000
+
+priv struct Line {
+    index: u32 = 0
+    crc: u32 = 0xffff
+}
+
+// Same single-owner, synchronous cursor contract as the six-byte beacon.
+// Empty at the start, no prior read cursor and room at each byte or flush.
+@inline(never)
+priv fn ready_at(i: u32) -> bool needs { Bus } {
+    if (Bus.read(0x6009_608c) & 3) != 1 || Bus.read(EP + 0x10) != 0 { return false }
+    if i == 0 && (Bus.read(EP + 8) & 8) == 0 { return false }
+    if (Bus.read(EP + 0x2c) & 0xffff) != (1 | (i << 2)) { return false }
+    (Bus.read(EP + 4) & 2) != 0
+}
+
+@inline(never)
+priv fn octet(mut l: Line, b: u32) -> bool needs { Bus } {
+    if l.index >= 52 || !ready_at(l.index) { return false }
+    Bus.write(EP, b)
+    l.index += 1
+    // CRC-16/CCITT-FALSE over the ASCII prefix and fields.
+    if l.index <= 47 {
+        let c = l.crc ^ (b << 8)
+        let n: u32 = 8
+        while n != 0 {
+            let poly: u32 = if (c & 0x8000) != 0 { 0x1021 } else { 0 }
+            c = ((c << 1) & 0xffff) ^ poly
+            n -= 1
+        }
+        l.crc = c
+    }
+    true
+}
+
+@inline(never)
+priv fn digits(mut l: Line, value: u32, width: u32) -> bool needs { Bus } {
+    if width == 0 || width > 8 { return false }
+    let left = width
+    while left != 0 {
+        left -= 1
+        let v = (value >> ((left & 7) << 2)) & 15
+        let base: u32 = if v < 10 { 48 } else { 55 }
+        if !octet(mut l, base + v) { return false }
+    }
+    true
+}
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        if !quiet() || !gates() { return 100 }
+        if (Bus.read(0x600b_0404) & 0x4c5) != 0x4c5 { return 101 }
+        if (Bus.read(0x600b_040c) & 0x7000_0000) != 0 { return 101 }
+        let cause = Bus.read(0x600b_0410) & 63
+        if (cause & 31) != 1 || (Bus.read(0x600b_0980) & 0x0003_0000) != 0 { return 101 }
+        let delay = (Bus.read(0x600b_0834) >> 16) & 3
+        if Bus.read(LOCK) != 0 { return 102 }
+        let ctrl = Bus.read(WDT)
+        let hold = Bus.read(WDT + 4)
+        let prev = Bus.read(LP + 12)
+        let ph = Bus.read(LP + 16)
+        if ph > 0xffff { return 103 }
+        let last = Bus.read(LP + 4)
+        let lh = Bus.read(LP + 8)
+        if lh > 0xffff || Bus.read(LP) != 0 { return 103 }
+        if Bus.read(LP + 12) != prev || Bus.read(LP + 16) != ph { return 103 }
+        if Bus.read(LP + 4) != last || Bus.read(LP + 8) != lh || Bus.read(LP) != 0 { return 103 }
+        if Bus.read(WDT) != ctrl || Bus.read(WDT + 4) != hold || Bus.read(LOCK) != 0 { return 104 }
+        if !quiet() { return 105 }
+        let line = Line {}
+        if !octet(mut line, 70) || !octet(mut line, 76) || !octet(mut line, 50) || !octet(mut line, 58) { return 106 }
+        if !digits(mut line, cause, 2) || !digits(mut line, delay, 1) { return 106 }
+        if !digits(mut line, ctrl, 8) || !digits(mut line, hold, 8) { return 106 }
+        if !digits(mut line, ph, 4) || !digits(mut line, prev, 8) { return 106 }
+        if !digits(mut line, lh, 4) || !digits(mut line, last, 8) { return 106 }
+        let sum = line.crc
+        if !digits(mut line, sum, 4) || !octet(mut line, 10) { return 106 }
+        if line.index != 52 || !ready_at(52) { return 107 }
+        Bus.write(EP + 4, 1)
+        108
+    }
+}

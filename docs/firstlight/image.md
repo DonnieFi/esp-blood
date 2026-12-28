@@ -67,5 +67,5 @@ a disposable synthetic 4 MiB file. Configuration and other data partitions
 stay erased in the model. The source links explain the layout; they are
 not a source-to-binary attestation for the SDK build. No security settings,
 remaining watchdog time, permanent mapping, cold start or real electrical
-state have been established. The [operator recovery gate](boot-review.md#recovery-gate--plan-only)
+state have been established. The [operator recovery gate](boot-review.md#recovery-gate)
 still applies.
