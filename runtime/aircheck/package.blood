@@ -1,0 +1,11 @@
+Package {
+    name: "aircheck"
+    version: "0.1.0"
+    entry: "aircheck.main"
+    caps: []
+    ffi: Ffi { symbols: [
+        "lab_begin", "lab_tick", "lab_complete", "lab_ingress", "wifi_rt_on_event",
+        "wifi_rt_get_mac", "wifi_rt_send_tx", "wifi_rt_poll_rx", "wifi_rt_status",
+        "wifi_rt_now_ms", "wifi_rt_rx_count", "wifi_rt_rx_drops", "wifi_rt_tx_count"
+    ] }
+}

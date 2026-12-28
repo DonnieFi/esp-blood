@@ -1,0 +1,7 @@
+Package {
+    name: "air"
+    version: "0.1.0"
+    entry: "air.main"
+    caps: []
+    ffi: Ffi { symbols: ["esp_mmio_read32", "esp_mmio_write32", "rv_read8", "rv_write8"] }
+}

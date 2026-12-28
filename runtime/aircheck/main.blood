@@ -1,0 +1,44 @@
+namespace aircheck
+
+extern service Calls {
+    fn begin(mode: u32) -> u32 = "lab_begin"
+    fn clock(lo: u32, hi: u32) -> u32 = "lab_tick"
+    fn done(ticket: u32) -> u32 = "lab_complete"
+    fn ingress(@ptr data: [u8], n: u32, ticket: u32) -> u32 = "lab_ingress"
+    fn event(id: i32, @ptr data: [u8], size: u32) -> () = "wifi_rt_on_event"
+    fn mac(@ptr mut dst: [u8]) -> () = "wifi_rt_get_mac"
+    fn send(@ptr data: [u8], n: u32) -> u32 = "wifi_rt_send_tx"
+    fn poll(@ptr mut data: [u8], n: u32) -> u32 = "wifi_rt_poll_rx"
+    fn status() -> u32 = "wifi_rt_status"
+    fn now() -> u64 = "wifi_rt_now_ms"
+    fn count() -> u32 = "wifi_rt_rx_count"
+    fn drops() -> u32 = "wifi_rt_rx_drops"
+    fn sent() -> u32 = "wifi_rt_tx_count"
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { aircheck.Calls } {
+        if Calls.begin(1) != 1 || Calls.status() != 2 { return 1 }
+        let frame: [u8; 64] = [0u8; 64]
+        Calls.mac(mut frame)
+        if frame[0] != 2 || frame[5] != 11 { return 2 }
+        Calls.event(4, frame, 0)
+        if Calls.status() != 0x103 { return 3 }
+        if Calls.clock(7, 1) != 1 || Calls.now() != 0x1_0000_0007 { return 4 }
+        if Calls.clock(8, 0) != 0 { return 5 }
+        frame[63] = 42
+        if Calls.ingress(frame, 64, 1) != 0 { return 6 }
+        frame[63] = 99
+        if Calls.poll(mut frame, 64) != 64 || frame[63] != 42 { return 7 }
+        if Calls.count() != 1 || Calls.drops() != 0 { return 8 }
+        if Calls.send(frame, 64) != 1 || Calls.send(frame, 64) != 0 { return 9 }
+        frame[63] = 100
+        if Calls.begin(1) != 0 { return 12 }
+        if Calls.sent() != 1 || Calls.done(2) != 0 || Calls.done(1) != 1 { return 10 }
+        if Calls.done(1) != 0 { return 13 }
+        Calls.event(5, frame, 0)
+        if Calls.status() != 2 || Calls.send(frame, 64) != 0 { return 11 }
+        0
+    }
+}
