@@ -127,3 +127,70 @@ measurements or a complete peripheral model.
 
 This checkpoint stops **before** reading a flash image. It establishes
 the selected routine, not successful loading or physical boot.
+
+## Reset through the original flash loader to Blood
+
+Continue **the same CPU** from reset through normal flash selection, the
+ROM's actual copy, its final `jalr a5` at 0x4001b1be, and the compiled
+Blood program. Use the two builds from [above](#watchdog-comparison):
+
+```sh
+python3 tests/rom_load.py "$ROM_ELF" \
+  .local/supervised-arrival-rom1/supervised.elf \
+  .local/supervised-owned-rom1/supervised.elf
+```
+
+The [loader test](../../tests/rom_load.py) never loads application bytes into
+SRAM, reprograms PC/SP at the jump or substitutes a ROM call. It checks
+each source read and destination store, ordered rereads and exact contents
+against the [pinned single-segment images](direct.md). Both execute at
+0x40800000 with inherited RA 0x4001b1c0, SP 0x4087e450, GP 0, mstatus 8,
+mie 0 and mtvec 0x40001501. Only after the copy and validation does the
+host change emulator page permissions to RX. That is an observation
+guard, **not** evidence of physical memory protection.
+
+| Program | Flash reads | Copied bytes | Observed app stack | App reads | Result |
+|---|---:|---:|---:|---:|---|
+| Arrival | 351 | 1,296 | 56 B | 18 | Park 16 on cold SYSTIMER |
+| Owned | 2,847 | 11,280 | 104 B | 24 | Park 34 on RTC flashboot |
+
+Each row ran twice (0xa5 and 0x5a SRAM fills). Both executions per row
+require the same ordered peripheral trace, the correct initialized stack
+and **zero application peripheral writes**. The 3,260- and 13,720-event
+loader traces bind controls, flash fetches, digest I/O and payload stores
+and rereads in one stream (direction, address, width, word, issuing PC). The 1,294- and 11,278-byte
+executables each have two additional bytes of segment padding. No app
+preload, time grant, button, LED, SDK stage, radio or network is involved.
+
+### What the model supplies
+
+- [Synthetic peripherals](../../tests/rom_flash.py) respond to wake,
+  write-disable, ID and two status commands. The fixture uses a simulated
+  4 MiB ID, DIO, a ready console and a read-only window. It requires all
+  256 MMU entries cleared, page zero mapped under program control, then
+  all 256 cleared again. The model checks the approved data submitted
+  to the digest peripheral and uses Python's standard `hashlib` on the
+  complete message. No timing, bus arbitration or physical flash behavior
+  is implied. Register references: Espressif v5.5.7
+  [SPI memory](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/register/soc/spi_mem_reg.h),
+  [cache](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/register/soc/extmem_reg.h)
+  and [accelerator](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/register/soc/sha_reg.h).
+- Favorable gate and quiet-interrupt samples, a cold SYSTIMER and
+  **unchanged** modeled RTC CONFIG0 0x13214 (bit 12 set), HOLD 200000,
+  TG0 and TG1 CONFIG0 0x4c000. ROM did not change those words in the
+  observed trace. We did not measure these on a board. The owned
+  program requires 0x12214 and refuses before servicing a watchdog.
+  The earlier [three-frame sessions](owned.md) start under different,
+  synthetic assumptions. They did not happen after this ROM handoff.
+- Six stalls: wake, write-disable, ID, status, cache freeze and invalidate.
+  Each is still polling the corresponding register after a 107,000
+  instruction cap, with at least 512 identical trailing reads, the expected
+  final PC, at most three instructions since the last read, no SRAM
+  payload store or application entry. The cap is not elapsed time, a
+  firmware timeout or a demonstration of watchdog recovery.
+
+**Physical NO-GO.** A vendor reference ELF plus these explicit inputs
+establishes a control path, not the mask revision, reset state, first
+deadline, recovery or electrical behavior of a device. Neither test image
+is a replacement for the installed bootloader. See the
+[physical gate](boot-review.md).

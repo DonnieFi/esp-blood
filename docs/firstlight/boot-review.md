@@ -5,9 +5,12 @@
 **NO-GO for installation.** A separate [single-load experiment](direct.md)
 removes the SDK stage and mailbox from the tested path. The [Blood entry](owned.md)
 uses a pre-arm clock bracket and checks configuration, timing and ownership
-before enabling GPIO8. The host models the initial ROM handoff. A physical
-ROM-to-program handoff and an acceptable inactive watch profile have not
-been established. In fact the C6 flashboot reset default is rejected.
+before enabling GPIO8. Those sessions use a simulated inactive watchdog.
+[Starting from a vendor ROM ELF](rom.md#reset-through-the-original-flash-loader-to-blood),
+the actual RV32 loader copied both probes and jumped to their entry.
+The passive probe stopped on the modeled cold timer, and the LED probe
+rejected the modeled RTC flashboot default without writing peripherals.
+A physical handoff and acceptable inactive profile remain unproved.
 Do not clear it to make the experiment work.
 
 [Counter controls](owned.md#countdown-and-restart-limits) demonstrate why
