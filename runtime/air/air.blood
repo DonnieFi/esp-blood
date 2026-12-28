@@ -1,0 +1,199 @@
+namespace air
+
+// Cooperative RV32 model. One caller at a time, no ISR or vendor callback.
+// The only byte windows are the caller's workspace and a separate test page.
+extern service Mem {
+    fn get(a: u32) -> u32 = "esp_mmio_read32"
+    fn put(a: u32, v: u32) -> () = "esp_mmio_write32"
+    fn byte(a: u32) -> u8 = "rv_read8"
+    fn store(a: u32, v: u8) -> () = "rv_write8"
+}
+
+priv const STATE: u32 = 0x4083_0000
+priv const STATUS: u32 = STATE + 4
+priv const HEAD: u32 = STATE + 8
+priv const COUNT: u32 = STATE + 12
+priv const RX_TOTAL: u32 = STATE + 16
+priv const DROPS: u32 = STATE + 20
+priv const TX_TOTAL: u32 = STATE + 24
+priv const TIME_LO: u32 = STATE + 28
+priv const TIME_HI: u32 = STATE + 32
+priv const RELEASED: u32 = STATE + 36
+priv const PENDING: u32 = STATE + 40
+priv const TX_LEN: u32 = STATE + 44
+priv const AP_COUNT: u32 = STATE + 48
+priv const TX_ERROR: u32 = STATE + 52
+priv const MAC: u32 = STATE + 64
+priv const LENGTH: u32 = STATE + 128
+priv const RX: u32 = STATE + 0x1000
+priv const TX: u32 = STATE + 0x5800
+priv const LIMIT: u32 = 1536
+priv const SLOTS: u32 = 12
+
+// Check actual transfer extent without addition wrap. Callers must own
+// their buffers, which may not alias a live callee frame.
+@overflow(wrap)
+priv fn window(addr: u32, n: u32) -> bool {
+    if n == 0 || n > LIMIT { return false }
+    (addr >= 0x4081_1000 && addr <= STATE - n)
+        || (addr >= 0x4083_6000 && addr <= 0x4083_7000 - n)
+}
+
+@inline(never)
+@overflow(wrap)
+priv fn copy_bytes(dst: u32, src: u32, n: u32) needs { Mem } {
+    let i: u32 = 0
+    while i < n {
+        Mem.store(dst + i, Mem.byte(src + i))
+        i += 1
+    }
+}
+
+@inline(never)
+@overflow(wrap)
+pub fn begin(mode: u32) -> u32 needs { Mem } {
+    // Startup cleared the entire port. Never reset a live ticket epoch.
+    if mode > 1 || Mem.get(STATE) != 0 { return 0 }
+    Mem.put(STATUS, mode << 1)
+    Mem.store(MAC, 2)
+    Mem.store(MAC + 5, (10 + mode).to_u8())
+    Mem.put(STATE, 1)
+    1
+}
+
+@inline(never)
+@overflow(wrap)
+pub fn event(id: u32, data: u32, size: u32) needs { Mem } {
+    // No device payload is dereferenced. These events expose link state only.
+    if Mem.get(STATE) != 1 { return }
+    let s = Mem.get(STATUS)
+    if (s & 2) != 0 {
+        if id == 4 { Mem.put(STATUS, 0x103) }
+        if id == 3 || id == 5 { Mem.put(STATUS, 2) }
+    } else {
+        let count = Mem.get(AP_COUNT)
+        if id == 12 { s = 1 }
+        if id == 13 { s = 0; count = 0 }
+        if id == 14 { count += 1 }
+        if id == 15 && count != 0 { count -= 1 }
+        Mem.put(AP_COUNT, count)
+        Mem.put(STATUS, (s & 1) | ((count & 255) << 8))
+    }
+}
+
+@inline(never)
+@overflow(wrap)
+pub fn tick(low: u32, high: u32) -> u32 needs { Mem } {
+    if Mem.get(STATE) != 1 { return 0 }
+    let before = Mem.get(TIME_HI)
+    if high < before || (high == before && low < Mem.get(TIME_LO)) { return 0 }
+    Mem.put(TIME_LO, low)
+    Mem.put(TIME_HI, high)
+    1
+}
+
+@inline(never)
+pub fn now() -> u64 needs { Mem } {
+    (Mem.get(TIME_HI).to_u64() << 32) | Mem.get(TIME_LO).to_u64()
+}
+
+@inline(never)
+pub fn status() -> u32 needs { Mem } { Mem.get(STATUS) }
+
+@inline(never)
+pub fn mac(dst: u32) needs { Mem } {
+    if Mem.get(STATE) == 1 && window(dst, 6) { copy_bytes(dst, MAC, 6) }
+}
+
+@inline(never)
+pub fn received() -> u32 needs { Mem } { Mem.get(RX_TOTAL) }
+
+@inline(never)
+pub fn dropped() -> u32 needs { Mem } { Mem.get(DROPS) }
+
+@inline(never)
+pub fn sent() -> u32 needs { Mem } { Mem.get(TX_TOTAL) }
+
+// No vendor stack in this model. A nonzero ownership ticket is strictly
+// increasing in one cold session. Publish it only after finishing the copy,
+// also on a discarded frame or a full ring. Zero means no release requested.
+@inline(never)
+@overflow(wrap)
+pub fn receive(src: u32, n: u32, ticket: u32) -> u32 needs { Mem } {
+    if Mem.get(STATE) != 1 { return 0x102 }
+    if ticket != 0 && ticket <= Mem.get(RELEASED) { return 0x102 }
+    let rc: u32 = 0
+    if window(src, n) {
+        let head = Mem.get(HEAD)
+        let count = Mem.get(COUNT)
+        if count >= SLOTS || head >= SLOTS {
+            Mem.put(DROPS, Mem.get(DROPS) + 1)
+            rc = 0x101
+        } else {
+            let slot = (head + count) % SLOTS
+            copy_bytes(RX + slot * LIMIT, src, n)
+            Mem.put(LENGTH + slot * 4, n)
+            Mem.put(COUNT, count + 1)
+            Mem.put(RX_TOTAL, Mem.get(RX_TOTAL) + 1)
+        }
+    }
+    if ticket != 0 { Mem.put(RELEASED, ticket) }
+    rc
+}
+
+@inline(never)
+@overflow(wrap)
+pub fn poll(dst: u32, cap: u32) -> u32 needs { Mem } {
+    if dst == 0 || cap == 0 { return 0 }
+    let count = Mem.get(COUNT)
+    let slot = Mem.get(HEAD)
+    if count == 0 || count > SLOTS || slot >= SLOTS { return 0 }
+    let n = Mem.get(LENGTH + slot * 4)
+    if n == 0 || n > LIMIT { return 0 }
+    if n > cap { n = cap }
+    if !window(dst, n) { return 0 }
+    copy_bytes(dst, RX + slot * LIMIT, n)
+    Mem.put(HEAD, (slot + 1) % SLOTS)
+    Mem.put(COUNT, count - 1)
+    n
+}
+
+@inline(never)
+@overflow(wrap)
+pub fn send(src: u32, n: u32) -> u32 needs { Mem } {
+    if (Mem.get(STATUS) & 1) == 0 || n < 14 || !window(src, n) { return 0 }
+    if Mem.get(PENDING) != 0 || Mem.get(TX_ERROR) != 0 { return 0 }
+    let previous = Mem.get(TX_TOTAL)
+    if previous == 0xffff_ffff { return 0 }
+    copy_bytes(TX, src, n)
+    Mem.put(TX_LEN, n)
+    Mem.put(TX_TOTAL, previous + 1)
+    Mem.put(PENDING, previous + 1)
+    1
+}
+
+@inline(never)
+pub fn complete(ticket: u32) -> u32 needs { Mem } {
+    if ticket == 0 || Mem.get(PENDING) != ticket { return 0 }
+    Mem.put(TX_LEN, 0)
+    Mem.put(PENDING, 0)
+    1
+}
+
+// Only for frontend reachability. No app or caller from this root is linked.
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { air.Mem } {
+        let n = Mem.get(0x4083_6000)
+        let p = Mem.get(0x4083_6004)
+        let q = Mem.get(0x4083_6008)
+        let result = begin(n)
+        event(n, p, q)
+        mac(p)
+        result += tick(p, q)
+        result += (now() & 255).to_u32() + status()
+        result += receive(p, n, q) + poll(q, n) + send(p, n) + complete(n)
+        result += received() + sent() + dropped()
+        (result & 255).to_u8()
+    }
+}

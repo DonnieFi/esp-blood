@@ -37,3 +37,4 @@ node_modules/
 !/docs/firstlight/direct-inherited.json
 !/firmware/relay/ram.ld
 !/docs/firstlight/relay.json
+!/docs/firstlight/air.json
