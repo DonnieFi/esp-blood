@@ -1,0 +1,48 @@
+# First Light · what can survive a failed boot?
+
+**Simulation only. No installation approval.** A quiet CPU is not
+evidence that an external LED is off. A reset banner is not evidence
+of a full time allowance. These experiments use the same
+[unmodified C6 rev0 ROM reference](rom.md) and [unchanged LED app](owned.md)
+as the prior direct control. There is no SDK stage or host jump to
+the app. No live device, flash image file, radio or OpenClaw node.
+
+## What code 34 means
+
+With the [pinned tools](README.md#reproduce-it), local ROM ELF and a fresh tag:
+
+```sh
+python3 -B tooling/direct.py owned stop1 --build "$BE" --check
+app=.local/supervised-owned-stop1/supervised.elf
+python3 -B tests/rom_causes.py "$ROM_ELF" "$app"
+```
+
+Two clean builds matched each other and the prior
+[11,278-byte executable ledger](direct-owned.json) exactly; independent
+REA inspection agreed on RV32 LE and the ELF digest. **No firmware
+changes.** The ROM loads and rereads 11,280 bytes including two zeros.
+These are the low five bits of the
+[ESP-IDF v5.5.7 reset reason](https://github.com/espressif/esp-idf/blob/v5.5.7/components/soc/esp32c6/include/soc/reset_reasons.h).
+Each pair supplies the same reason with bit 5 (core reset flag) clear
+and set. The ROM banner within each pair is identical.
+
+| Reason | Steps, flag 0 / 1 | App reads, flag 0 / 1 | Last app read, flag 0 / 1 |
+| --- | ---: | ---: | --- |
+| 0x01 POWERON | 121,667 / 121,637 | 24 / 20 | RTC CONFIG0 / reset cause |
+| 0x09 LP_WDT_HPSYS | 122,949 / 122,949 | 20 / 20 | reset cause / reset cause |
+| 0x0d LP_WDT_CPU | 122,423 / 122,423 | 20 / 20 | reset cause / reset cause |
+| 0x10 LP_WDT_SYS | 122,806 / 122,806 | 20 / 20 | reset cause / reset cause |
+
+The [16 runs](../../tests/rom_causes.py) use two initial SRAM fills.
+Each starts at the ROM vector, holds the supplied cause constant and
+checks the entire instruction-address sequence, ROM bus and flash copy,
+handoff, app trace and return. Steps count observed instruction hooks
+through the return at `0x408000d0`; the earlier stop hook at
+`0x40800028` preempts that recorder. Not cycles, seconds or bounds.
+
+All 16 reached refusal **34** with 104 observed stack bytes in the app
+and **no app peripheral writes**. Only unflagged reason 1 reached the
+RTC check. The other seven inputs stopped earlier. The model leaves RTC
+CONFIG0 at `0x13214`, hold at 200,000 and both group watchdog words at
+`0x4c000`. This is not evidence of the counter's remaining time or
+even that it is advancing. The [physical gate](boot-review.md) stays closed.
