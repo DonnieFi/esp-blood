@@ -5,6 +5,29 @@ bootloader.** It is a new experiment, not a change to the
 [USB preflight](../../README.md#what-ran-where), ROM or existing board.
 Do not install it. The [physical decision](boot-review.md) remains NO-GO.
 
+## Reproduce the full chain
+
+Use [the pinned tools](README.md#reproduce-it), esptool 5.7.0,
+Node.js 24+, `@anomaly/tear` 0.4.0, an unused lowercase alphanumeric
+tag and the [local ROM reference](rom.md). This does not use the SDK
+second stage, a device, a radio or any saved flash contents.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-relay.sh duo1 "$BE" "$ROM_ELF"
+```
+
+The [script](../../tooling/check-relay.sh) builds each program twice;
+compares the lowered roots, objects, manifests and ELFs; replays
+the links; and runs the checks below. Two Tear properties exercise
+the compiled programs. The [copy property](../../tests/relay.tear.test.mjs)
+varies the word position, single changed bit and number of completed
+copies. A change to an already copied source word must fail comparison;
+a change to a word still to be copied must fail the second CRC. The
+corresponding already copied destination is also tested when available.
+Explicit examples cover all 16 high padding bits in the last word on
+both sides of the copy cursor.
+
 ## What the loader does
 
 [Reset](../../firmware/relay/reset.blood) masks interrupts and verifies its

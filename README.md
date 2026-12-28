@@ -6,6 +6,8 @@
 
 **On hardware:** The preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG on a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
 
+**ROM → Blood loader → Blood app, in simulation:** On one RV32 core, the [original C6 ROM](docs/firstlight/rom.md) loads [our fixed SRAM relay](docs/firstlight/relay.md), which checks 324 words and calls the [passive diagnostic](docs/firstlight/inherited.md). No SDK second stage or linked C runtime on this path. Both jumps are CPU instructions. The diagnostic reports and parks; it does **not** light the LEDs. The loader adds 816 image bytes versus starting the same app directly. [Reproduce it offline](docs/firstlight/relay.md#reproduce-the-full-chain).
+
 **First Light, in simulation:** A single [Blood startup and LED application](docs/firstlight/owned.md) runs on an emulated RV32 core with no linked C runtime, SDK stage or grant mailbox. It produced clear → colour → clear in eight modeled profiles. Of 11,278 executable bytes, [10,966 come from Blood roots](docs/firstlight/direct-owned.json), 52 from inline assembly, 28 from glue and 232 from padding. Those eight sessions assume an initially inactive watchdog. In a [separate replay from ROM reset](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood), Espressif’s original RV32 loader copied the same program and jumped into it. Blood **refused the modeled flashboot default** before any peripheral write. No LEDs ran on that path.
 
 **Not for installation.** The [unchanged SDK path](docs/firstlight/rom.md#one-cpu-from-rom-reset-through-sdk-to-blood) reaches Blood but supplies no time grant, so the app stops before LED setup. Only a [separate experiment](docs/firstlight/boot-review.md#repeat-the-offline-checks) supplies such a grant. [Reproduce the SRAM experiment](docs/firstlight/direct.md#run-both-experiments) · [Replay from ROM reset](docs/firstlight/rom.md#repeat-the-offline-suite) · [Why the board test is on hold](docs/firstlight/boot-review.md).
@@ -20,6 +22,7 @@
 | [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
 | [Standalone station policy](docs/firstlight/station.md) | RV32, one queued frame per turn | Blood retires the full stack at an unanswered lease deadline. No radio involved. |
 | [Standalone Blood networking](docs/firstlight/network.md) | RV32 + memory-only frame queue | A real NetStack with no linked C runtime, sockets or radio. Not an ESP image. |
+| [Blood SRAM loader](docs/firstlight/relay.md) | One C6 ROM simulation through two Blood programs | Fixed entry, readback, two CRC passes, 1,840 fault refusals in isolated runs. No installable bootloader. |
 | [Passive cold-boot report](docs/firstlight/inherited.md) | ROM → Blood, no app peripheral writes | The same POWERON banner hides two reset-flag states. Matching registers do not prove remaining time. |
 | [ROM reset to Blood](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood) | One RV32 core, synthetic peripherals | Two programs loaded and safely refused. Six stalled operations stayed in ROM. |
 | [Blood-owned startup](docs/firstlight/owned.md) | RV32 simulation | Conditional watchdog activation and LED session, including lost-write and expiry controls. |
@@ -122,7 +125,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build seven fresh ELF fixtures before running the nine properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build eight fresh ELF fixtures before running the ten properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
@@ -132,6 +135,7 @@ python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
 python3 tooling/build-network.py "$BE"
 python3 tooling/build-network.py "$BE" --station
 python3 tooling/direct.py inherited gate --build "$BE" --check
+python3 tooling/build_relay.py "$BE" gate
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/*.tear.test.mjs
 ```
