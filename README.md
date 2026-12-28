@@ -2,7 +2,11 @@
 
 # esp-blood
 
-**A USB bring-up test for Blood on the ESP32-C6.** On a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4, the preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+**Standalone Blood on the ESP32-C6, from USB bring-up to a C-runtime-free application.**
+
+**On hardware:** The preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG on a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
+
+**In simulation:** First Light runs from the original ESP-IDF second stage into a Blood app with no linked C runtime. The three decoded frames require a simulator-supplied time grant. Without it the app refuses before driving the LEDs or servicing the watchdog. This is **not for installation**. [Run offline checks (SDK replay needs saved artifacts)](docs/firstlight/boot-review.md#repeat-the-offline-checks) · [See the byte ledger](docs/firstlight/elf-ledger.md).
 
 [Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
@@ -18,6 +22,17 @@
 | [App framing](docs/firstlight/image.md) | Offline image inspection + RV32 | Two flash mappings, exact SRAM payload, checksum and digest; the extracted code drives three simulated frames. Not a boot test. |
 | [SDK verified load](docs/firstlight/sdk-load.md) | Original SDK RV32 code + modeled ROM | Checks and copies the framed program, rejects ten damaged inputs. This is not a replacement bootloader. |
 | [Factory to First Light](docs/firstlight/sdk-handoff.md) | Continuous RV32 simulation | The SDK selects the factory partition, checks the image and jumps into Blood. Scripted press and release yield off → on → off. Starts **after** SDK initialization. |
+| [Supervised entry](docs/firstlight/supervised.md) | RV32 simulation | Requires a direct trap-vector readback before stack use and two quiet interrupt snapshots. No hardware interrupt dispatch is claimed. |
+| [Two-clock startup](docs/firstlight/dual-clock.md) | RV32 simulation | Blood qualifies SYSTIMER against the LP counter, including both wrap boundaries. Not frequency calibration. |
+| [Watchdog budget](docs/firstlight/watchdog.md) | SDK call trace + Blood RV32 simulation | Checks progress and two clocks before requesting RTC service. The SDK timeout is **not** proof of time left at entry. |
+| [Pin ownership](docs/firstlight/ownership.md) | SDK headers + Blood RV32 simulation | Checks both pins, output aliases, 94 input selectors and all RMT channels before a simulated handoff. Leaves both outputs disabled. |
+| [XTAL transmitter](docs/firstlight/transmitter.md) | RV32 simulation | Read back two RMT blocks and decoded off → on → off. The strict control refuses 25/40 valid simulated schedules. |
+| [Paced TX](docs/firstlight/pacing.md) | Responsive RV32 simulation | Same 40 schedules: 40/40 accepted after a late busy observation. Wrong-divider controls refused. No physical waveform measurement. |
+| [Finite First Light session](docs/firstlight/session.md) | Integrated RV32 simulation | Off → qualified BOOT press → on → release → off. Three simulated RTC service requests. The test-only time grant is not supplied by a real loader. |
+| [SDK to supervised session](docs/firstlight/sdk-session.md) | Single post-init RV32 run | Factory selection and verification through the SDK’s own jump and three simulated frames. With no artificial time grant the app refuses before pin takeover. |
+| [SDK CPU entry](docs/firstlight/sdk-entry.md) | One RV32 run from second-stage entry | Checks actual early initialization and the jump into Blood. PLL and SPI stalls outlast the test limit; ordinary input supplies no time grant. |
+| [Executable bytes](docs/firstlight/elf-ledger.md) | 12 reproduced app ELFs | Supervised session: 9,870 Blood-root output + 28 glue + 52 assembly + 48 alignment. No C runtime in these app ELFs. |
+| [CPU regions](docs/firstlight/regions.md) | SDK requests + RV32 access checks | App execution, stack and MMIO fit the requested profile. SRAM is requested RWX, not enforced RX. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
@@ -52,6 +67,8 @@ The [build script](tooling/build-preflight.sh) checks the toolchain, repacks the
 This is an application, not a complete flash dump. Before installation verify the device, flash size, bootloader, partition table, app offset and rollback copy. Our board used a 1,536,000-byte factory slot at `0x10000`; other boards may differ. Avoid a full-chip erase.
 
 ## Inspect the linked application
+
+[Separate USB and SDK byte ledgers](docs/firstlight/baseline-ledger.md) distinguish the preflight runtime from the original second stage. Neither is part of the C-runtime-free [First Light application builds](docs/firstlight/elf-ledger.md).
 
 [symbols.txt](symbols.txt) is the complete output of LLVM 19.1.7 `llvm-nm` on the tested application ELF. Look for `blood$bluecheck_bluecheck.main` and `blood$bluecheck_bluecheck.report` alongside the upstream `_start`, `esp_app_main` and `esp_delay_us`. The separate second-stage bootloader is not part of this ELF.
 
@@ -96,7 +113,16 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite, first build the [guarded First Light ELF](docs/firstlight/standalone.md#guarded-boot-variant) and install the simulator dependencies listed there, then run `node --test tests/*.tear.test.mjs`. The BOOT property runs the compiled RV32 program, not a JavaScript copy of the firmware.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build four fresh ELF fixtures before running the five properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+
+```sh
+python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
+python3 tooling/build-standalone.py "$BE" --timer-boot --name standalone-timer
+python3 tooling/build-supervised.py "$BE" --probe clock --name supervised-clock
+python3 tooling/build-supervised.py "$BE" --probe pace --name supervised-pace
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+node --test tests/*.tear.test.mjs
+```
 
 ## Credits and licence
 

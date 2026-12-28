@@ -1,0 +1,43 @@
+namespace supervised
+
+// RV32 test input only, in a simulated page outside the loaded segments.
+// This is not a device trust mechanism or an installed SDK handoff format.
+priv const FIXTURE: u32 = 0x4080_b000
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        if !quiet() { return 8 }
+        if !quiet() { return 9 }
+        let clock = Clock {}
+        let result = qualify(mut clock)
+        if result != 0 { return result }
+        let w = Watch {}
+        let flags = Bus.read(FIXTURE)
+        let low = Bus.read(FIXTURE + 4)
+        let high = Bus.read(FIXTURE + 8)
+        let budget = Bus.read(FIXTURE + 12)
+        result = grant(mut w, mut clock, flags, (high.to_u64() << 32) | low.to_u64(), budget)
+        if result != 0 {
+            if grant(mut w, mut clock, 15, 0, 68000) != 15 { return 20 }
+            return result
+        }
+        let slot = FIXTURE + 16
+        while result == 0 && slot < FIXTURE + 16 * 4 {
+            let turn = Bus.read(slot)
+            let sent = Bus.read(slot + 4)
+            let ack = Bus.read(slot + 8)
+            let healthy = Bus.read(slot + 12) == 1
+            result = progress(mut w, mut clock, turn, sent, ack, healthy)
+            slot += 16
+        }
+        // An otherwise valid turn cannot revive a failed session. A second
+        // grant must also terminate a session that was still active.
+        let next = w.turn + 1
+        let count = w.done + 1
+        if result != 0 && progress(mut w, mut clock, next, count, count, true) != 17 { return 20 }
+        if grant(mut w, mut clock, flags, 0, budget) != 15 { return 20 }
+        if progress(mut w, mut clock, next, count, count, true) != 17 { return 20 }
+        result
+    }
+}

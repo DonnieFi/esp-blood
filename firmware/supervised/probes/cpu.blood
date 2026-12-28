@@ -1,0 +1,10 @@
+namespace supervised
+
+// Probe only. The application reuses quiet() before acquiring any peripherals.
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        if !quiet() { return 8 }
+        if !quiet() { return 9 }
+        0
+    }
+}

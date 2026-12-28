@@ -1,0 +1,1183 @@
+{
+  "range_format": [
+    "address",
+    "length",
+    "category"
+  ],
+  "images": [
+    {
+      "variant": "firstlight",
+      "elf_sha256": "4a71be52cf295df9dd4a0110f8c00335199def43b39a41e2f8dae9a5f43ea705",
+      "manifest_sha256": "8d3f7c4c11524d1ae9eadc3d8d70a5d80ab5ffe69aaed002c4320b75909296a6",
+      "rx": 1812,
+      "bytes": {
+        "blood_root": 1762,
+        "glue": 22,
+        "assembly": 28,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 0
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          28,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          22,
+          "glue"
+        ],
+        [
+          "0x40800032",
+          1762,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "reference",
+      "elf_sha256": "f66c788164a81e0a8d9af1c7056cfa0f7bea52c87a8916ebef22916833a3a57f",
+      "manifest_sha256": "f61e2ebc982d27561d3a3c56257673bf4195af041e2736b583e7d61c187a05e6",
+      "rx": 2062,
+      "bytes": {
+        "blood_root": 1770,
+        "glue": 20,
+        "assembly": 28,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 244
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          8,
+          "assembly"
+        ],
+        [
+          "0x40800008",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800010",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800014",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800018",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x4080001e",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800026",
+          1766,
+          "blood_root"
+        ],
+        [
+          "0x4080070c",
+          244,
+          "alignment"
+        ],
+        [
+          "0x40800800",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080080c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "guard",
+      "elf_sha256": "643c383df164e566fc617adc941139a9c7f9aed8e5e141c9cc61a7ede456de34",
+      "manifest_sha256": "d5cd90f14abefa61dd9d6ef51d47aff1640398daf0da834447ec1bc0814ee0a8",
+      "rx": 2062,
+      "bytes": {
+        "blood_root": 1850,
+        "glue": 20,
+        "assembly": 28,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 164
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          8,
+          "assembly"
+        ],
+        [
+          "0x40800008",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800010",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800014",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800018",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x4080001e",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800026",
+          1846,
+          "blood_root"
+        ],
+        [
+          "0x4080075c",
+          164,
+          "alignment"
+        ],
+        [
+          "0x40800800",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080080c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "claim",
+      "elf_sha256": "317fd0e6b4506b97d6d31c2ac80cefaa24b593dfbefedfe9d49233a853e6cab6",
+      "manifest_sha256": "3b87cf5125a27e19c47593f378420819976e510fe3daf185dce862ecb85ce8e0",
+      "rx": 2318,
+      "bytes": {
+        "blood_root": 2034,
+        "glue": 20,
+        "assembly": 28,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 236
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          8,
+          "assembly"
+        ],
+        [
+          "0x40800008",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800010",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800014",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800018",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x4080001e",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800026",
+          2030,
+          "blood_root"
+        ],
+        [
+          "0x40800814",
+          236,
+          "alignment"
+        ],
+        [
+          "0x40800900",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080090c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "timer",
+      "elf_sha256": "b1ba5c8a6cf5ef519cfb245da2e703905dc27990f8d54344565aa662e6d34026",
+      "manifest_sha256": "9891a1a11f507a2601476192941a984c1a35a3ccdc843c287b75861a50a9f666",
+      "rx": 2830,
+      "bytes": {
+        "blood_root": 2570,
+        "glue": 20,
+        "assembly": 28,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 212
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          8,
+          "assembly"
+        ],
+        [
+          "0x40800008",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800010",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800014",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800018",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x4080001e",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800026",
+          2566,
+          "blood_root"
+        ],
+        [
+          "0x40800a2c",
+          212,
+          "alignment"
+        ],
+        [
+          "0x40800b00",
+          12,
+          "assembly"
+        ],
+        [
+          "0x40800b0c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "cpu",
+      "elf_sha256": "2d33fdfdd063c6b104d73c7c783d240bd96d8f5c5c83d6078a0f32ba32ac26e4",
+      "manifest_sha256": "4a3210157e68c7eb838a345b381b73edeb42f6337021d59809f48ab76c0240fa",
+      "rx": 270,
+      "bytes": {
+        "blood_root": 164,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 26
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          46,
+          "blood_root"
+        ],
+        [
+          "0x40800062",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800066",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080006a",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080006e",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x40800070",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800074",
+          8,
+          "glue"
+        ],
+        [
+          "0x4080007c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800080",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800084",
+          98,
+          "blood_root"
+        ],
+        [
+          "0x408000e6",
+          26,
+          "alignment"
+        ],
+        [
+          "0x40800100",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080010c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "clock",
+      "elf_sha256": "57d5ea50472da7b80756772ff863e1c80c0d61c89d2a3cb7285cf484b7ff893a",
+      "manifest_sha256": "317183a3dc8a5fa2bdb2cc220b7acaed85e2fdae4be049e7d24f436b89cac488",
+      "rx": 2062,
+      "bytes": {
+        "blood_root": 1830,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 152
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          84,
+          "blood_root"
+        ],
+        [
+          "0x40800088",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080008c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800090",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800094",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x40800096",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080009a",
+          8,
+          "glue"
+        ],
+        [
+          "0x408000a2",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x408000a6",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000aa",
+          1726,
+          "blood_root"
+        ],
+        [
+          "0x40800768",
+          152,
+          "alignment"
+        ],
+        [
+          "0x40800800",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080080c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "watch",
+      "elf_sha256": "3d543bc0800a6354960ca978aec567826ea32893f63e539047f00529b3c2f295",
+      "manifest_sha256": "11e2b03c71ea6dd6a476cb1afb48f0fbcde67987f8435d29a7919a5f2be0453a",
+      "rx": 4366,
+      "bytes": {
+        "blood_root": 4126,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 160
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          488,
+          "blood_root"
+        ],
+        [
+          "0x4080021c",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800220",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800224",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800228",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x4080022a",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080022e",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800236",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080023a",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080023e",
+          3618,
+          "blood_root"
+        ],
+        [
+          "0x40801060",
+          160,
+          "alignment"
+        ],
+        [
+          "0x40801100",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080110c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "pins",
+      "elf_sha256": "a6e06f057fabc3297341eedcc2d0e8f9386c82afd5b546ff3324473efd08ac21",
+      "manifest_sha256": "9d9d01e992f469294e1c20140b2840481b9693b32a8ae62d1d3a12953901073c",
+      "rx": 2062,
+      "bytes": {
+        "blood_root": 1866,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 116
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          438,
+          "blood_root"
+        ],
+        [
+          "0x408001ea",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408001ee",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x408001f2",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408001f6",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x408001f8",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408001fc",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800204",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800208",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080020c",
+          1408,
+          "blood_root"
+        ],
+        [
+          "0x4080078c",
+          116,
+          "alignment"
+        ],
+        [
+          "0x40800800",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080080c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "tx",
+      "elf_sha256": "fb650bc9f3b87870eb48c3c14f967aafc4ffea4ff7afd17751b7a393c5013f17",
+      "manifest_sha256": "4248cf409ca52fdf9b109a6a46f5245c8aa0330a8a8e54d4f19841873db82923",
+      "rx": 5902,
+      "bytes": {
+        "blood_root": 5790,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 32
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          176,
+          "blood_root"
+        ],
+        [
+          "0x408000e4",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000e8",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x408000ec",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000f0",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x408000f2",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000f6",
+          8,
+          "glue"
+        ],
+        [
+          "0x408000fe",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800102",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800106",
+          5594,
+          "blood_root"
+        ],
+        [
+          "0x408016e0",
+          32,
+          "alignment"
+        ],
+        [
+          "0x40801700",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080170c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "pace",
+      "elf_sha256": "b226d85b0647818d7640234b25b81d6ed3531b67dc3ab2bcdff45387fa788f5b",
+      "manifest_sha256": "5fb9f5e0e40ca1a4f3c1dbfa750329443d1c0f3abfb250c1657ce674f9e8c019",
+      "rx": 6158,
+      "bytes": {
+        "blood_root": 6068,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 10
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          176,
+          "blood_root"
+        ],
+        [
+          "0x408000e4",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000e8",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x408000ec",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000f0",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x408000f2",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000f6",
+          8,
+          "glue"
+        ],
+        [
+          "0x408000fe",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800102",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800106",
+          5872,
+          "blood_root"
+        ],
+        [
+          "0x408017f6",
+          10,
+          "alignment"
+        ],
+        [
+          "0x40801800",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080180c",
+          2,
+          "blood_root"
+        ]
+      ]
+    },
+    {
+      "variant": "session",
+      "elf_sha256": "c8dd6363eb19e873a8385e0bd71d7030bb755870ca556ea12859c5eabba95816",
+      "manifest_sha256": "08503dedc3d1296f1d673a27ab92edb0bf3e77dfa5f5a40653b17cc8a4d578ea",
+      "rx": 9998,
+      "bytes": {
+        "blood_root": 9870,
+        "glue": 28,
+        "assembly": 52,
+        "c_runtime": 0,
+        "vendor": 0,
+        "unknown": 0,
+        "alignment": 48
+      },
+      "ranges": [
+        [
+          "0x40800000",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080000c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800014",
+          8,
+          "assembly"
+        ],
+        [
+          "0x4080001c",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800020",
+          4,
+          "glue"
+        ],
+        [
+          "0x40800024",
+          4,
+          "assembly"
+        ],
+        [
+          "0x40800028",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x4080002c",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800034",
+          182,
+          "blood_root"
+        ],
+        [
+          "0x408000ea",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000ee",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x408000f2",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000f6",
+          2,
+          "blood_root"
+        ],
+        [
+          "0x408000f8",
+          4,
+          "assembly"
+        ],
+        [
+          "0x408000fc",
+          8,
+          "glue"
+        ],
+        [
+          "0x40800104",
+          4,
+          "blood_root"
+        ],
+        [
+          "0x40800108",
+          4,
+          "assembly"
+        ],
+        [
+          "0x4080010c",
+          9668,
+          "blood_root"
+        ],
+        [
+          "0x408026d0",
+          48,
+          "alignment"
+        ],
+        [
+          "0x40802700",
+          12,
+          "assembly"
+        ],
+        [
+          "0x4080270c",
+          2,
+          "blood_root"
+        ]
+      ]
+    }
+  ]
+}

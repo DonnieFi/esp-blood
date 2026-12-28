@@ -1,0 +1,132 @@
+namespace supervised
+
+priv const WDT: u32 = 0x600b_1c00
+priv const LOCK: u32 = 0x600b_1c18
+priv const KEY: u32 = 0x50d8_3aa1
+
+// Read only after both upstream clock gates are known. Gated is not off.
+priv fn group_clear(pcr: u32, group: u32) -> bool needs { Bus } {
+    if (Bus.read(pcr) & 3) != 1 { return false }
+    if (Bus.read(pcr + 8) & 0x0070_0000) != 0x0040_0000 { return false }
+    if (Bus.read(group + 0xfc) & 0xa000_0000) != 0xa000_0000 { return false }
+    if (Bus.read(group + 0x48) & 0x8000_4000) != 0 { return false }
+    if (Bus.read(group + 0x70) & 2) != 0 { return false }
+    (Bus.read(group + 0x74) & 2) == 0
+}
+
+// Return the stage-0 divisor selector, or 4 for any unqualified profile.
+// All accesses assume independent exclusive, bounded and readable hardware.
+priv fn watchdogs() -> u32 needs { Cpu, Bus } {
+    if !quiet() || !gates() || Bus.read(SYS) != SYSTIMER_ACTIVE { return 4 }
+    if (Bus.read(0x600b_0404) & 0x4c5) != 0x4c5 { return 4 }
+    if (Bus.read(0x600b_040c) & 0x7000_0000) != 0 { return 4 }
+    if (Bus.read(0x600b_0410) & 0x3f) != 1 { return 4 }
+    if (Bus.read(0x600b_0980) & 0x0003_0000) != 0 { return 4 }
+    let selector = (Bus.read(0x600b_0834) >> 16) & 3
+    if Bus.read(LOCK) != 0 { return 4 }
+    // Enabled, RESET_RTC at stage zero; no later action, flashboot or chip pin.
+    if (Bus.read(WDT) & 0xfff8_1100) != 0xc000_0000 { return 4 }
+    if Bus.read(WDT + 4) != (612000u32 >> selector) { return 4 }
+    // Require explicit super-watchdog autofeed and no recorded SWD reset.
+    if (Bus.read(WDT + 0x1c) & 0x4004_0001) != 0x0004_0000 { return 4 }
+    if Bus.read(WDT + 0x20) != 0 { return 4 }
+    if (Bus.read(WDT + 0x24) & 0xc000_0000) != 0 { return 4 }
+    if (Bus.read(WDT + 0x2c) & 0xc000_0000) != 0 { return 4 }
+    if (Bus.read(0x600b_019c) & 0x1800) != 0x1800 { return 4 }
+    if (Bus.read(0x600b_0198) & 0x6000) != 0x6000 { return 4 }
+    if !group_clear(0x6009_603c, 0x6000_8000) { return 4 }
+    if !group_clear(0x6009_6048, 0x6000_9000) { return 4 }
+    selector
+}
+
+priv struct Watch {
+    origin: u64 = UNAVAILABLE
+    fast: u64 = UNAVAILABLE
+    slow: u64 = UNAVAILABLE
+    last_seen: u64 = UNAVAILABLE
+    deadline: u64 = UNAVAILABLE
+    budget: u64 = 0
+    selector: u32 = 4
+    turn: u32 = 0
+    done: u32 = 0
+    active: bool = false
+}
+
+// The loader configuration alone CANNOT supply this grant. No time credit
+// from reset cause, observed ticks, register contents or an attempted feed.
+@overflow(wrap)
+priv fn grant(mut w: Watch, mut c: Clock, evidence: u32, origin: u64, budget: u32) -> u8 needs { Cpu, Bus } {
+    if w.selector != 4 { w.active = false; return 15 }
+    w.selector = 5 // Consume even a malformed grant, including sentinel origins.
+    w.origin = origin
+    if evidence != 15 || origin > SLOW_MASK || budget < 32768 || budget > 1224000 { return 15 }
+    if c.after == UNAVAILABLE || ((c.after - origin) & SLOW_MASK) >= budget.to_u64() - 16384 { return 15 }
+    let selector = watchdogs()
+    if selector >= 4 || watchdogs() != selector { return 16 }
+    w.selector = selector
+    w.fast = c.start
+    w.slow = c.before
+    w.last_seen = c.after
+    w.budget = budget.to_u64()
+    w.active = true
+    0
+}
+
+// Never change the timeout, reset action, clock or enable bits. One strobe,
+// always request relock, one bounded retry on a failed lock observation.
+priv fn service_rtc() -> bool needs { Bus } {
+    Bus.write(LOCK, KEY)
+    let opened = Bus.read(LOCK) == KEY
+    if opened { Bus.write(WDT + 0x14, 0x8000_0000) }
+    Bus.write(LOCK, 0)
+    if Bus.read(LOCK) != 0 {
+        Bus.write(LOCK, 0)
+        return false
+    }
+    opened
+}
+
+// A loop can remain idle after a confirmed clear. It must nevertheless
+// advance, finish every submitted transfer and requalify both clocks.
+@overflow(wrap)
+priv fn progress(mut w: Watch, mut c: Clock, turn: u32, submitted: u32, confirmed: u32, healthy: bool) -> u8 needs { Cpu, Bus } {
+    if !w.active { return 17 }
+    w.active = false
+    if !healthy || turn == 0 || turn != w.turn + 1 { return 17 }
+    if submitted == 0 || submitted != confirmed { return 17 }
+    if confirmed != w.done && confirmed != w.done + 1 { return 17 }
+    if watchdogs() != w.selector { return 16 }
+    if !advance_clock(mut c) { return 18 }
+    // mark() considers only its own brackets, not the final pre-feed read.
+    if ((c.before - w.last_seen) & SLOW_MASK) > 32768 { return 18 }
+    w.last_seen = c.after
+    let elapsed = (c.now - w.fast) & FAST_MASK
+    if elapsed >= 1600000 || ((c.after - w.slow) & SLOW_MASK) >= 15000 { return 18 }
+    if ((c.after - w.origin) & SLOW_MASK) >= w.budget - 16384 { return 18 }
+    // An optional application cutoff can only suppress service. Allow
+    // one nominal millisecond of margin, never credit a wrapped expiry.
+    let remaining = (w.deadline - c.now) & FAST_MASK
+    let open = w.deadline == UNAVAILABLE || (remaining > 16000 && remaining <= (FAST_MASK >> 1))
+    if elapsed >= 320000 && open {
+        if watchdogs() != w.selector { return 16 }
+        let latest = slow_tick()
+        if latest == UNAVAILABLE || ((latest - c.after) & SLOW_MASK) > 32 { return 18 }
+        if ((latest - w.origin) & SLOW_MASK) >= w.budget - 16384 { return 18 }
+        if ((latest - w.slow) & SLOW_MASK) >= 15000 { return 18 }
+        if !service_rtc() { return 19 }
+        // A request is not a receipt. Check the profile and the entire
+        // operation including relock before crediting another turn.
+        if watchdogs() != w.selector { return 16 }
+        let end = slow_tick()
+        if end == UNAVAILABLE || ((end - latest) & SLOW_MASK) > 32 { return 18 }
+        if ((end - w.origin) & SLOW_MASK) >= w.budget - 16384 { return 18 }
+        if ((end - w.slow) & SLOW_MASK) >= 15000 { return 18 }
+        w.last_seen = end
+        w.fast = c.now
+        w.slow = c.before
+    }
+    w.turn = turn
+    w.done = confirmed
+    w.active = true
+    0
+}

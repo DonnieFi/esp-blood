@@ -1,17 +1,67 @@
 # First Light · C6 boot review
 
-**NO-GO for a physical trial.** The original timed simulator ELF is not an ESP
-app image. This original offline review did not pack an image or access a
-device. A [later readback](loader-reference.md) confirmed the loader and
-partition table on the native10 board, not a First Light boot.
+## Current decision · supervised First Light
 
-The separate [timer variant now has an offline image fixture](image.md).
-The [original SDK path from factory selection to First Light](sdk-handoff.md)
-also runs in RV32 with modeled ROM and peripherals. This resolves the layout
-and transfer for that simulated profile, not SDK early initialization, the
-live device or permission to install it. The original measurements and gaps follow.
+**NO-GO for installation.** The [USB preflight](../../README.md#what-runs-on-the-board)
+is the physical standalone result. The newer application is a separate
+[C-runtime-free RV32 simulation](elf-ledger.md). Its loader in this test
+is [still the Espressif SDK](baseline-ledger.md). No new board state was
+observed. In particular, the app test reads a time grant from modeled
+SRAM. **Do not put the test grant, a hard-coded equivalent, or the
+mailbox-reading program on a board.**
 
-## Verified offline
+| Boundary | What passed | What still stops a board trial |
+|---|---|---|
+| Image and transfer | [Framing checks](image.md), chip mismatch, damaged app and table controls. [One CPU](sdk-entry.md) ran the original second stage from entry, selected factory, verified and loaded the app, and executed its own jump. | ROM reset, chip revision and security state, real flash access and fresh installed-byte/slot confirmation. Do not replace the loader on this evidence. |
+| Startup and traps | [Stackless mask, vector readback and fence](supervised.md), [requested SRAM permissions](regions.md), observed stack data and an externally injected trap during TX. | Actual ROM handoff, interrupt sources, automatic trap dispatch, enforced permissions, worst-case stack and recovery after a fault. RWX is not RX protection. |
+| Clocks | [Blood qualifies two counters](dual-clock.md) and can start a known idle SYSTIMER. The SDK requests a frequency change. | No proof of oscillator rate, bus timing, exclusive ownership or remaining time. With PLL or SPI stalled, SDK polling preceded the observed RTC setup. |
+| Watchdogs | [Profile and progress guards](watchdog.md); [20 countdown scenarios](watchdog.md#independent-deadline-experiment). Missing grant refuses before pin changes; TG1 flashboot also refuses. | No trusted time issuer. Service writes are not reload receipts. A grant can be well-formed and false. A terminal loop can be followed by watchdog reset and repeated entry. |
+| Pins and lights | [Full simulated takeover checks](ownership.md), [timed TX](pacing.md), hold, bounce, deadline and teardown tests. | Actual strap levels, holds, GPIO8 idle, GPIO9 isolation, RMT ownership, XTAL waveform and visible off after faults. A successful decode does not prove an LED is dark. |
+
+**Next engineering gate:** remove the mailbox from any deployment path.
+Establish a bounded time source and a trustworthy minimum service margin
+before any output, or refuse. Keep startup and recovery independent of
+a working LED, network, app or serial console. The 160 ms synthetic
+session is not a human demonstration window. An operator still needs
+a separate, reviewed test candidate and recovery rehearsal; see
+[recovery](#recovery-gate--plan-only) below.
+
+## Repeat the offline checks
+
+Run from the repo root using the [pinned tools](README.md#reproduce-it),
+esptool 5.7.0 and Node.js 24+ with `@anomaly/tear` 0.4.0 installed globally
+(or set `TEAR_ROOT` to its absolute package directory). Use a **fresh**
+lowercase alphanumeric tag. Only the second command needs the separately
+held [IDF build artifacts](sdk-load.md), including the exact linker map
+and matching bootloader settings. The reference check compares selected
+config definitions, not the identity of the entire header. The two commands are alternatives:
+
+```sh
+bash tooling/check-firstlight.sh local1 "$BE" --app-only
+bash tooling/check-firstlight.sh replay1 "$BE" --sdk "$IDF_BUILD"
+```
+
+[The driver](../../tooling/check-firstlight.sh) checks twelve app identities,
+byte ledgers and controls, the original and standalone simulations,
+the in-memory app frame, seven supervised probes and five Tear
+properties. The SDK mode additionally checks the second-stage ledger,
+watchdog requests, load, handoff, session, permissions, early init and
+expiry model. Its success means **offline evidence reproduced**, never
+permission to flash. The [header checks](ownership.md), [independent
+frame inspection](image.md) and [USB baseline](baseline-ledger.md)
+use separate inputs. Tear workers have fixed subprocess timeouts; if a
+busy host times out, investigate the worker output and rerun with a fresh
+tag. Do not treat a timeout or a skipped property as a pass.
+
+## Original timed ELF · historical review
+
+This older SRAM ELF is not an ESP application image. A [later
+readback](loader-reference.md) confirmed the installed loader and partition
+table on the native10 board, not a First Light boot. The separate
+[timer fixture](image.md) and [post-init SDK exercise](sdk-handoff.md)
+came later. The measurements below describe the original program only.
+
+### Original offline checks
 
 The timed ELF and all five source/build inputs match [provenance](provenance.json).
 Recheck from the repository root with the [existing tools](README.md):
@@ -54,7 +104,7 @@ The [separate startup experiment](../../tests/startup/README.md) links the
 same application object under a simulated trap vector. It does not establish
 bootloader handoff, physical fault delivery or a watchdog policy.
 
-## Original blockers before packing
+### Original blockers before packing
 
 - **Loader.** ROM starts the existing second stage, not this ELF. Confirm its
   C6 revision, security and image requirements. The ELF lacks ESP headers,

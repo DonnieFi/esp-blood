@@ -1,0 +1,18 @@
+namespace supervised
+
+// Late-busy sampling proof. No watchdog grant or installation path.
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        let clock = Clock {}
+        if !quiet() { return 8 }
+        if !quiet() { return 9 }
+        let result = qualify(mut clock)
+        if result == 0 { result = claim_pins() }
+        if result == 0 { result = connect() }
+        if result != 0 { return result }
+        result = paced(mut clock, false)
+        if result == 0 { result = paced(mut clock, true) }
+        if result == 0 { result = paced(mut clock, false) }
+        lights_down(result)
+    }
+}

@@ -1,0 +1,20 @@
+namespace supervised
+
+// Simulator mailbox, outside the linked 64 KiB. NOT a device credential
+// or a format supplied by the installed bootloader. Never install this probe.
+priv const TICKET: u32 = 0x4081_0000
+
+pub fn main() -> u8 {
+    provide { supervised.Cpu, supervised.Bus } {
+        if !quiet() { return 8 }
+        if !quiet() { return 9 }
+        let clock = Clock {}
+        let result = qualify(mut clock)
+        if result != 0 { return result }
+        let flags = Bus.read(TICKET)
+        let lo = Bus.read(TICKET + 4)
+        let hi = Bus.read(TICKET + 8)
+        let budget = Bus.read(TICKET + 12)
+        run_session(mut clock, flags, (hi.to_u64() << 32) | lo.to_u64(), budget)
+    }
+}

@@ -1,0 +1,203 @@
+namespace supervised
+
+// C6 v5.5.7: XTAL / 1 (integer, A=0, B=1) then TX0 / 4.
+// Targets 100 ns/tick under the separate 40 MHz board assumption.
+priv const XTAL_SOURCE: u32 = 0x0070_0040
+priv const DIRECT: u32 = 0x8500_001b
+priv const DRIVE: u32 = 0x0002_0440
+priv const MEMORY: u32 = 0x6000_6400
+priv const GPIO8: u32 = 0x100
+priv const RMT0: u32 = 0x247
+
+priv fn set_word(reg: u32, value: u32) -> bool needs { Bus } {
+    Bus.write(reg, value)
+    Bus.read(reg) == value
+}
+
+// Each command is generated from the approved configuration, not from
+// readback (which might also contain START, STOP, RESET or UPDATE).
+priv fn tx(bits: u32) needs { Bus } {
+    Bus.write(RMT + 0x10, DRIVE | bits)
+}
+
+priv fn tx_ready() -> bool needs { Bus } {
+    (Bus.read(RMT + 0x10) & 0x0077_fff8) == DRIVE
+}
+
+priv fn wired(enable: u32, route: u32) -> bool needs { Cpu, Bus } {
+    if !quiet() || !pads(enable) || !group_idle(XTAL_SOURCE, DIRECT, DRIVE) { return false }
+    if !unaliased() || Bus.read(MUX8) != 0x1800 || Bus.read(MUX9) != 0x1b00 { return false }
+    if Bus.read(ROUTE8) != route || Bus.read(ROUTE9) != 0x280 { return false }
+    (Bus.read(GPIO + 0x20) & 0x300) == enable
+}
+
+// Always try to disconnect GPIO8 first if its bus is still accessible.
+// On an in-flight fault, request STOP then UPDATE; never start again.
+priv fn lights_down(result: u8) -> u8 needs { Bus } {
+    if (Bus.read(0x600b_019c) & 0x0400_0000) == 0 { return 25 }
+    if (Bus.read(0x6009_60e8) & 3) != 1 || (Bus.read(GPIO + 0x62c) & 1) == 0 { return 25 }
+    Bus.write(GPIO + 0x28, GPIO8)
+    let disabled = (Bus.read(GPIO + 0x20) & 0x300) == 0
+    if result == 24 || result == 26 {
+        if (Bus.read(0x600b_019c) & 0x8000) != 0 && (Bus.read(0x600b_0198) & 0x0020_0000) != 0 {
+            if (Bus.read(PCR_RMT) & 3) == 1 && Bus.read(PCR_RMT + 4) == XTAL_SOURCE {
+                if Bus.read(RMT + 0x68) == DIRECT && (Bus.read(RMT + 0x10) & 0x0077_fff8) == DRIVE {
+                    tx(0x80)
+                    // Preserve the explicit R/W/SC STOP request through UPDATE.
+                    tx(0x0100_0080)
+                }
+            }
+        }
+    }
+    if !disabled { return 25 }
+    result
+}
+
+// Only after claim_pins(). Program with both output enables low. Never
+// access the RMT register file while changing its functional clock.
+priv fn connect() -> u8 needs { Cpu, Bus } {
+    if Bus.read(PCR_RMT + 4) != CLK_IDLE { return 21 }
+    if !set_word(PCR_RMT + 4, 0x0010_1000) { return 21 }
+    if !set_word(PCR_RMT + 4, 0x0030_0040) { return 21 }
+    if !set_word(PCR_RMT + 4, XTAL_SOURCE) { return 21 }
+    if (Bus.read(PCR_RMT) & 3) != 1 || Bus.read(RMT + 0x68) != SYS_IDLE { return 21 }
+    if !set_word(RMT + 0x68, DIRECT) { return 21 }
+    tx(0)
+    if !tx_ready() { return 21 }
+    Bus.write(RMT + 0x70, 1)
+    tx(0x0100_0000)
+    if !tx_ready() { return 21 }
+    if !set_word(MUX8, 0x1800) || !set_word(MUX9, 0x1b00) { return 21 }
+    if !wired(0, 0x280) || !set_word(ROUTE8, RMT0) || !wired(0, RMT0) { return 21 }
+    Bus.write(GPIO + 0x24, GPIO8)
+    if (Bus.read(GPIO + 0x20) & 0x300) != GPIO8 || !wired(GPIO8, RMT0) {
+        return lights_down(21)
+    }
+    0
+}
+
+// Two GRB pixels, 280 us low latch, terminator, then a fully cleared
+// remainder. Direct 32-bit accesses only, exactly two blocks of 48 words.
+@overflow(wrap)
+priv fn pulse(index: u32, on: bool) -> u32 {
+    if index > 48 { return 0 }
+    if index == 48 { return 0x0578_0578 }
+    let grb: u32 = if index < 24 { 0x040c01 } else { 0x04010c }
+    let bit = if index < 24 { 23 - index } else { 47 - index }
+    if on && (grb & (1u32 << bit)) != 0 { return 0x0006_8007 }
+    0x0009_8003
+}
+
+@overflow(wrap)
+priv fn fill(on: bool) -> bool needs { Bus } {
+    tx(2)
+    tx(0)
+    tx(4)
+    tx(0)
+    let i: u32 = 0
+    while i < 96 {
+        Bus.write(MEMORY + i * 4, pulse(i, on))
+        i += 1
+    }
+    i = 0
+    while i < 96 {
+        if Bus.read(MEMORY + i * 4) != pulse(i, on) { return false }
+        i += 1
+    }
+    // Require TX read pointer zero, FSM idle and no memory errors.
+    (Bus.read(RMT + 0x28) & 0x00e0_0fff) == 0
+}
+
+@overflow(wrap)
+priv fn guard_low(mut c: Clock) -> bool needs { Bus } {
+    if !sample_clock(mut c) { return false }
+    let start = c.now
+    let n: u32 = 0
+    while n < 256 {
+        if !sample_clock(mut c) { return false }
+        let delta = (c.now - start) & FAST_MASK
+        if delta > 16000 { return false }
+        if delta >= 4480 { return true }
+        n += 1
+    }
+    false
+}
+
+// Pre-poll and post-poll time bounds, a fresh busy observation, an
+// error-free END, W1C readback and an intact path are all mandatory.
+@overflow(wrap)
+priv fn transfer(mut c: Clock, on: bool, delayed: bool, selector: u32) -> u8 needs { Cpu, Bus } {
+    if !wired(GPIO8, RMT0) || !fill(on) { return 22 }
+    if !guard_low(mut c) { return 23 }
+    if !wired(GPIO8, RMT0) { return 22 }
+    tx(0x0100_0000)
+    if !tx_ready() { return 22 }
+    if selector < 4 {
+        // A supervised reservation cannot survive a delayed RAM fill.
+        // Check the inherited profile and both time bases before START.
+        let authorized = c.start
+        let lower = c.before
+        if watchdogs() != selector { return 16 }
+        if !advance_clock(mut c) { return 23 }
+        if ((c.now - authorized) & FAST_MASK) >= 160000 { return 23 }
+        if ((c.after - lower) & SLOW_MASK) >= 2048 { return 23 }
+    } else if !sample_clock(mut c) { return 23 }
+    let start = c.now
+    if (Bus.read(RMT + 0x38) & 0x3fff) != 0 || (Bus.read(RMT + 0x28) & 0x00e0_0fff) != 0 { return 22 }
+    if !tx_ready() { return 22 }
+    tx(1)
+    if !tx_ready() { return 24 }
+    if !sample_clock(mut c) { return 26 }
+    let sent = c.now
+    if delayed && ((sent - start) & FAST_MASK) > 128 { return 24 }
+    let seen = false
+    let witness = false
+    let polls: u32 = 0
+    let limit: u32 = if delayed { 512 } else { 256 }
+    // ceil((48 * 12 + 2800 + number_of_ones) * 16/10), in SYSTIMER ticks.
+    let earliest: u64 = if on { 5415 } else { 5402 }
+    while polls < limit {
+        let lower = (c.now - sent) & FAST_MASK
+        let last = c.now
+        // After busy at >=256 us, do not sample a potentially straddling
+        // END. Errors are latched. Never credit this wait as a completion.
+        if delayed && witness && lower < earliest {
+            if !sample_clock(mut c) { return 26 }
+            if ((c.now - last) & FAST_MASK) > 512 { return 24 }
+            polls += 1
+            continue
+        }
+        let raw = Bus.read(RMT + 0x38) & 0x3fff
+        let status = Bus.read(RMT + 0x28)
+        if !sample_clock(mut c) { return 26 }
+        let upper = (c.now - start) & FAST_MASK
+        if delayed && (upper > earliest + 1280 || ((c.now - last) & FAST_MASK) > 512) { return 24 }
+        if (raw & 0x3ffe) != 0 || (status & 0x00e0_0000) != 0 || upper > 16000 { return 24 }
+        let busy = (status & 0xe00) != 0
+        if raw == 1 {
+            // Fail closed even for an ambiguous straddling sample. This
+            // can discard a good transfer; END is not a waveform capture.
+            if !seen || busy || lower < earliest { return 24 }
+            if delayed && !witness { return 24 }
+            Bus.write(RMT + 0x44, 1)
+            if !wired(GPIO8, RMT0) { return 24 }
+            return 0
+        }
+        if upper == 16000 { return 24 }
+        if busy {
+            seen = true
+            if delayed && lower >= 4096 && lower < earliest { witness = true }
+        }
+        polls += 1
+    }
+    24
+}
+
+// Keep the original schedule as an explicit negative control.
+priv fn transmit(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+    transfer(mut c, on, false, 4)
+}
+
+priv fn paced(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+    transfer(mut c, on, true, 4)
+}

@@ -1,0 +1,28 @@
+namespace supervised.reset
+
+// Dedicated polling image. There is no dispatcher and no path back to an SDK caller.
+extern service Reset {
+    fn mask() -> () = "rv_mask"
+    fn clear() -> () = "rv_clear"
+    fn sync() -> () = "rv_sync"
+    fn vector() -> () = "rv_vector"
+    fn actual() -> u32 = "rv_mtvec"
+    fn expected() -> u32 = "rv_trap_address"
+    fn stack(top: u32) -> () = "rv_stack"
+    fn enter() -> () = "rv_enter"
+}
+
+pub fn main() -> u8 {
+    provide { supervised.reset.Reset } {
+        Reset.mask()
+        Reset.clear()
+        Reset.sync()
+        Reset.vector()
+        // A coerced address or MODE must not reach any stack or peripheral.
+        if Reset.actual() != Reset.expected() { while true {} }
+        Reset.stack(0x4081_0000)
+        Reset.enter()
+        while true {}
+        0
+    }
+}
