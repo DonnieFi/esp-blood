@@ -116,6 +116,10 @@ priv fn Clock.mark(mut c: Clock, first: bool) -> bool needs { Bus } {
     true
 }
 
+priv fn advance_clock(mut c: Clock) -> bool needs { Bus } {
+    c.mark(false)
+}
+
 @overflow(wrap)
 priv fn qualify(mut c: Clock) -> u8 needs { Bus } {
     if !acquire() { return 10 }

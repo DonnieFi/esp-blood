@@ -135,6 +135,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("blood_esp", type=Path)
     parser.add_argument("--name", default="supervised", help="fresh supervised[-tag] under .local")
-    parser.add_argument("--probe", choices=("cpu", "clock"), default="cpu")
+    parser.add_argument("--probe", choices=("cpu", "clock", "watch"), default="cpu")
     args = parser.parse_args()
     build(args.blood_esp.resolve(), args.name, args.probe)

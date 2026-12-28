@@ -20,6 +20,7 @@
 | [Factory to First Light](docs/firstlight/sdk-handoff.md) | Continuous RV32 simulation | The SDK selects the factory partition, checks the image and jumps into Blood. Scripted press and release yield off → on → off. Starts **after** SDK initialization. |
 | [Supervised entry](docs/firstlight/supervised.md) | RV32 simulation | Requires a direct trap-vector readback before stack use and two quiet interrupt snapshots. No hardware interrupt dispatch is claimed. |
 | [Two-clock startup](docs/firstlight/dual-clock.md) | RV32 simulation | Blood qualifies SYSTIMER against the LP counter, including both wrap boundaries. Not frequency calibration. |
+| [Watchdog budget](docs/firstlight/watchdog.md) | SDK call trace + Blood RV32 simulation | Checks progress and two clocks before requesting RTC service. The SDK timeout is **not** proof of time left at entry. |
 | [Checked SRAM copy](runtime/stagecopy/README.md) | RV32 simulation | Blood copies the reviewed First Light code and checks every word. The simulator handles the jump. No bootloader replacement. |
 | [CPU handoff](runtime/stagejump/README.md) | RV32 simulation | After readback, the CPU jumps to First Light without a host PC change. The simulator still supplies a trusted source and controls execute permissions. |
 | [RMT clock check](runtime/rmtclock/README.md) | RV32 simulation | A read-only Blood probe distinguishes two ESP-IDF divider settings. First Light matches the legacy setting. Physical timing remains unmeasured. |
