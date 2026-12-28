@@ -118,4 +118,6 @@ The deepest observed stack access in the audited five-turn station case was
   an ARP announcement before the application discards the binding. A duplicate
   matching ACK while already bound can extend the lease even without a renewal
   request. The pinned stack is deliberately unchanged for this comparison.
-  A deterministic transaction ID is not fresh across cold boots.
+  A deterministic transaction ID is not fresh across cold boots. See the
+  [separate policy candidate](lease.md) for the comparison with both lease
+  fixes. It does not change this pinned reference.

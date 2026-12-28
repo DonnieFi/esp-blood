@@ -20,6 +20,7 @@
 |---|---|---|
 | [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
 | [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
+| [Transaction-bound lease candidate](docs/firstlight/lease.md) | Two RV32 CPUs, offline only | Requires an earlier accepted request before binding or renewing. Fixes zero-lease announcements and unsolicited extension in a **separate** image. [Replay both](docs/firstlight/lease.md#reproduce-the-comparison). |
 | [Station and server through the frame ABI](docs/firstlight/airnet.md) | Two RV32 CPUs sharing only staged bytes | DHCP and ARP in 14 paired trials with 62 delivered frames. [Replay offline](docs/firstlight/airnet.md#reproduce). No Wi-Fi association or RF. |
 | [Frame ownership](docs/firstlight/air.md) | RV32, simulated SRAM | Nine public Wi-Fi-facing signatures, four lab controls, a 12-slot FIFO and explicit TX completion. |
 | [Standalone station policy](docs/firstlight/station.md) | RV32, one queued frame per turn | Blood retires the full stack at an unanswered lease deadline. No radio involved. |
@@ -127,7 +128,7 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/heartbeat.tear.test.mjs
 ```
 
-For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Build nine fresh ELF fixtures before running the eleven properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
+For the full suite use the [standalone toolchain and simulator](docs/firstlight/standalone.md#reproduce). Use GNU patch (tested with 2.8) and build ten fresh ELF fixtures before running the twelve properties. The firmware checks execute the compiled RV32 code, not a JavaScript copy.
 
 ```sh
 python3 tooling/build-standalone.py "$BE" --guard-boot --name standalone-guard
@@ -139,6 +140,7 @@ python3 tooling/build-network.py "$BE" --station
 python3 tooling/direct.py inherited gate --build "$BE" --check
 python3 tooling/build_relay.py "$BE" gate
 python3 tooling/build_air.py "$BE" gate
+python3 tooling/build_lease.py "$BE" gate
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/*.tear.test.mjs
 ```

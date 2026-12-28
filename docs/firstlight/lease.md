@@ -41,7 +41,24 @@ inside the Blood DHCP client, before the binding or announcement.
 
 Use the [frame toolchain](airnet.md#reproduce), GNU patch (tested with
 2.8), a local pinned checkout in `$BE` and fresh lowercase alphanumeric
-tags. From the repository root:
+tags. From the repository root, run the [complete replay](../../tooling/check-lease.sh)
+with Node.js 24+ and `@anomaly/tear` 0.4.0 installed globally:
+
+```sh
+bash tooling/check-lease.sh trial1 "$BE"
+```
+
+This includes the original frame experiment with its reference observations,
+two fresh candidate builds, the source and artifact checks, the 22 paired
+runs on the candidate, and [Tear](../../tests/lease.tear.test.mjs). The
+[generated cases](../../tests/lease_property.py) cover durations up to the
+maximum 32-bit seconds field, clocks on both sides of the low-word rollover
+and above 2^63 ms, and the original deadline ±1 ms. They distinguish an
+accepted renewal from an unsolicited or stale reply and a locally rejected
+request, including whether the previous session may consume an ARP frame.
+Each case starts a new RV32 CPU; the verified image is reused.
+
+For just the individual checks:
 
 ```sh
 python3 -B tooling/build_airnet.py "$BE" control1
