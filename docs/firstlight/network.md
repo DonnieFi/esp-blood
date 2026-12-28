@@ -21,6 +21,7 @@ elf=.local/network/net.elf
 python3 -B tests/network_contract.py "$elf"
 python3 -B tests/frame_rv32.py "$elf"
 python3 -B tests/network_wire.py "$elf"
+python3 -B tests/network_dhcp.py "$elf"
 export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 node --test tests/network.tear.test.mjs
 ```
@@ -106,3 +107,22 @@ stale bytes. All 85 nonempty strict prefixes of the two reference requests
 and 25 other negative cases must be **consumed**, not just left queued,
 without an attempted reply. They cover destination, packet type, header
 shape, lengths, checksums, fragmentation and an over-MTU echo.
+
+## DHCP baseline and limits
+
+A [byte-only peer](../../tests/network_dhcp.py) supplies the offer, lease,
+renewal ACK and negative acknowledgement. In client mode the unmodified
+stack emits the exact 342-byte DISCOVER and REQUEST frames, with IPv4 and
+UDP checksums, then announces the assigned address and answers ARP. The
+13-turn trace checks the 60-second renewal boundary for a 120-second lease,
+a 5-second renewal retry, re-ACK and a negative acknowledgement followed by
+rediscovery. Separate fixtures cover absent link, rejected sends and seven
+unrelated or incomplete responses. In this build the 1,500 ms retry clock
+advances even if the carrier or acceptance is missing. Losing an announcement
+does not undo an accepted lease.
+
+**Observed gap:** in the unmodified client a silent peer does not cause the
+address to expire. At the 60-, 120- and 121-second lease deadlines the
+simulated client still answered ARP. Short leases below 120 seconds did not
+trigger renewal at half life. This is an observation of the pinned revision,
+not desired behavior or evidence of complete DHCP support.
