@@ -24,6 +24,7 @@
 | [Single SRAM load](docs/firstlight/direct.md) | RV32 simulation | Read-only status, one-segment C6 frame and corruption checks. |
 | [Transaction-bound lease candidate](docs/firstlight/lease.md) | Two RV32 CPUs, offline only | Requires an earlier accepted request before binding or renewing. Fixes zero-lease announcements and unsolicited extension in a **separate** image. [Replay both](docs/firstlight/lease.md#reproduce-the-comparison). |
 | [Station and server through the frame ABI](docs/firstlight/airnet.md) | Two RV32 CPUs sharing only staged bytes | DHCP and ARP in 14 paired trials with 62 delivered frames. [Replay offline](docs/firstlight/airnet.md#reproduce). No Wi-Fi association or RF. |
+| [Network from ROM reset](docs/firstlight/wake.md) | Two simulated CPUs, no radio | A fresh turn response stops a retained page from causing a new DHCP request without a producer. 22 peer pairs, 134 delivered frames. [Replay](docs/firstlight/wake.md#reproduce-the-full-experiment). |
 | [Frame ownership](docs/firstlight/air.md) | RV32, simulated SRAM | Nine public Wi-Fi-facing signatures, four lab controls, a 12-slot FIFO and explicit TX completion. |
 | [Standalone station policy](docs/firstlight/station.md) | RV32, one queued frame per turn | Blood retires the full stack at an unanswered lease deadline. No radio involved. |
 | [Standalone Blood networking](docs/firstlight/network.md) | RV32 + memory-only frame queue | A real NetStack with no linked C runtime, sockets or radio. Not an ESP image. |

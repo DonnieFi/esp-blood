@@ -7,6 +7,26 @@ The station uses an SRAM page which exists only under the test contract.
 It does not service the watchdog or establish physical memory permissions.
 The [hardware decision](boot-review.md) remains **NO-GO**.
 
+## Reproduce the full experiment
+
+Use [the station toolchain](airnet.md#reproduce), the pinned checkout in
+`$BE`, GNU patch, esptool 5.7.0, Node.js 24+, `@anomaly/tear` 0.4.0 and
+the matching [locally supplied ROM ELF](rom.md). Use a fresh lowercase
+alphanumeric tag. No board or captured page required.
+
+```sh
+export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
+bash tooling/check-wake.sh sync1 "$BE" "$ROM_ELF"
+```
+
+The [replay](../../tooling/check-wake.sh) builds both programs twice,
+compares the artifacts, checks both ledgers, and runs the framing,
+boot, held-TX, deadline and peer experiments below. A [Tear property](../../tests/wake.tear.test.mjs)
+then starts a new RV32 CPU directly for each generated case, withholding
+a valid response at one of 16 turns. Checks include the exact prefix of
+consumed packets, ticket releases and published reports in both client
+and server modes. This property is not an emulated ROM or radio test.
+
 ## Retained input can trigger a new request
 
 The [ROM observer](../../tests/rom_wake.py) starts at the original reset
@@ -118,7 +138,8 @@ host rejection cases. For each fill run **15 original-ROM starts**:
 | 3 | With no payload but a ticket, dropped and wrong replies do not release it. A matching reply allows ingress to release ticket 91 before rejecting the malformed descriptor. |
 
 All of the last three malformed-input trials return 2. We check the
-call sequence, data accesses and ownership, not just the return code.
+call counts, publication order, data accesses and ownership, not just
+the return code.
 The initial mode and turn count still come from the synthetic page.
 
 ## Two peers from reset
