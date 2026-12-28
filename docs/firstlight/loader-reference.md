@@ -1,7 +1,11 @@
-# Loader handoff · offline reference, not the installed state
+# Loader handoff · build reference and readback
 
-This is a narrower check than the [boot review](boot-review.md). We can
-identify a concrete reset risk without touching the device. **Still no-go.**
+This is a narrower check than the [boot review](boot-review.md).
+On 27 Dec 2026, two full flash reads from the paired native10 board
+matched the loader and partition table below byte for byte. The
+[readback checks](https://github.com/DonnieFi/openclaw-esp-blood/tree/main/recovery)
+identify those bytes, not the CPU state at application entry.
+**First Light is still a simulation, not a hardware candidate.**
 
 ## What the saved build says
 
@@ -32,8 +36,8 @@ program. First Light is still an SRAM ELF, not an ESP application.
   to [application startup](https://github.com/espressif/esp-idf/blob/v5.5.7/components/esp_system/startup_funcs.c#L180-L189),
   not the loader. Neither First Light entry runs that startup routine.
 - If the timer is inherited active, even a functioning idle loop may reset.
-  **This is not evidence of a reset nine seconds after entry.** The live
-  loader, slow clock, time already consumed and other watchdog states are
+  **This is not evidence of a reset nine seconds after entry.** The slow
+  clock, time already consumed and other watchdog states at entry remain
   unknown. A loop that feeds a timer without checking progress would hide
   a hang. Require a reviewed, progress-gated service policy, bounded fault
   behavior and independent recovery before a physical test.

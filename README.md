@@ -2,16 +2,23 @@
 
 # esp-blood
 
-**Can this 4 MiB board boot a Blood application?** This small example answers that question before you add Wi-Fi or an OpenClaw Gateway. On a [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4 it produced all twelve markers in order, then stopped.
+**A USB bring-up test for Blood on the ESP32-C6.** On a 4 MiB [Reil Industrial Blue Eyes](https://www.reilindustrial.com/products/esp32-c6-blue-eyes) ESP32-C6FH4, the preflight application sent **12/12 markers in order** over built-in USB Serial/JTAG. No Wi-Fi, Gateway or external USB-to-UART adapter is needed.
 
-## Offline experiments
+[Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
-- [First Light](docs/firstlight/README.md) simulates a button and two LEDs on RV32 without linking a C runtime. It retains assembly and generated entry code. **It is not a flash image.**
-- [Runtime independence](runtime/feasibility.md) covers clocks, traps, storage, task handoff and radio frames. The [interrupted-write probe](runtime/store-rv32/README.md) runs the Blood store against RAM, not a physical flash chip.
+## What ran where?
 
-Looking for the networked application and the two-pixel light show? See **[openclaw-esp-blood](https://github.com/DonnieFi/openclaw-esp-blood)**.
+| Example | Evidence | What it tests |
+|---|---|---|
+| [USB preflight](firmware/preflight/main.blood) | Physical board | The 65,936-byte application alternates A/B six times using the upstream runtime. |
+| [First Light](docs/firstlight/README.md) | RV32 simulation | A debounced button drives two pixels without linking a C runtime. Assembly and generated code remain. |
+| [Progress supervisor](runtime/health/README.md) | Blood host tests and RV32 simulation | Both scheduler and worker must advance before a service decision. A fault or expired deadline blocks service until reinitialization. No hardware watchdog is fed. |
+| [USB diagnostic](runtime/usb/README.md) | RV32 simulation | Sends `ALIVE\n` one byte at a time. If the FIFO fills, the next call resumes the line. Submission is not proof the host received it. |
+| [Interrupted storage](runtime/store-rv32/README.md) | RV32 simulation | Runs the Blood A/B store on simulated flash in RAM, including interrupted writes. |
 
-## What runs
+The [runtime inventory](runtime/feasibility.md) covers clocks, traps, task handoff and radio frames. **The simulations are not firmware images.** The [loader check](docs/firstlight/loader-reference.md) found no overlap with First Light’s SRAM ranges. It cannot tell us how much watchdog time remains at entry. See the [boot review](docs/firstlight/boot-review.md) before considering hardware work.
+
+## What runs on the board
 
 [The application](firmware/preflight/main.blood) waits 250 ms, checks the runtime’s CPU clock report and writes a short line to the C6’s built-in USB Serial/JTAG peripheral if there is buffer space. It repeats this twelve times. No application GPIO writes, Wi-Fi, pairing or LED commands.
 

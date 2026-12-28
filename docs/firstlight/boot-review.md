@@ -1,7 +1,9 @@
 # First Light · C6 boot review
 
 **NO-GO for packing or a physical trial.** This simulator ELF is not an ESP
-app image. No packing, device access or backup verification was performed.
+app image. This original offline review did not pack an image or access a
+device. A [later readback](loader-reference.md) confirmed the loader and
+partition table on the native10 board, not a First Light boot.
 
 ## Verified offline
 
@@ -33,7 +35,8 @@ there are no GP/TP references. No stack payload belongs in flash.
 Both fit the ESP-IDF 5.4.2 C6 reference application SRAM window
 `[0x40800000, 0x4086e610)` (see `esp_system/ld/esp32c6/memory.ld.in` and
 `bootloader/subproject/main/ld/esp32c6/bootloader.ld`). The [saved v5.5.7 loader](loader-reference.md) has no packed segment
-overlap, but the installed loader's reservations and permissions remain unverified.
+overlap. Matching the loader bytes does not establish RAM permissions
+or the processor state at handoff.
 
 Nine timed RV32 scenarios reproduced. [layout.py](../../tests/layout.py)
 also checks physical addresses and sections. With a stack full of `0xa5`,

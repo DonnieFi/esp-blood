@@ -5,15 +5,16 @@ blood-esp checkout](../../docs/firstlight/README.md#reproduce-it):
 
 ```sh
 (cd runtime/health && blood check && BLOOD_NO_VERDICT_CACHE=1 blood test --engine native && blood lint)
-/usr/bin/python3 -B tests/health_rv32.py "$BE"
-/usr/bin/python3 -B tests/runtime_rv32.py "$BE"  # separate parent clock probe
+python3 -B tests/health_rv32.py "$BE"
+python3 -B tests/runtime_rv32.py "$BE"  # separate parent clock probe
 ```
 
 The host tests call [the Blood policy](supervisor.blood) directly. The RV32
 test lowers the same package with the pinned retargeter and links only the
 application and an entry/exchange stub into a temporary SRAM ELF. Unicorn
-injects scripted words and checks every reply (31 commands plus stop,
-20,000 instructions and one second maximum per trial).
+injects scripted words and checks every reply. The protocol allows up to
+31 commands plus stop. Each trial is limited to 20,000 instructions and
+one second.
 
 - Only explicit reinitialization can arm the supervisor. Require exactly
   status bits 1 (watchdog active), 2 (clock known), 4 (all budgets accounted
