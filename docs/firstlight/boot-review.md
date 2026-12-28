@@ -5,10 +5,13 @@
 **NO-GO for installation.** A separate [single-load experiment](direct.md)
 removes the SDK stage and mailbox from the tested path. The [Blood entry](owned.md)
 uses a pre-arm clock bracket and checks configuration, timing and ownership
-before enabling GPIO8. The host models the initial ROM handoff. A physical
-ROM-to-program handoff and an acceptable inactive watch profile have not
-been established. In fact the C6 flashboot reset default is rejected.
-Do not clear it to make the experiment work.
+before enabling GPIO8. Those sessions use a simulated inactive watchdog.
+[Starting from a vendor ROM ELF](rom.md#reset-through-the-original-flash-loader-to-blood),
+the actual RV32 loader copied both probes and jumped to their entry.
+The passive probe stopped on the modeled cold timer, and the LED probe
+rejected the modeled RTC flashboot default without writing peripherals.
+A physical handoff and acceptable inactive profile remain unproved.
+Do not clear the flashboot bit to make the experiment work.
 
 [Counter controls](owned.md#countdown-and-restart-limits) demonstrate why
 identical readbacks and completed LED commands do not prove a running
@@ -27,6 +30,13 @@ is [still the Espressif SDK](baseline-ledger.md). No new board state was
 observed. In particular, the app test reads a time grant from modeled
 SRAM. **Do not put the test grant, a hard-coded equivalent, or the
 mailbox-reading program on a board.**
+
+[ROM reset through the unmodified SDK](rom.md#one-cpu-from-rom-reset-through-sdk-to-blood)
+now reaches the same Blood application on one emulated CPU. With modeled
+clock progress and no grant, it refuses at 15. Two earlier clock stops
+return 10 and 11. The SDK does configure the console and watchdogs;
+no application GPIO writes or frames occur. TG1 flashboot is still set.
+This resolves instruction continuity, **not** hardware inputs or timing.
 
 | Boundary | What passed | What still stops a board trial |
 |---|---|---|
@@ -70,6 +80,11 @@ frame inspection](image.md) and [USB baseline](baseline-ledger.md)
 use separate inputs. Tear workers have fixed subprocess timeouts; if a
 busy host times out, investigate the worker output and rerun with a fresh
 tag. Do not treat a timeout or a skipped property as a pass.
+
+For the [complete ROM replay](rom.md#repeat-the-offline-suite), run the SDK
+suite and the direct suite with one fresh tag, then supply the matching
+local vendor ROM ELF to `tooling/check-rom.sh`. The tests deliberately
+expect no LED output from the power-on profiles.
 
 ## Original timed ELF · historical review
 
