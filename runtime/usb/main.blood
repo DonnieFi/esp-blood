@@ -1,0 +1,40 @@
+namespace usbdiag
+
+extern service Esp {
+    fn read(addr: u32) -> u32 = "esp_mmio_read32"
+    fn write(addr: u32, value: u32) -> () = "esp_mmio_write32"
+}
+
+priv const EP1: u32 = 0x6000_F000
+priv const EP1_CONF: u32 = 0x6000_F004
+priv const DATA_FREE: u32 = 2
+priv const WR_DONE: u32 = 1
+
+priv struct Diagnostic {
+    next: u64 = 0
+}
+
+// One owner per FIFO. On backpressure keep the prefix and resume this
+// record on the next call, never start a second record behind a fragment.
+@overflow(wrap)
+priv fn Diagnostic.emit(mut d: Diagnostic) -> u8 needs { Esp } {
+    let line = "ALIVE\n"
+    while d.next < line.len() {
+        if (Esp.read(EP1_CONF) & DATA_FREE) == 0 {
+            return if d.next == 0 { 1 } else { 2 }
+        }
+        Esp.write(EP1, line.byte(d.next).to_u32())
+        d.next += 1
+    }
+    Esp.write(EP1_CONF, WR_DONE)
+    d.next = 0
+    0 // Submitted, not a host acknowledgement.
+}
+
+pub fn main() -> u8 {
+    provide { usbdiag.Esp } {
+        let diag = Diagnostic {}
+        let first = diag.emit()
+        (first << 4) | diag.emit()
+    }
+}
