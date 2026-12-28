@@ -125,3 +125,92 @@ handler records it and parks without a stack. Automatic fault delivery
 on silicon is not modeled. Two late changes to the first source or
 destination word after the last comparison were caught **only by the
 witness**, not the program. Exclusive ownership is a real requirement.
+
+## From the original ROM to the passive report
+
+Use the [pinned Espressif rev0 reference](rom.md) and the builds above.
+The ROM ELF remains external. No fixture is written as a flash image.
+
+```sh
+loader=.local/relay-r1/relay.elf
+app=.local/supervised-inherited-ia/supervised.elf
+python3 -B tests/relay_capsule.py "$loader" "$app"
+python3 -B tests/rom_relay.py "$ROM_ELF" "$loader" "$app"
+python3 -B tests/rom_blank.py "$ROM_ELF"
+```
+
+[Espressif's serializer and a second reader](../../tests/relay_capsule.py)
+agree on a 2,192-byte in-memory C6 image. It contains a 784-byte padded
+relay and a 1,328-byte descriptor-plus-source. The two readers agree on
+the segment layout, checksum and image digest. The independent host
+reader rejects one cycling bit in every byte, one missing byte and one
+extra byte: 2,194 **host** controls. These are not ROM rejections.
+
+[The full path](../../tests/rom_relay.py) starts once at the C6 ROM
+reset vector. The same RV32 core runs all three programs. The original
+SPI loader reads simulated flash 555 times, copies both segments, reads
+them back and selects `0x40820000`. Both console streams and 4,326
+ordered loader events are checked. The loader reads a synthetic image,
+not flash on a board. The ROM performs peripheral writes; neither
+Blood program does so.
+
+| Consecutive control points | Observation |
+|---|---|
+| `0x4001b1be` → `0x40820000` | Original ROM call into the Blood relay |
+| `0x4082013c` → `0x40820140` → `0x40820144` → `0x40800000` | Relay fence, fixed call and passive application reset |
+
+No caller-supplied application PC, stack, return address or injected
+copy. The relay starts with ROM's stack pointer `0x4087e450`; the
+two programs install their own separate stacks and trap handlers.
+At the app's first instruction the relay vector is still installed,
+interrupts are masked, SP is `0x4082ffe0` and RA is `0x40820148`.
+The application must perform its own reset sequence. There is a short
+window before either program installs its own vector. The relay does not
+inspect pending IRQs, reset cause or a watchdog deadline. Its CRC covers
+the padded app only, not itself or the descriptor. A refusal after copying
+leaves the untrusted destination in SRAM and neither stack is scrubbed.
+All parks are silent loops. Host permission changes are observation
+guards; they establish neither hardware permissions nor DMA exclusion.
+
+Two initial RAM fills reproduce the [same report distinctions](inherited.md#from-the-reset-vector):
+43 for the reset flag, 48 or 50 for the first returned closed group
+clock, and 60 only with the favorable two-group fixture. These are
+external register inputs, not a discovery of power-on defaults. Eight
+representative SRAM faults **after ROM loading** per fill reach relay
+stops 1–5 without executing the app. These include changing an already
+copied destination and an as-yet unread source padding bit halfway
+through the copy, and a last-word destination padding bit before compare.
+Across both fills: eight reports, sixteen relay refusals, two late
+destination changes rejected only by the observer. None of the reports
+authorizes a hardware action.
+
+### Cost of the extra stage
+
+| Same fully readable input | Direct from ROM | With relay |
+|---|---:|---:|
+| Simulated image bytes | 1,376 | 2,192 |
+| Instruction observations before first relay/app entry | 69,689 | 83,046 |
+| Relay instructions | 0 | 164,486 |
+| App instructions to park | 990 | 990 |
+| Total instruction observations | 70,679 | 248,522 |
+
+The extra stage costs **816 image bytes** and **177,843 observed
+instructions**. The final 990 instruction addresses and all 96 app
+reads match exactly on both fills. Instruction counts are not cycle
+counts, elapsed time, or a lower bound on the remaining watchdog margin.
+The direct path remains smaller for this particular task.
+
+Adding the [relay](relay.json) and [passive app](direct-inherited.json)
+executable ranges **once each** gives 2,076 bytes: 1,744 lowered Blood
+roots, 48 glue, 92 assembly and 192 alignment. This is a C-runtime-free
+pair, not a claim of 100% Blood, a count of all physical flash, or a
+language breakdown of the vendor ROM.
+
+### Separate blank-input controls
+
+[Four separate runs](../../tests/rom_blank.py) supply all-zero or all-one
+input from reset on both RAM fills. The original ROM reads three words,
+reports `invalid header` to both modeled consoles and requests another
+WAKE. The observer stops at that request. No payload is copied or entered
+before the cut. This does not prove a bounded retry policy, recovery mode
+or rejection of every invalid image.
