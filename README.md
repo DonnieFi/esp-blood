@@ -4,7 +4,7 @@
 
 **Flight brings it to life. Duet makes it talk.** On a real ESP32-C6, the factory ROM started **Flight** in RAM. Our Blood loader checked, copied and started **Duet**. The board returned two complete Ethernet frames over USB, carrying the UDP payloads `PING` and `PONG`.
 
-[Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board)
+[Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
 
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6
@@ -205,6 +205,13 @@ node --test --test-concurrency=1 tests/*.tear.test.mjs
 ```
 
 ## Credits and licence
+
+Thank you to the people who made these experiments possible:
+
+- **[@nskier](https://github.com/nskier)** built [blood-esp][upstream]. Its C6 toolchain and Blood network stack gave Duet its starting point.
+- **[Anomaly (@anomalyco)](https://github.com/anomalyco)** and contributors built [Blood](https://github.com/anomalyco/blood), the language and compiler, and [Tear](https://github.com/anomalyco/tear), which we use for property tests.
+- **[Vincent Koc (@vincentkoc)](https://github.com/vincentkoc)** created [Blood Anything](https://github.com/vincentkoc/blood-anything). We used it for two small ports in the [companion node project](https://github.com/DonnieFi/openclaw-esp-blood/blob/f80c253ef2d63bad6fa31f52360cc3223119ba83/README.md#credit-and-licence), not to generate Flight or Duet.
+- **[@morluto](https://github.com/morluto)** and the [REA (Reverse Engineer Anything)](https://github.com/morluto/rea) contributors gave us a second way to [check the compiled files](docs/firstlight/c6-roots.md#results-and-limits). REA 7.2.0 identified 17 offline ELFs by hash and architecture. Our source ledger accounts for the instructions.
 
 Original work: [MIT](LICENSE). [blood-esp](https://github.com/nskier/blood-esp/tree/39098ca5f6d9c5b92ae1b49b77b263cda110ee06) supplies the C6 toolchain and runtime under its own [MIT licence](https://github.com/nskier/blood-esp/blob/39098ca5f6d9c5b92ae1b49b77b263cda110ee06/LICENSE). This repository does not distribute firmware images or private captures.
 
