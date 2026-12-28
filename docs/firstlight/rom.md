@@ -267,3 +267,66 @@ python3 tests/rom_init.py "$ROM_ELF" "$IDF_BUILD"
 boot inputs, clock progression, write triggers, console and mappings
 remain models. A hardware trial still requires the [recovery and
 timing gates](boot-review.md).
+
+## One CPU from ROM reset through SDK to Blood
+
+[Continue past SDK initialization](../../tests/rom_factory.py) with the
+same pinned SDK, its original factory partition table and the synthetic
+[session app](session.md), not a board dump. The test never injects
+a grant or writes a PC, stack pointer or executable payload to simulate
+a handoff. The core executes both transfers. **The actual SDK second
+stage, including C, is present on this path.**
+
+```sh
+python3 tooling/build-supervised.py "$BE" --probe session --name supervised-romsession
+python3 tests/rom_factory.py "$ROM_ELF" "$IDF_BUILD" \
+  .local/supervised-romsession/supervised.elf
+```
+
+1. Require the startup checks above, then follow factory selection at
+   0x10000. [The model](../../tests/rom_window.py) rebinds the simulated
+   flash and digest **peripheral callbacks** after initialization, not
+   CPU memory. It retains the earlier mapping and register values.
+   The checks cover every byte of the 65,648-byte application frame,
+   both passes over the 10,000-byte SRAM segment and the exact final
+   bytes including two padding bytes. All remaining bytes in the
+   64 KiB window plus the next 16 mailbox bytes retain their initial fill.
+2. Require 175,787 ordered events between initialization and the final
+   SDK jump: 116,668 SRAM accesses, 6,715 register accesses, 32,901
+   flash reads and 19,503 digest-peripheral events. Software and
+   hardware assumptions are separate: the SDK and ROM execute, while
+   the model supplies read-only flash, whole-message hashing, synthetic
+   counter and fixed non-entropy samples, cache and analog responses.
+   The SDK selects and checks its inputs; there is no substitute return
+   from an SDK or ROM function.
+3. At 0x4086fc6a the SDK jumps to 0x40800000. The application inherits
+   SP 0x4087e200, RA 0x4086fc6c, GP 0, mstatus 8, mie 0 and mtvec
+   0x40001501. The harness grants emulator RX permission to the copied
+   pages only after checking the bytes and bounds execution to 9,998
+   instruction bytes. It checks initialized stack data and the actual
+   four mailbox words separately. Each case executes 64 self-jumps at
+   `park` with the refusal code and stack intact. This finite observation
+   says nothing about subsequent watchdog expiry.
+
+| Input | Peripheral reads | Timer writes | Mailbox reads | Observed app stack | Blood result |
+|---|---:|---:|---:|---:|---|
+| Favorable clock samples, fill 0xa5 | 174 | 14 | 4 | 192 B | 15, no grant |
+| Same samples, fill 0x5a | 174 | 14 | 4 | 192 B | 15, no grant |
+| APB gates closed | 11 | 0 | 0 | 120 B | 10, clock refused |
+| First snapshot remains pending | 120 | 4 | 0 | 168 B | 11, poll limit |
+
+The positive clock inputs use the documented all-ones PMU clock state
+and cold SYSTIMER as **samples**, not observations. Unchanged values
+are read from the shared model. Only snapshot progress and changing
+counter values are scripted in the application phase. The first two
+runs enable SYSTIMER and request samples; they are not read-only
+application runs. None of the four writes a GPIO, LED, radio or watchdog
+register **from the application**. The SDK does configure peripherals,
+including watchdogs and console routing. TG1 flashboot remains set,
+but refusal occurs earlier; no output was requested or decoded.
+
+**What this proves:** under the stated inputs the ordinary SDK path
+reaches the compiled Blood refusal without any invented time issuer.
+It does not turn the [older granted run](sdk-entry.md) into a physical
+boot. There is no trusted remaining-time measurement, guarantee of
+recovery, or installation approval.

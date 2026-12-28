@@ -11,7 +11,7 @@ the actual RV32 loader copied both probes and jumped to their entry.
 The passive probe stopped on the modeled cold timer, and the LED probe
 rejected the modeled RTC flashboot default without writing peripherals.
 A physical handoff and acceptable inactive profile remain unproved.
-Do not clear it to make the experiment work.
+Do not clear the flashboot bit to make the experiment work.
 
 [Counter controls](owned.md#countdown-and-restart-limits) demonstrate why
 identical readbacks and completed LED commands do not prove a running
@@ -30,6 +30,13 @@ is [still the Espressif SDK](baseline-ledger.md). No new board state was
 observed. In particular, the app test reads a time grant from modeled
 SRAM. **Do not put the test grant, a hard-coded equivalent, or the
 mailbox-reading program on a board.**
+
+[ROM reset through the unmodified SDK](rom.md#one-cpu-from-rom-reset-through-sdk-to-blood)
+now reaches the same Blood application on one emulated CPU. With modeled
+clock progress and no grant, it refuses at 15. Two earlier clock stops
+return 10 and 11. The SDK does configure the console and watchdogs;
+no application GPIO writes or frames occur. TG1 flashboot is still set.
+This resolves instruction continuity, **not** hardware inputs or timing.
 
 | Boundary | What passed | What still stops a board trial |
 |---|---|---|

@@ -8,7 +8,7 @@
 
 **First Light, in simulation:** A single [Blood startup and LED application](docs/firstlight/owned.md) runs on an emulated RV32 core with no linked C runtime, SDK stage or grant mailbox. It produced clear → colour → clear in eight modeled profiles. Of 11,278 executable bytes, [10,966 come from Blood roots](docs/firstlight/direct-owned.json), 52 from inline assembly, 28 from glue and 232 from padding. Those eight sessions assume an initially inactive watchdog. In a [separate replay from ROM reset](docs/firstlight/rom.md#reset-through-the-original-flash-loader-to-blood), Espressif’s original RV32 loader copied the same program and jumped into it. Blood **refused the modeled flashboot default** before any peripheral write. No LEDs ran on that path.
 
-**Not for installation.** The [separate SDK replay](docs/firstlight/boot-review.md#repeat-the-offline-checks) uses saved artifacts and requires a synthetic time grant for the same three frames. [Reproduce the SRAM experiment](docs/firstlight/direct.md#run-both-experiments) · [Why the board test is on hold](docs/firstlight/boot-review.md).
+**Not for installation.** The [unchanged SDK path](docs/firstlight/rom.md#one-cpu-from-rom-reset-through-sdk-to-blood) reaches Blood but supplies no time grant, so the app stops before LED setup. Only a [separate experiment](docs/firstlight/boot-review.md#repeat-the-offline-checks) supplies such a grant. [Reproduce the SRAM experiment](docs/firstlight/direct.md#run-both-experiments) · [Why the board test is on hold](docs/firstlight/boot-review.md).
 
 [Build the preflight](#build-without-flashing) · [Check a capture](#read-the-result) · [Inspect linked symbols](#inspect-the-linked-application) · [OpenClaw node and LED demo](https://github.com/DonnieFi/openclaw-esp-blood)
 
@@ -35,6 +35,7 @@
 | [Paced TX](docs/firstlight/pacing.md) | Responsive RV32 simulation | Same 40 schedules: 40/40 accepted after a late busy observation. Wrong-divider controls refused. No physical waveform measurement. |
 | [Finite First Light session](docs/firstlight/session.md) | Integrated RV32 simulation | Off → qualified BOOT press → on → release → off. Three simulated RTC service requests. The test-only time grant is not supplied by a real loader. |
 | [SDK to supervised session](docs/firstlight/sdk-session.md) | Single post-init RV32 run | Factory selection and verification through the SDK’s own jump and three simulated frames. With no artificial time grant the app refuses before pin takeover. |
+| [ROM → SDK → Blood](docs/firstlight/rom.md#one-cpu-from-rom-reset-through-sdk-to-blood) | Continuous RV32 simulation | The original loader reaches the application. Without a time grant it refuses before LED setup. |
 | [SDK CPU entry](docs/firstlight/sdk-entry.md) | One RV32 run from second-stage entry | Checks actual early initialization and the jump into Blood. PLL and SPI stalls outlast the test limit; ordinary input supplies no time grant. |
 | [Executable bytes](docs/firstlight/elf-ledger.md) | 12 reproduced app ELFs | Supervised session: 9,870 Blood-root output + 28 glue + 52 assembly + 48 alignment. No C runtime in these app ELFs. |
 | [CPU regions](docs/firstlight/regions.md) | SDK requests + RV32 access checks | App execution, stack and MMIO fit the requested profile. SRAM is requested RWX, not enforced RX. |
