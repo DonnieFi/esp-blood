@@ -69,7 +69,10 @@ and 706 refusals include mismatched selectors, faults before and after
 service, time expiry after a previous feed, LP rollback, missed relocks
 and attempts to revive a denied watch. Two clean builds matched; REA
 identified RV32 little-endian. ELF SHA-256:
-`455a7d6c621ff426964e81211c03b6c0696fe064427e14ad9d4b9beaf63a7360`.
+`3d543bc0800a6354960ca978aec567826ea32893f63e539047f00529b3c2f295`.
+This build includes an optional [session](session.md) cutoff that can
+only suppress service. The standalone probe leaves it unset. The original
+at `74fa0db` had the same measured outcomes.
 
 This is a finite test, not a reset-loop safeguard. The actual ROM state,
 remaining time at entry, physical gate access, real delays and safe

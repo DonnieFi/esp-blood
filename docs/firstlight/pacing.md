@@ -61,11 +61,18 @@ export TEAR_ROOT="$(npm root -g)/@anomaly/tear"
 PBT_SEED=5415 node --test tests/pace.tear.test.mjs
 ```
 
-The shared implementation changed strict code layout, not its measured
+The shared implementation at `85e268b` changed strict code layout, not its measured
 outcomes. Compare ELF SHA-256, **not** repository language statistics:
 
-- Current strict: `750d7f5c0dfec1f798bc640623305483de77cc4a2e56056204534891506cea18`.
-- Paced, matched on a clean rebuild, REA RV32 little-endian:
+- Strict at that commit: `750d7f5c0dfec1f798bc640623305483de77cc4a2e56056204534891506cea18`.
+- Paced at that commit, matched on a clean rebuild, REA RV32 little-endian:
   `f4ae55b8fcea95d550007ac45bcae31c1f15a03ad3768600bc2963c0761ad78d`.
+
+The later [session](session.md) adds a supervised pre-START recheck.
+This changes code layout again. Both controls rebuilt twice and repeated
+the same results. Current strict and paced ELF SHA-256, respectively:
+
+- `fb650bc9f3b87870eb48c3c14f967aafc4ffea4ff7afd17751b7a393c5013f17`
+- `b226d85b0647818d7640234b25b81d6ed3531b67dc3ab2bcdff45387fa788f5b`
 
 The [physical gate](boot-review.md) remains closed.

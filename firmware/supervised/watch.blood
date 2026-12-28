@@ -44,6 +44,7 @@ priv struct Watch {
     fast: u64 = UNAVAILABLE
     slow: u64 = UNAVAILABLE
     last_seen: u64 = UNAVAILABLE
+    deadline: u64 = UNAVAILABLE
     budget: u64 = 0
     selector: u32 = 4
     turn: u32 = 0
@@ -102,7 +103,11 @@ priv fn progress(mut w: Watch, mut c: Clock, turn: u32, submitted: u32, confirme
     let elapsed = (c.now - w.fast) & FAST_MASK
     if elapsed >= 1600000 || ((c.after - w.slow) & SLOW_MASK) >= 15000 { return 18 }
     if ((c.after - w.origin) & SLOW_MASK) >= w.budget - 16384 { return 18 }
-    if elapsed >= 320000 {
+    // An optional application cutoff can only suppress service. Allow
+    // one nominal millisecond of margin, never credit a wrapped expiry.
+    let remaining = (w.deadline - c.now) & FAST_MASK
+    let open = w.deadline == UNAVAILABLE || (remaining > 16000 && remaining <= (FAST_MASK >> 1))
+    if elapsed >= 320000 && open {
         if watchdogs() != w.selector { return 16 }
         let latest = slow_tick()
         if latest == UNAVAILABLE || ((latest - c.after) & SLOW_MASK) > 32 { return 18 }

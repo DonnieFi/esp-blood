@@ -126,13 +126,22 @@ priv fn guard_low(mut c: Clock) -> bool needs { Bus } {
 // Pre-poll and post-poll time bounds, a fresh busy observation, an
 // error-free END, W1C readback and an intact path are all mandatory.
 @overflow(wrap)
-priv fn transfer(mut c: Clock, on: bool, delayed: bool) -> u8 needs { Cpu, Bus } {
+priv fn transfer(mut c: Clock, on: bool, delayed: bool, selector: u32) -> u8 needs { Cpu, Bus } {
     if !wired(GPIO8, RMT0) || !fill(on) { return 22 }
     if !guard_low(mut c) { return 23 }
     if !wired(GPIO8, RMT0) { return 22 }
     tx(0x0100_0000)
     if !tx_ready() { return 22 }
-    if !sample_clock(mut c) { return 23 }
+    if selector < 4 {
+        // A supervised reservation cannot survive a delayed RAM fill.
+        // Check the inherited profile and both time bases before START.
+        let authorized = c.start
+        let lower = c.before
+        if watchdogs() != selector { return 16 }
+        if !advance_clock(mut c) { return 23 }
+        if ((c.now - authorized) & FAST_MASK) >= 160000 { return 23 }
+        if ((c.after - lower) & SLOW_MASK) >= 2048 { return 23 }
+    } else if !sample_clock(mut c) { return 23 }
     let start = c.now
     if (Bus.read(RMT + 0x38) & 0x3fff) != 0 || (Bus.read(RMT + 0x28) & 0x00e0_0fff) != 0 { return 22 }
     if !tx_ready() { return 22 }
@@ -186,9 +195,9 @@ priv fn transfer(mut c: Clock, on: bool, delayed: bool) -> u8 needs { Cpu, Bus }
 
 // Keep the original schedule as an explicit negative control.
 priv fn transmit(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
-    transfer(mut c, on, false)
+    transfer(mut c, on, false, 4)
 }
 
 priv fn paced(mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
-    transfer(mut c, on, true)
+    transfer(mut c, on, true, 4)
 }

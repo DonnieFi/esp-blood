@@ -1,0 +1,156 @@
+namespace supervised
+
+// One finite, externally supervised exercise, not a background task.
+// A timely application deadline is NOT an extension to a watchdog grant.
+priv const ACTIVE_LIMIT: u64 = 2560000
+priv const DEBOUNCE: u64 = 320000
+priv const MAX_GAP: u64 = 128000
+priv const MAX_TURNS: u32 = 128
+
+// Before setup or a new transfer, reserve modeled execution headroom.
+// Only progress() may request service; this function never grants credit.
+@overflow(wrap)
+priv fn reserve(mut w: Watch, mut c: Clock) -> u8 needs { Cpu, Bus } {
+    if !w.active { return 17 }
+    w.active = false
+    if watchdogs() != w.selector { return 16 }
+    if !advance_clock(mut c) { return 18 }
+    if ((c.before - w.last_seen) & SLOW_MASK) > 32768 { return 18 }
+    if ((c.now - w.fast) & FAST_MASK) >= 1280000 { return 18 }
+    if ((c.after - w.slow) & SLOW_MASK) >= 10904 { return 18 }
+    if ((c.after - w.origin) & SLOW_MASK) >= w.budget - 20480 { return 18 }
+    w.last_seen = c.after
+    w.active = true
+    0
+}
+
+priv struct Button {
+    since: u64 = UNAVAILABLE
+    previous: u64 = UNAVAILABLE
+    phase: u32 = 0
+}
+
+// Use the last possible time of the first sample and the earliest
+// possible time of the current one. Never bridge a missed window.
+@overflow(wrap)
+priv fn Button.accept(mut b: Button, pressed: bool, before: u64, after: u64) -> bool {
+    if b.previous == UNAVAILABLE || ((after - b.previous) & FAST_MASK) > MAX_GAP {
+        b.since = UNAVAILABLE
+    }
+    b.previous = before
+    if pressed != (b.phase == 1) {
+        b.since = UNAVAILABLE
+        return false
+    }
+    if b.since == UNAVAILABLE { b.since = after; return false }
+    if ((before - b.since) & FAST_MASK) < DEBOUNCE { return false }
+    b.since = UNAVAILABLE
+    b.phase += 1
+    true
+}
+
+@overflow(wrap)
+priv fn next_sample(mut c: Clock) -> bool needs { Bus } {
+    let begin = c.now
+    let attempts: u32 = 0
+    while attempts < 2048 {
+        if !sample_clock(mut c) { return false }
+        if ((c.now - begin) & FAST_MASK) >= 16000 { return true }
+        attempts += 1
+    }
+    false
+}
+
+priv fn authorized_tx(mut w: Watch, mut c: Clock, on: bool) -> u8 needs { Cpu, Bus } {
+    if !w.active || w.selector >= 4 { return 17 }
+    transfer(mut c, on, true, w.selector)
+}
+
+// A controlled timeout after ON may send one OFF if still authorized.
+// No extra feed, repeated ON, or attempt to illuminate on failure.
+priv fn expire(mut w: Watch, mut c: Clock, lit: bool) -> u8 needs { Cpu, Bus } {
+    if lit {
+        let result = reserve(mut w, mut c)
+        if result != 0 { return result }
+        result = authorized_tx(mut w, mut c, false)
+        if result != 0 { return result }
+    }
+    29
+}
+
+@overflow(wrap)
+priv fn exercise(mut w: Watch, mut c: Clock) -> u8 needs { Cpu, Bus } {
+    let result = authorized_tx(mut w, mut c, false)
+    if result != 0 { return result }
+    let count: u32 = 1
+    let turn: u32 = 1
+    result = progress(mut w, mut c, turn, count, count, true)
+    if result != 0 { return result }
+    let start = c.now
+    w.deadline = (start + ACTIVE_LIMIT) & FAST_MASK
+    let button = Button {}
+    while turn < MAX_TURNS {
+        if !wired(GPIO8, RMT0) { return 27 }
+        if !next_sample(mut c) { return 28 }
+        let before = c.now
+        let pressed = (Bus.read(GPIO + 0x3c) & 0x200) == 0
+        if !sample_clock(mut c) || ((c.now - before) & FAST_MASK) > 512 { return 28 }
+        if ((c.now - start) & FAST_MASK) >= ACTIVE_LIMIT {
+            return expire(mut w, mut c, button.phase == 2)
+        }
+        if button.accept(pressed, before, c.now) && button.phase > 1 {
+            result = reserve(mut w, mut c)
+            if result != 0 { return result }
+            let illuminate = button.phase == 2
+            // Allow 21 further samples even at minimum (1 ms) spacing.
+            // The transfer bounds pre-START preparation to <10 ms.
+            if illuminate && (((c.now - start) & FAST_MASK) >= ACTIVE_LIMIT - 640000
+                              || turn > MAX_TURNS - 22) { return 29 }
+            result = authorized_tx(mut w, mut c, illuminate)
+            if result != 0 { return result }
+            count += 1
+        }
+        turn += 1
+        // Terminal paths never service the watchdog. Still validate the
+        // final acknowledgement and both clocks on a normal completion.
+        if button.phase == 3 {
+            if turn != w.turn + 1 || w.done != 2 || count != 3 { return 17 }
+            result = reserve(mut w, mut c)
+            w.active = false
+            return result
+        }
+        if turn == MAX_TURNS { return expire(mut w, mut c, button.phase == 2) }
+        result = progress(mut w, mut c, turn, count, count, true)
+        if result != 0 { return result }
+        if ((c.now - start) & FAST_MASK) >= ACTIVE_LIMIT {
+            return expire(mut w, mut c, button.phase == 2)
+        }
+    }
+    expire(mut w, mut c, button.phase == 2)
+}
+
+// 40,960 LP ticks for the finite exercise and cleanup in addition to
+// the independent 16,384 tick floor. A shorter generic grant cannot arm it.
+@overflow(wrap)
+priv fn runway(mut w: Watch, mut c: Clock) -> bool {
+    if ((c.after - w.origin) & SLOW_MASK) + 57344 > w.budget {
+        w.active = false
+        return false
+    }
+    true
+}
+
+priv fn run_session(mut c: Clock, evidence: u32, origin: u64, budget: u32) -> u8 needs { Cpu, Bus } {
+    let w = Watch {}
+    let result = grant(mut w, mut c, evidence, origin, budget)
+    if result == 0 && !runway(mut w, mut c) { return 15 }
+    if result == 0 { result = reserve(mut w, mut c) }
+    if result == 0 && !runway(mut w, mut c) { return 15 }
+    if result == 0 { result = claim_pins() }
+    if result == 0 { result = reserve(mut w, mut c) }
+    if result == 0 && !runway(mut w, mut c) { return 18 }
+    if result == 0 { result = connect() }
+    if result != 0 { return result }
+    result = exercise(mut w, mut c)
+    lights_down(result)
+}
