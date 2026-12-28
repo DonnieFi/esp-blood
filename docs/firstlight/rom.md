@@ -60,3 +60,36 @@ slow sources and four delay selectors give 16 runs of 11 ROM calls and
 
 The [physical gate](boot-review.md) stays closed. No programming, pairing,
 device access or changes to vendor files are involved.
+
+## From the reset vector to ROM main
+
+```sh
+python3 tests/rom_reset.py "$ROM_ELF"
+```
+
+[The prefix check](../../tests/rom_reset.py) starts at the actual reset
+vector, 0x40000000. It stops at 0x400188d0, **before executing ROM main**.
+The ELF's 18 initialized-data sections are not part of its executable
+load. Use the ROM's copy table to place those bytes at their ROM **source**
+addresses in the adjoining page tail. Check section membership, range,
+size and non-overlap. The CPU, not the host, initializes SRAM.
+
+- Two reset-cause inputs, three strap samples and two poison fills give
+  12 independent runs. They exercise the normal reset prefix, not deep-sleep
+  resume. Verify the exact strap-dependent mux operations and PLIC requests.
+- Check 37 copy and 36 clear records including zero-length entries. Verify
+  every one of the 1,435 word stores: 1,032 initialized bytes and 4,708
+  cleared bytes. Compare **all** 512 KiB of SRAM at main. The 332-byte
+  `.bss_slc` section and the 568-byte gap between `_dram0_0_end` and
+  `_data_start_interface` retain the poison. Do not assume all memory
+  above SP was initialized. Ten intentional SRAM discrepancies, including
+  both ends of each untouched range, fail the host check.
+- Require SP 0x4087e610, GP and mie zero, mtvec 0x40001501 and the
+  emulator's mstatus 8. Unicorn 2.1.4 raises five illegal-instruction
+  events for writes to CSRs 0, 4, 0x800 and 0x801. Check each instruction,
+  PC and source value; execution is already at the successor. No host PC
+  writes or substitute jumps. We record the requests, **not** their
+  physical effects. Other exceptions fail.
+
+This is an independent reset-prefix experiment. There is no flash load,
+peripheral driver, board or application handoff in this test.
