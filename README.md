@@ -15,11 +15,19 @@
 
 # esp-blood
 
+## ESP8266
+
+**We pulled the USB plug. When we plugged it back in, the blue LED started blinking again.** No computer had to reload the program. The ESP8266’s factory ROM reads a [368-byte flash image](docs/esp8266/flash.md), copies 340 bytes into instruction RAM and jumps straight to the [Blood program](firmware/lx106/main.blood).
+
+The application and our LX106 target pass are written in Blood. The ROM, LLVM, linker and image format still matter. Two clean Blood 0.0.26 builds matched the bytes read back from the board.
+
+[Rebuild offline](docs/esp8266/flash.md#rebuild-offline) · [Account for every byte](docs/esp8266/payload.md#byte-accounting) · [What went back upstream: three PRs and a compiler proposal](docs/esp8266/README.md#what-went-back-upstream)
+
+## ESP32-C6
+
 **Flight brings it to life. Duet makes it talk.** On a real ESP32-C6, the factory ROM started **Flight** in RAM. Our Blood loader checked, copied and started **Duet**. The board returned two complete Ethernet frames over USB, carrying the UDP payloads `PING` and `PONG`.
 
 [Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
-
-**ESP8266 / Xtensa LX106:** [Blood boots directly from SPI flash](docs/esp8266/flash.md). The factory ROM copies one 340-byte segment from a **368-byte image** and jumps to Blood. No second-stage loader. Two clean Blood 0.0.26 builds matched the board's readback. The LED resumed blinking after a [USB power cycle](docs/esp8266/flash.md#usb-power-cycle). [Byte accounting](docs/esp8266/payload.md) · [Earlier RAM run](docs/esp8266/bench.md).
 
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6

@@ -1,5 +1,26 @@
 # Blood on the ESP8266 · Xtensa LX106
 
+The [RAM demo](bench.md) needed a fresh download after every reset. The
+[368-byte flash image](flash.md) boots without one. After we unplugged
+USB and plugged it back in, the blue LED [started blinking again](flash.md#usb-power-cycle).
+
+## What went back upstream
+
+One surprise had nothing to do with the board. A host-side C test
+reported `4294967295` where we expected `-1`. It happened before Blood
+ran. You can reproduce that problem without owning an ESP8266.
+
+Here is what we submitted while working on the port:
+
+| Project | Contribution |
+| --- | --- |
+| [Blood #12012](https://github.com/anomalyco/blood/issues/12012) | Proposed freestanding LLVM IR for the LX106’s `call0` ABI so projects like this one could target the chip directly. |
+| [REA #26262](https://github.com/morluto/rea/pull/26262) | Extended our RISC-V pull request with a test and guide for identifying a static Xtensa ELF even when it has no dynamic exports. |
+| [Blood Anything #107](https://github.com/vincentkoc/blood-anything/pull/107) | Preserved the original C declarations in the test driver so a signed 32-bit `-1` stays negative. |
+| [Tear #495](https://github.com/anomalyco/tear/pull/495) | Kept Node’s `-r` preload in replay commands so a failing test gets the same setup on the second run. |
+
+## Milestones
+
 The ESP8266 build uses **Blood 0.0.26**. The ESP32-C6 build is separate.
 Each milestone has its own branch. The compiler probe below is not firmware.
 
