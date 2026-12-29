@@ -5,11 +5,11 @@ Xtensa LX106. The GNU linker resolved its literal reference. This is not
 a boot program. We ran the Blood check on the **host**, not on the chip.
 No serial port, flash, GPIO or radio is involved.
 
-| Epic | Branch | What counts |
+| Epic | Branch | Evidence |
 |---|---|---|
-| M0 · Compiler | `esp8266/m0-feasibility` | Reproducible LX106 function, link map and disassembly below. |
-| M1 · Payload | `esp8266/m1-payload` | [Two clean, identical RAM images](payload.md). Audit every instruction, literal, stub, gap and framing byte, plus IRAM, DRAM, stack and flash use. |
-| M2 · Bench | `esp8266/m2-bench` | With approval: identify the board, verify two complete backups, prefer RAM download, capture boot and application UART, check watchdog stability and witness the LED. |
+| M0 · `lx106-0hv` | `esp8266/m0-feasibility` | [Compiler check](https://github.com/DonnieFi/esp-blood/commit/090e3dab694714335e5e9958fb997dba8ecc4714): linked one function offline. |
+| M1 · `lx106-dgg` | `esp8266/m1-payload` | [Two identical RAM images](payload.md), decoder checks and replay. [Commit](https://github.com/DonnieFi/esp-blood/commit/cbf12304f823b98bd8f84ad465dc8936d1e6a762). |
+| M2 · `lx106-q8c` | `esp8266/m2-bench` | [Stopped before application download](bench.md): chip identified, backups verified, no Blood execution claim. |
 
 ## Which compiler works?
 

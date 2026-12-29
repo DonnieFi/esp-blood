@@ -18,6 +18,8 @@
 
 [Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
 
+**ESP8266 / Xtensa LX106:** [340-byte RAM payload](docs/esp8266/payload.md) · [Bench stopped before application download](docs/esp8266/bench.md). The ESP32-C6 hardware results below don't apply to this port.
+
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6
 
