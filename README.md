@@ -18,7 +18,7 @@
 
 [Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
 
-**ESP8266 / Xtensa LX106:** [Offline build: 340 bytes of IRAM in a 368-byte image](docs/esp8266/payload.md) · [Bench stopped before application download](docs/esp8266/bench.md). The ESP32-C6 hardware results below don't apply to this port.
+**ESP8266 / Xtensa LX106:** [Blood ran in 340 bytes of IRAM](docs/esp8266/bench.md). UART0 returned five PONGs and 512 alternating GPIO2 pad readings. Visible LED blink is unconfirmed. [Build and byte accounting](docs/esp8266/payload.md).
 
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6

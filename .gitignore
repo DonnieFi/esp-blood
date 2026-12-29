@@ -68,3 +68,4 @@ node_modules/
 !/docs/esp8266/payload.json
 !/docs/esp8266/pulse.map
 !/docs/esp8266/symbols.txt
+!/docs/esp8266/uart.json

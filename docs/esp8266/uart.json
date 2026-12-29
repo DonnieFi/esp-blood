@@ -1,0 +1,40 @@
+{
+  "application": {
+    "bytes": 1567,
+    "sha256": "63c1fa5bf930dd7e806af4f5e01eae0a0d4e906843070a449457ceadbe1d569a"
+  },
+  "banner_after_mem_end_ns": 120948809,
+  "boot": {
+    "bytes": 51,
+    "sha256": "07b0909bec6bb07666d41519de4eab11027e0342076d8bcb20f05dbb37a20ba8"
+  },
+  "first_to_last_heartbeat_ns": 255498660546,
+  "gap_ns": {
+    "max": 503612653,
+    "median": 499994858,
+    "min": 496402660
+  },
+  "heartbeats": 512,
+  "image_sha256": "def832018c99e6f232d73a092e7a506461a5209bba94966512f6097d958f31cc",
+  "pong_ns": [
+    2929481,
+    3176221,
+    3375210,
+    3503283,
+    3324944
+  ],
+  "pongs": 5,
+  "rom_rx_bytes": 36,
+  "rx": {
+    "bytes": 1603,
+    "sha256": "de1a122537d9e6fea529845b8a2337c5ca8cc32f3ffc962d6be4d3f8f3dd1072"
+  },
+  "trace": {
+    "bytes": 27787,
+    "sha256": "09744bffce99bd0d6a3e96fe02999e169fc01accf94c3b2a287611f8305c31af"
+  },
+  "tx": {
+    "bytes": 455,
+    "sha256": "6f7b47614718b22a393e4ee1953481e91ddc0c31010cd4e8f8813a69c27b43d6"
+  }
+}
