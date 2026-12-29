@@ -19,6 +19,13 @@ The optimized IR, object, ELF and loaded bytes also match the earlier
 build. There was no second erase. This is a project-specific target
 pass, not native ESP8266 support in the Blood distribution.
 
+**What is Blood here?** The application and the host target pass are
+written in Blood. The [instruction ledger](payload.md#byte-accounting)
+distinguishes ordinary code generation, LX106-specific selections and
+compiler barriers. They account for the function, not the literal pool,
+linker fill, flash headers or factory ROM. This is a post-ROM firmware
+demonstration, not a claim about the entire boot chain or a Wi-Fi stack.
+
 ## Rebuild offline
 
 Use the [M1 prerequisites](payload.md#reproduce), including Blood 0.0.26,
@@ -146,7 +153,8 @@ No host TX until the banner and first two pad reports. `PINX` after
 beat 2 elicited no reply. `PI` after beat 3 and `NG` after beat 4
 produced the first `PONG`. We sent a full `PING` after beat 10 on both
 runs. As in M2, `H1` and `H0` are GPIO2 pad samples **before** toggling,
-not optical measurements. The [blue LED observation](bench.md) was on M2.
+not optical measurements. The [earlier blue LED observation](bench.md)
+was during the M2 RAM run.
 
 | Host observation at 74880 baud | Reset 1 | Reset 2 |
 |---|---:|---:|
@@ -162,8 +170,16 @@ arrived before the next heartbeat. The 1,567 application bytes matched
 [the earlier RAM trace](uart.json) exactly, despite the baud difference:
 `63c1fa5bf930dd7e806af4f5e01eae0a0d4e906843070a449457ceadbe1d569a`.
 Neither recording shows a watchdog reset. This doesn't establish its
-initial enable state, indefinite uptime or a cold power-cycle test.
+initial enable state or indefinite uptime.
 The serial port was released without requesting another reset.
+
+### USB power cycle
+
+After the two recorded resets, the operator unplugged the board's only
+power source, reconnected USB and saw the LED blinking again. The host
+recorded a USB disconnect and reconnect about three seconds apart.
+No new download was sent. This is a separate visual cold-start check,
+not a third UART capture or a measurement of blink timing.
 
 ### Replay the evidence offline
 

@@ -19,7 +19,7 @@
 
 [Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
 
-**ESP8266 / Xtensa LX106:** [Blood boots directly from SPI flash](docs/esp8266/flash.md). The factory ROM copies one 340-byte segment from a **368-byte image** and jumps to Blood. No second-stage loader. Two clean Blood 0.0.26 builds matched the board's readback. [Byte accounting](docs/esp8266/payload.md) · [Earlier RAM run and blue LED witness](docs/esp8266/bench.md).
+**ESP8266 / Xtensa LX106:** [Blood boots directly from SPI flash](docs/esp8266/flash.md). The factory ROM copies one 340-byte segment from a **368-byte image** and jumps to Blood. No second-stage loader. Two clean Blood 0.0.26 builds matched the board's readback. The LED resumed blinking after a [USB power cycle](docs/esp8266/flash.md#usb-power-cycle). [Byte accounting](docs/esp8266/payload.md) · [Earlier RAM run](docs/esp8266/bench.md).
 
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6
