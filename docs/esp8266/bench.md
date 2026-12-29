@@ -3,8 +3,7 @@
 **29 December 2026 · M2 · one application RAM download.** The board
 printed `BLOOD`, returned **512 alternating GPIO2 pad readings** and
 answered **five PINGs** over UART0. No restart appeared during the
-capture. **Visible LED blink remains unconfirmed.** These results do
-not depend on seeing a light.
+capture. **The operator later saw the blue LED blink.**
 
 [Source](../../firmware/lx106/main.blood) · [Offline build and map](payload.md) · [Measured trace summary](uart.json) · [Offline checker](../../tests/lx106/uart.py)
 
@@ -61,9 +60,9 @@ indefinite uptime.
 A previous build used the `nodemcuv2` profile, which maps
 [D4 to GPIO2](https://github.com/esp8266/Arduino/blob/3.1.2/variants/nodemcu/pins_arduino.h#L34-L44).
 That cached build did not match the installed application exactly.
-Neither chip ID nor pad readback tells us which LED is fitted or whether
-it was visibly switching. Expect roughly half a second on and half a
-second off **if** an active-low LED is wired to this pad.
+The observation doesn't establish the LED's wiring or polarity.
+The roughly half-second interval above comes from UART timestamps,
+not an optical measurement.
 
 ## From file to wire
 

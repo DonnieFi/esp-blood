@@ -11,7 +11,7 @@ The epic IDs below are commit prefixes for the three branches.
 |---|---|---|
 | M0 · Compiler (`lx106-0hv`) | `esp8266/m0-feasibility` | [Compiler check](https://github.com/DonnieFi/esp-blood/commit/090e3dab694714335e5e9958fb997dba8ecc4714): linked one function offline. |
 | M1 · Payload (`lx106-dgg`) | `esp8266/m1-payload` | [Two identical RAM images](payload.md), decoder checks and replay. [Commit](https://github.com/DonnieFi/esp-blood/commit/cbf12304f823b98bd8f84ad465dc8936d1e6a762). |
-| M2 · Bench (`lx106-q8c`) | `esp8266/m2-bench` | [Physical RAM run](bench.md): UART and GPIO2 readback verified. Visible LED pending. |
+| M2 · Bench (`lx106-q8c`) | `esp8266/m2-bench` | [Physical RAM run](bench.md): UART and GPIO2 readback verified. The operator saw the blue LED blink. |
 
 ## Which compiler works?
 
