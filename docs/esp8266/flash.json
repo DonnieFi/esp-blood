@@ -1,0 +1,25 @@
+{
+  "checksum": "0xc9",
+  "erased_tail_bytes": 3728,
+  "flash_capacity": 4194304,
+  "flash_mhz_header": 40,
+  "flash_mode": "dio",
+  "flash_offset": 0,
+  "header_hex": "e9010240400010400000104054010000",
+  "image": {
+    "bytes": 368,
+    "sha256": "27efcc9ea5c3f7632b3470875cadc216c9e8fff95f3283b4805f37f9df1a8df4"
+  },
+  "ram_image_changed_offsets": [
+    2,
+    3
+  ],
+  "sector_zero": {
+    "bytes": 4096,
+    "sha256": "87bceda2c6deafb59ef9c51c56efafb39d0d1c5c974efdd1506cb4222c21ed27"
+  },
+  "segment": {
+    "bytes": 340,
+    "sha256": "f67cbe3ed00c06bc87479d3f204dd75de64f7d13eeb829285e59b6f89e3e5cef"
+  }
+}

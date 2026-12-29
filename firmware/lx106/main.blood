@@ -59,7 +59,7 @@ pub fn main() -> u8 {
         write(MUX2, read(MUX2) & ~0x130) // function 0, preserve pulls
         write(ENABLE, LED)
 
-        // Keep the ROM downloader's UART0 baud. Let its final reply drain.
+        // Keep the ROM's UART0 baud. Let its last reply or boot log drain.
         // The first report is at 26 million cycles from this sample.
         let last = Core.cycles()
         while Core.cycles() - last < 6_000_000 {}

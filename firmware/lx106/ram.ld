@@ -1,4 +1,4 @@
-/* RAM download only. One ROM-loadable segment; no startup or flash map. */
+/* IRAM only. The ROM can load this segment from UART or SPI; no XIP. */
 OUTPUT_ARCH(xtensa)
 MEMORY { iram (rx) : ORIGIN = 0x40100000, LENGTH = 32K }
 SECTIONS {
