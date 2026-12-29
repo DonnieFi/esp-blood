@@ -11,6 +11,7 @@ if not os.environ.get("ESP_LLVM"):
 SOURCE = Path(__file__).resolve().with_name("lxprobe")
 ESP = Path(os.environ["ESP_LLVM"]).resolve()
 GNU = "xtensa-lx106-elf-"
+BLOOD = "blood 0.0.26 (#9278c48e, store vintage #33f2e756)"
 SPAN = "762b0785d7b8d695e900e7b214daf077a3bd99845e7f3d4fa36b4aeae1e22f21"
 
 
@@ -28,7 +29,7 @@ def run(*args, cwd=None, source=None):
 
 
 def check_versions():
-    require(run("blood", "--version") == "blood 0.0.25 (store vintage #e480e909)", "Need Blood 0.0.25")
+    require(run("blood", "--version") == BLOOD, "Need " + BLOOD)
     for tool in ("opt", "llvm-as"):
         require("LLVM version 19.1.7" in run(tool, "--version"), f"Need {tool} 19.1.7")
     require("esp-22.1.4_20260825" in run(ESP / "clang", "--version"), "Wrong Espressif Clang")

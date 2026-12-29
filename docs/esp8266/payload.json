@@ -1,6 +1,7 @@
 {
   "application_dram": 0,
   "application_stack": 0,
+  "compiler": "blood 0.0.26 (#9278c48e, store vintage #33f2e756)",
   "e9_overhead": {
     "checksum": 1,
     "headers": 16,
@@ -50,8 +51,8 @@
       "sha256": "6a1cb61e1099352f44522e176dec1f02c7e2c35c41c9c88e93d74f957994b029"
     },
     "target.ll": {
-      "bytes": 14815,
-      "sha256": "30908b988e564374624ffdeda31fbb14f74a425438d793f4f9f095ee8e0fce4a"
+      "bytes": 14641,
+      "sha256": "0013a6afe53119b7844bc8da37ba111dd8f33fd82bf0bd869ad17244522471f8"
     }
   },
   "first_pc": "0x40100040",

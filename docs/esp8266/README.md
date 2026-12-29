@@ -1,26 +1,26 @@
-# Blood on the ESP8266: compiler check
+# Blood on the ESP8266 · Xtensa LX106
 
-**M0 · offline only.** Espressif LLVM compiled a Blood function for the
-Xtensa LX106. The GNU linker resolved its literal reference. This is not
-a boot program. We ran the Blood check on the **host**, not on the chip.
-The M0 probe uses no serial port, flash, GPIO or radio.
-
-The epic IDs below are commit prefixes for the three branches.
+The ESP8266 build uses **Blood 0.0.26**. The ESP32-C6 build is separate.
+Each milestone has its own branch. The compiler probe below is not firmware.
 
 | Epic | Branch | Evidence |
 |---|---|---|
 | M0 · Compiler (`lx106-0hv`) | `esp8266/m0-feasibility` | [Compiler check](https://github.com/DonnieFi/esp-blood/commit/090e3dab694714335e5e9958fb997dba8ecc4714): linked one function offline. |
 | M1 · Payload (`lx106-dgg`) | `esp8266/m1-payload` | [Two identical RAM images](payload.md), decoder checks and replay. [Commit](https://github.com/DonnieFi/esp-blood/commit/cbf12304f823b98bd8f84ad465dc8936d1e6a762). |
 | M2 · Bench (`lx106-q8c`) | `esp8266/m2-bench` | [Physical RAM run](bench.md): UART and GPIO2 readback verified. The operator saw the blue LED blink. |
+| M3 · Flash (`lx106-b1j`) | `esp8266/m3-flash-boot` | [Direct ROM boot](flash.md): one 368-byte E9 file at offset zero, no second-stage loader. |
 
 ## Which compiler works?
 
-[Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
-(`#e480e909`) has no direct Xtensa target. Both `xtensa-esp-elf` and
-`xtensa-unknown-elf` were rejected. Its `build --emit` accepts `exe`,
-`dylib`, `cdylib`, `staticlib` and `ir`; not `bc`, `bitcode`, `obj` or
-`object`. As in the [C6 experiment](../firstlight/c6-roots.md), use the
-32-bit Wasm **textual IR** as input, not a Wasm binary or a Wasm runtime.
+**M0 · offline only.** [Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26)
+(`#9278c48e`, store vintage `#33f2e756`) rejected `xtensa-esp-elf`,
+`xtensa-esp-unknown-elf`, `xtensa-unknown-elf`, `xtensa-esp8266` and
+`xtensa-lx106-elf` as direct targets. Its build command lists `exe`,
+`dylib`, `cdylib`, `staticlib` and `ir`. Use the 32-bit Wasm **textual IR**
+as input, not a Wasm binary or runtime. The original
+[0.0.25 probe](https://github.com/DonnieFi/esp-blood/blob/090e3dab694714335e5e9958fb997dba8ecc4714/docs/esp8266/README.md)
+and two 0.0.26 builds produced the same object, ELF and linked bytes below.
+We run the reference check on the host, not on the chip.
 
 Debian LLVM 19.1.7 here lists Xtensa, but only `generic`. Calling its
 `llc -march=xtensa -mcpu=esp8266` can **exit 0 while ignoring the CPU**.
@@ -50,7 +50,7 @@ replace the host tools with it. Key input archives:
 
 | Input | SHA-256 |
 |---|---|
-| [Blood Linux x86-64](https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz) | `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84` |
+| [Blood 0.0.26 Linux x86-64](https://github.com/anomalyco/blood/releases/download/v0.0.26/blood-0.0.26-linux-x86_64.tar.gz) | `48d8559540831112ae35d5699db990eec5176566eee8e3ac29505fd34e62c1e6` |
 | Debian `llvm-19` 1:19.1.7-3+b1 amd64 | `0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb` |
 | Debian `libllvm19` 1:19.1.7-3+b1 amd64 | `db0d614d61345ca710fb73e75105f1ec6e38898fa7b3aa99fa7eb7d8b0a11d57` |
 | [Espressif Clang 22.1.4 Linux x86-64](https://github.com/espressif/llvm-project/releases/tag/esp-22.1.4_20260825) · `clang-esp-22.1.4_20260825-x86_64-linux-gnu.tar.xz` | `4700ed4eb331d70d2e8b0846a233b299f43f958d2ab824ce886764d8bd6eb0a1` |

@@ -4,12 +4,20 @@
 segment and enters the Blood function directly at `0x40100040`. No
 reset vector, C entry point, assembly file, SDK, RTOS, Wi-Fi code, heap
 or flash layout. This is **not** a cold-boot image. It needs the ESP8266
-ROM downloader to set up the chip, UART0 and handoff. Reset loses the
-experiment. Hardware results are a separate gate.
+ROM downloader to set up the chip, UART0 and handoff. Reset loses this
+download. See the [RAM bench](bench.md) and the distinct
+[flash image](flash.md) for hardware results.
 
 [Blood source](../../firmware/lx106/main.blood) · [Blood target pass](../../tooling/lx106target/main.blood) · [linker script](../../firmware/lx106/ram.ld) · [map](pulse.map) · [symbols](symbols.txt) · [ledger](payload.json)
 
 ## Reproduce
+
+M1 used Blood 0.0.25. This branch rebuilds both the selector and payload
+with 0.0.26. Compare the [original ledger](https://github.com/DonnieFi/esp-blood/blob/cbf12304f823b98bd8f84ad465dc8936d1e6a762/docs/esp8266/payload.json)
+with [this one](payload.json): the compiler ID is now recorded and the
+pre-optimization `target.ll` changed from 14,815 to 14,641 bytes. All
+listed files from `small.ll` onward are byte-identical. `flash_written`
+refers to this offline RAM build, not the M3 bench.
 
 Use the [M0 environment](README.md#reproduce-without-hardware), with
 `esptool` 5.7.0 on PATH, Python 3.13 with `pyelftools` 0.32, and host GCC

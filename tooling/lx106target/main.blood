@@ -1,6 +1,6 @@
 namespace lxtarget
 
-// Target only pulse.main from Blood 0.0.25. No instructions are patched
+// Target only pulse.main from Blood 0.0.26. No instructions are patched
 // after register allocation; no startup routine or entry wrapper is added.
 priv fn once(s: str, old: str, new: str) -> str {
     assert s.split(old).len() == 2

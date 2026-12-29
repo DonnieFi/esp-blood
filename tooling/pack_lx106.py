@@ -28,7 +28,7 @@ def validate(image, ram, raw):
     require(len(ram) == len(image) and ram[:4] == b"\xe9\x01\x00\x20"
             and ram[4:] == image[4:], "Not the M1 payload")
     return {
-        "image": describe(image), "header_hex": header.hex(), "checksum": hex(image[-1]),
+        "image": describe(image), "header_hex": header.hex(), "checksum": f"0x{image[-1]:02x}",
         "segment": describe(raw), "ram_image_changed_offsets": [2, 3],
         "flash_offset": 0, "flash_mode": "dio", "flash_mhz_header": 40,
         "flash_capacity": 4 * 1024 * 1024, "sector_zero": describe(image.ljust(SECTOR, b"\xff")),
@@ -37,6 +37,7 @@ def validate(image, ram, raw):
 
 
 def pack(folder):
+    folder = folder.resolve()
     files = json.loads((DOCS / "payload.json").read_text())["files"]
 
     def audited(name):
@@ -66,4 +67,4 @@ def pack(folder):
 
 if __name__ == "__main__":
     require(len(sys.argv) == 2, "usage: python3 tooling/pack_lx106.py M1_BUILD_DIRECTORY")
-    pack(Path(sys.argv[1]).resolve())
+    pack(Path(sys.argv[1]))

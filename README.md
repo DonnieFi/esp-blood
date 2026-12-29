@@ -4,7 +4,8 @@
 
 <a href="docs/firstlight/physical-pair.md"><img src="assets/flight-owl.png" width="246" alt="Flight: a red circuit-board owl with electric-blue eyes and a microchip at its heart"></a>
 
-[![Blood 0.0.25](https://img.shields.io/badge/Blood-0.0.25-D63437?style=flat&labelColor=22364C)](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+[![ESP32-C6 · Blood 0.0.25](https://img.shields.io/badge/C6%20Blood-0.0.25-D63437?style=flat&labelColor=22364C)](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+[![ESP8266 · Blood 0.0.26](https://img.shields.io/badge/ESP8266%20Blood-0.0.26-D63437?style=flat&labelColor=22364C)](docs/esp8266/flash.md)
 [![ESP32-C6 · hardware tested](https://img.shields.io/badge/ESP32--C6-hardware%20tested-007663?style=flat&labelColor=22364C)](docs/firstlight/physical-pair.md)
 [![Flight + Duet · 100% of core instructions traced to Blood](https://img.shields.io/badge/Flight%20%2B%20Duet-100%25%20Blood-BA2D2C?style=flat&labelColor=22364C)](docs/firstlight/c6-roots.md#what-changed)
 [![MIT licence](https://img.shields.io/badge/License-MIT-166693?style=flat&labelColor=22364C)](LICENSE)
@@ -18,7 +19,7 @@
 
 [Read the hardware result](docs/firstlight/physical-pair.md) · [Trace the instructions](docs/firstlight/c6-roots.md) · [Start with USB only](#what-runs-on-the-board) · [People and tools](#credits-and-licence)
 
-**ESP8266 / Xtensa LX106:** [Blood ran in 340 bytes of IRAM](docs/esp8266/bench.md). UART0 returned five PONGs and 512 alternating GPIO2 pad readings. The operator saw the blue LED blink. [Build and byte accounting](docs/esp8266/payload.md).
+**ESP8266 / Xtensa LX106:** [Blood boots directly from SPI flash](docs/esp8266/flash.md). The factory ROM copies one 340-byte segment from a **368-byte image** and jumps to Blood. No second-stage loader. Two clean Blood 0.0.26 builds matched the board's readback. [Byte accounting](docs/esp8266/payload.md) · [Earlier RAM run and blue LED witness](docs/esp8266/bench.md).
 
 <a name="three-variants"></a>
 ## Three ways to use Blood on the ESP32-C6
@@ -48,7 +49,7 @@ Here we went in the other direction: **below the app**. Blood sets up the [stack
 
 ## What ran where?
 
-Two separate hardware checks are documented here: the [Flight → Duet RAM run](docs/firstlight/physical-pair.md) and the [12-marker USB preflight](#what-runs-on-the-board) under the existing bootloader. The index below also includes offline controls and earlier trials. The build commands on this page target those controls or the preflight, not the instrumented hardware pair.
+Two separate ESP32-C6 hardware checks are documented here: the [Flight → Duet RAM run](docs/firstlight/physical-pair.md) and the [12-marker USB preflight](#what-runs-on-the-board) under the existing bootloader. The index below also includes offline controls and earlier trials. The build commands on this page target those controls or the preflight, not the instrumented hardware pair.
 
 <details>
 <summary>Open the full experiment index, with controls and reproduction steps</summary>

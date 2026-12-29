@@ -5,6 +5,9 @@ printed `BLOOD`, returned **512 alternating GPIO2 pad readings** and
 answered **five PINGs** over UART0. No restart appeared during the
 capture. **The operator later saw the blue LED blink.**
 
+This is the original RAM-only record. For the subsequent sector-zero
+installation and reset tests see [M3](flash.md).
+
 [Source](../../firmware/lx106/main.blood) · [Offline build and map](payload.md) · [Measured trace summary](uart.json) · [Offline checker](../../tests/lx106/uart.py)
 
 ## What the chip returned

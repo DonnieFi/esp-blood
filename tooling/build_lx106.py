@@ -12,7 +12,7 @@ from operator import xor
 from pathlib import Path
 
 from elftools.elf.elffile import ELFFile
-from probe_lx106 import ESP, GNU, check_versions, require, run, target_headers
+from probe_lx106 import BLOOD, ESP, GNU, check_versions, require, run, target_headers
 
 TOOLS = Path(__file__).resolve().parent
 APP = TOOLS.parent / "firmware/lx106"
@@ -158,7 +158,7 @@ def build(out):
                  "pulse.raw.map", "pulse.map", "symbols.txt", "disassembly.txt", IMAGE):
         data = Path(name).read_bytes()
         files[name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-    ledger = {"entry": entry, "first_pc": hex(start), "end_exclusive": hex(end), **code,
+    ledger = {"compiler": BLOOD, "entry": entry, "first_pc": hex(start), "end_exclusive": hex(end), **code,
               "iram": {"literals": start - IRAM, "code": end - start,
                        "alignment": IRAM + len(raw) - end, "total": len(raw)},
               "application_dram": 0, "application_stack": 0, "flash_written": 0,
