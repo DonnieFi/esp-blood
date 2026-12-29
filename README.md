@@ -5,9 +5,9 @@
 <a href="docs/firstlight/physical-pair.md"><img src="assets/flight-owl.png" width="246" alt="Flight: a red circuit-board owl with electric-blue eyes and a microchip at its heart"></a>
 
 [![ESP32-C6 · Blood 0.0.25](https://img.shields.io/badge/C6%20Blood-0.0.25-D63437?style=flat&labelColor=22364C)](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
-[![ESP8266 · Blood 0.0.26](https://img.shields.io/badge/ESP8266%20Blood-0.0.26-D63437?style=flat&labelColor=22364C)](docs/esp8266/flash.md)
+[![ESP8266 · 368-byte flash image](https://img.shields.io/badge/ESP8266-368%20B%20flash%20image-D63437?style=flat&labelColor=22364C)](docs/esp8266/flash.md)
 [![ESP32-C6 · hardware tested](https://img.shields.io/badge/ESP32--C6-hardware%20tested-007663?style=flat&labelColor=22364C)](docs/firstlight/physical-pair.md)
-[![Flight + Duet · 100% of core instructions traced to Blood](https://img.shields.io/badge/Flight%20%2B%20Duet-100%25%20Blood-BA2D2C?style=flat&labelColor=22364C)](docs/firstlight/c6-roots.md#what-changed)
+[![C6 Flight + Duet · 100% of core instructions traced to Blood](https://img.shields.io/badge/C6%20Flight%20%2B%20Duet-100%25%20Blood%20instructions-BA2D2C?style=flat&labelColor=22364C)](docs/firstlight/c6-roots.md#what-changed)
 [![MIT licence](https://img.shields.io/badge/License-MIT-166693?style=flat&labelColor=22364C)](LICENSE)
 [![Support Donnie on Ko-fi](https://img.shields.io/badge/Ko--fi-Support-BA3946?style=flat&labelColor=22364C&logo=kofi&logoColor=white)](https://ko-fi.com/donniefi)
 
@@ -17,11 +17,15 @@
 
 ## ESP8266
 
-**We pulled the USB plug. When we plugged it back in, the blue LED started blinking again.** No computer had to reload the program. The ESP8266’s factory ROM reads a [368-byte flash image](docs/esp8266/flash.md), copies 340 bytes into instruction RAM and jumps straight to the [Blood program](firmware/lx106/main.blood).
+**Blood Owl Flight boots from a 368-byte flash image on an ESP8266EX.** We unplugged USB. When we plugged it back in, the [blue LED started blinking again](docs/esp8266/flash.md#usb-power-cycle). No computer had to reload the program.
 
-The application and our LX106 target pass are written in Blood. The ROM, LLVM, linker and image format still matter. Two clean Blood 0.0.26 builds matched the bytes read back from the board.
+The [firmware](firmware/lx106/main.blood) prints `BLOOD` on UART0, samples GPIO2 before toggling it about every half second and answers `PING` with `PONG`. On the [longer of two recorded flash boots](docs/esp8266/flash.md#evidence-after-reset), we saw **512 alternating readings, 5/5 replies and no restart in 255.5 seconds**.
 
-[Rebuild offline](docs/esp8266/flash.md#rebuild-offline) · [Account for every byte](docs/esp8266/payload.md#byte-accounting) · [What went back upstream: three PRs and a compiler proposal](docs/esp8266/README.md#what-went-back-upstream)
+The factory ROM loads [340 bytes into instruction RAM](docs/esp8266/payload.md#byte-accounting): 274 bytes of instructions, 64 of literals and 2 of padding. The other 28 bytes frame the flash image. No linked C startup, Arduino, RTOS or Wi-Fi.
+
+We wrote the application and [Xtensa LX106 target pass](tooling/lx106target/main.blood) in Blood. Espressif LLVM and the GNU linker turn that into machine code. We flashed the Blood 0.0.25 build. Two clean 0.0.26 builds matched the [flash readback](docs/esp8266/flash.md) byte for byte.
+
+[Rebuild offline](docs/esp8266/flash.md#rebuild-offline) · [RAM vs. flash](docs/esp8266/README.md#ram-download-or-flash-boot) · [Watch the 29-second animation](https://x.com/Donniebuilds/status/2138009669880947036) · [What we contributed to five projects](docs/esp8266/README.md#what-went-back-upstream)
 
 ## ESP32-C6
 
