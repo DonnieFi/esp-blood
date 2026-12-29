@@ -1,0 +1,5 @@
+Package {
+    name: "lxprobe"
+    version: "0.1.0"
+    entry: "lxprobe.main"
+}

@@ -1,0 +1,118 @@
+# Blood on the ESP8266: compiler check
+
+**M0 · offline only.** Espressif LLVM compiled a Blood function for the
+Xtensa LX106. The GNU linker resolved its literal reference. This is not
+a boot program. We ran the Blood check on the **host**, not on the chip.
+No serial port, flash, GPIO or radio is involved.
+
+| Epic | Branch | What counts |
+|---|---|---|
+| M0 · Compiler | `esp8266/m0-feasibility` | Reproducible LX106 function, link map and disassembly below. |
+| M1 · Payload | `esp8266/m1-payload` | Two clean, identical RAM images. Audit every instruction, literal, stub, gap and framing byte, plus IRAM, DRAM, stack and flash use. |
+| M2 · Bench | `esp8266/m2-bench` | With approval: identify the board, verify two complete backups, prefer RAM download, capture boot and application UART, check watchdog stability and witness the LED. |
+
+## Which compiler works?
+
+[Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+(`#e480e909`) has no direct Xtensa target. Both `xtensa-esp-elf` and
+`xtensa-unknown-elf` were rejected. Its `build --emit` accepts `exe`,
+`dylib`, `cdylib`, `staticlib` and `ir`; not `bc`, `bitcode`, `obj` or
+`object`. As in the [C6 experiment](../firstlight/c6-roots.md), use the
+32-bit Wasm **textual IR** as input, not a Wasm binary or a Wasm runtime.
+
+Debian LLVM 19.1.7 here lists Xtensa, but only `generic`. Calling its
+`llc -march=xtensa -mcpu=esp8266` can **exit 0 while ignoring the CPU**.
+Clang 19 rejected that CPU option. Use LLVM 19 for IR optimization and
+assembly to bitcode only. The [Espressif fork](https://github.com/espressif/llvm-project/blob/esp-22.1.4_20260825/llvm/include/llvm/TargetParser/XtensaTargetParser.def)
+actually lists `esp8266`. It selects the little-endian, 32-bit call0 ABI,
+not the ESP32 windowed ABI. Its driver has no matching ESP8266 multilib;
+no multilib is needed here. Use its `llc` directly and the LX106 GNU linker.
+
+[The probe](../../tooling/probe_lx106.py) takes just
+[`fold(u32) -> u32`](../../tooling/lxprobe/main.blood) from the single
+numbered user shard. It preserves the function body and symbol, exposes
+the leaf at the normal machine ABI instead of internal `fastcc`, drops
+its Wasm attribute group and takes the target headers from an empty
+translation unit. The host entry and all other shards stay out. This
+is **not** a general ABI conversion: no aggregate, runtime, pointer or
+MMIO semantics are inferred. The [C6 instruction selector](../../tooling/c6target/main.blood)
+is RISC-V-specific and is not used.
+
+## Reproduce without hardware
+
+Tested on Debian 13 x86-64, Python 3.13. On PATH put `blood`, host
+`clang` and `ld.lld` for the reference check, `opt` and `llvm-as`
+(all LLVM tools 19.1.7), plus GNU `xtensa-lx106-elf-{ld,nm,objdump,objcopy,readelf}`
+2.44. Export `ESP_LLVM` as the Espressif **bin directory**; do not
+replace the host tools with it. Key input archives:
+
+| Input | SHA-256 |
+|---|---|
+| [Blood Linux x86-64](https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz) | `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84` |
+| Debian `llvm-19` 1:19.1.7-3+b1 amd64 (with libLLVM19) | `0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb` |
+| [Espressif Clang 22.1.4 Linux x86-64](https://github.com/espressif/llvm-project/releases/tag/esp-22.1.4_20260825) · `clang-esp-22.1.4_20260825-x86_64-linux-gnu.tar.xz` | `4700ed4eb331d70d2e8b0846a233b299f43f958d2ab824ce886764d8bd6eb0a1` |
+| [Debian binutils-xtensa-lx106 2.44-3+6+b2](https://deb.debian.org/debian/pool/main/b/binutils-xtensa/binutils-xtensa-lx106_2.44-3+6+b2_amd64.deb) | `434f0712a0ea19f96fe09a55a3e943a4960408802e8e6031e2c162f6bbb0b235` |
+
+Run from the repository root with **new** output directories:
+
+```sh
+set -eu
+: "${ESP_LLVM:?Set ESP_LLVM to the Espressif bin directory}"
+python3 tooling/probe_lx106.py .local/probe-a
+python3 tooling/probe_lx106.py .local/probe-b
+for f in probe.o smoke.elf smoke.map span.bin symbols.txt disassembly.txt; do
+    cmp ".local/probe-a/$f" ".local/probe-b/$f"
+done
+cd .local/probe-a
+sha256sum probe.o smoke.elf span.bin
+xtensa-lx106-elf-readelf -hSWr smoke.elf
+xtensa-lx106-elf-objdump -d --start-address=0x1004 --stop-address=0x1012 smoke.elf
+```
+
+The probe runs `blood build lxprobe.main --release --emit ir --target
+wasm32-unknown-unknown` in the package directory. It checks that the
+optimized text and its LLVM 19 bitcode give identical objects with
+`llc -march=xtensa -mcpu=esp8266 -mattr=-windowed -O2 -filetype=obj`.
+Linking uses only `probe.o`, `--no-relax`, the Blood symbol as entry and
+an artificial text address of `0x1000`. **Do not load these outputs.**
+
+## What the two builds produced
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `probe.o` | 552 | `75e144c2796a9c1638475025a7fa5869046e1a2f25876e6fed8958c5e461ddc6` |
+| `smoke.elf` | 4,556 | `6e26fb35fa602babe6c5cf8f9c05042c740cc85ff0a8392cf1164b806f882ad0` |
+| `span.bin` (linked .text only) | 18 | `762b0785d7b8d695e900e7b214daf077a3bd99845e7f3d4fa36b4aeae1e22f21` |
+
+`smoke.map` places a **4-byte literal** (`0x13579bdf`) at `0x1000`.
+The **14 instruction bytes** from the Blood root
+`blood$lxprobe_lxprobe.fold$76657a208b13c65951607b0647024ce1`
+start at `0x1004`. A blind disassembly of all of .text would try to
+decode the literal as instructions.
+
+```text
+1004: 418b20  srli   a8, a2, 11
+1007: 308820  xor    a8, a8, a2
+100a: fffd91  l32r   a9, 0x1000
+100d: 302890  xor    a2, a8, a9
+1010: f00d    ret.n
+```
+
+GNU LX106 objdump 2.32 and 2.44 agree with Espressif llvm-objdump.
+The host vector is `0x12345678 → 0x01618b2d`. No undefined imports,
+linked C, assembly startup, ROM calls or padding in that 18-byte span.
+ELF headers, file alignment and symbol tables are not instructions.
+There is **no firmware footprint or UART capture** for this test.
+
+## Next gate
+
+Prefer the same IR path for M1. Specify hardware behavior in Blood;
+make volatile access, instruction selection and any startup exception
+explicit. Audit literal reach and call0 instructions in the final link.
+Account for the ROM loader separately. The alternate LX106 GCC 10.3
+toolchain is useful for comparison. An IR-to-C fallback would add a
+translator and another compiler's ABI and optimization choices; it
+would need a constrained, tested subset and a separate provenance
+ledger. No such translation or custom machine-code encoder is needed
+for this probe. esptool 5.7.0 supports ESP8266 RAM download; that is not
+evidence of a successful boot or a visible GPIO2 blink.

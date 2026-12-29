@@ -1,0 +1,11 @@
+namespace lxprobe
+
+// An ordinary ABI probe, not a boot program.
+pub fn fold(x: u32) -> u32 {
+    (x ^ (x >> 11)) ^ 0x13579bdf
+}
+
+pub fn main() -> u8 {
+    if fold(0x12345678) == 0x01618b2d { return 0 }
+    1
+}
