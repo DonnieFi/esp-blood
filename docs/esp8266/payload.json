@@ -1,0 +1,90 @@
+{
+  "application_dram": 0,
+  "application_stack": 0,
+  "e9_overhead": {
+    "checksum": 1,
+    "headers": 16,
+    "padding": 11
+  },
+  "end_exclusive": "0x40100152",
+  "entry": "blood$pulse_pulse.main$e4ca803696a44241ff3bff3e7fca66c6",
+  "files": {
+    "disassembly.txt": {
+      "bytes": 7038,
+      "sha256": "83ae2bc5d6cc6f95f1fa35c1601fcf6c72b3540a2659302da03727f47ab91cd1"
+    },
+    "pulse.elf": {
+      "bytes": 4848,
+      "sha256": "405c3b2793e83114610fa6968a0951bec8c943cfbc167692721f92af55dc924e"
+    },
+    "pulse.map": {
+      "bytes": 923,
+      "sha256": "479f5e7ad2240d51062b013d044270108f0c3ead1979bf444f45283e3acc8d01"
+    },
+    "pulse.o": {
+      "bytes": 1128,
+      "sha256": "6d19447b45d1d7caa479f3ec364f20243524d167bf29a9f56389bee4ab07e5df"
+    },
+    "pulse.ram.bin": {
+      "bytes": 368,
+      "sha256": "def832018c99e6f232d73a092e7a506461a5209bba94966512f6097d958f31cc"
+    },
+    "pulse.raw.map": {
+      "bytes": 924,
+      "sha256": "c861631ac60d60f89cfc82d51f66f743fc0e04a2527b674da0cbb75088cf6938"
+    },
+    "raw.mir": {
+      "bytes": 22987,
+      "sha256": "16afdf0efa9c71495eaf56c1159b17d9f538a49af60bb6ddd30126dd77172149"
+    },
+    "selected.mir": {
+      "bytes": 21562,
+      "sha256": "31e160f1f2a8f0e367f4d5abf44671d1de3e4b569fed26c19850a7b19508a07e"
+    },
+    "small.ll": {
+      "bytes": 6842,
+      "sha256": "555ece8a5615d27a925cdffd4978f9b20460c82e3c270351c54c4b0bd72222cf"
+    },
+    "symbols.txt": {
+      "bytes": 118,
+      "sha256": "6a1cb61e1099352f44522e176dec1f02c7e2c35c41c9c88e93d74f957994b029"
+    },
+    "target.ll": {
+      "bytes": 14815,
+      "sha256": "30908b988e564374624ffdeda31fbb14f74a425438d793f4f9f095ee8e0fce4a"
+    }
+  },
+  "first_pc": "0x40100040",
+  "flash_written": 0,
+  "instructions": 100,
+  "iram": {
+    "alignment": 2,
+    "code": 274,
+    "literals": 64,
+    "total": 340
+  },
+  "opcode_bytes": {
+    "add.n": 2,
+    "and": 21,
+    "beqz": 6,
+    "bgeu": 3,
+    "bltu": 3,
+    "bne": 6,
+    "bnez": 6,
+    "j": 6,
+    "l32i.n": 12,
+    "l32r": 69,
+    "memw": 51,
+    "mov.n": 8,
+    "movi": 15,
+    "movi.n": 8,
+    "or": 6,
+    "rsil": 3,
+    "rsr.ccount": 9,
+    "s32i.n": 22,
+    "slli": 6,
+    "srli": 3,
+    "sub": 6,
+    "xor": 3
+  }
+}

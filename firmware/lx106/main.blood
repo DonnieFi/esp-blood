@@ -1,0 +1,99 @@
+namespace pulse
+
+// Compiler intrinsics, not calls to the ROM or an SDK.
+extern service Core {
+    fn mask() -> () = "__lx106_rsil15"
+    fn cycles() -> u32 = "__lx106_ccount"
+}
+
+priv const FIFO: u32 = 0x6000_0000
+priv const STATUS: u32 = 0x6000_001c
+priv const SET: u32 = 0x6000_0304
+priv const ENABLE: u32 = 0x6000_0310
+priv const DISABLE: u32 = 0x6000_0314
+priv const LEVELS: u32 = 0x6000_0318
+priv const PIN2: u32 = 0x6000_0330
+priv const MUX2: u32 = 0x6000_0838
+priv const FEED: u32 = 0x6000_0914
+priv const LED: u32 = 4
+priv const BLOO: u32 = 0x4f4f_4c42
+
+// Only aligned nonzero addresses above. The target pass marks these two
+// word accesses volatile before optimization. Never run this on the host.
+@inline(always)
+priv fn read(addr: u32) -> u32 needs { std.Unsafe } {
+    let p: std.ffi.Ptr<u32> = std.ffi.Ptr.from_raw(addr.to_u64())
+    p.read()
+}
+
+@inline(always)
+priv fn write(addr: u32, value: u32) needs { std.Unsafe } {
+    let p: std.ffi.MutPtr<u32> = std.ffi.MutPtr.from_raw(addr.to_u64())
+    p.write(value)
+}
+
+// Least significant byte first. Require fewer than 64 queued bytes.
+@inline(always)
+priv fn room() -> bool needs { std.Unsafe } {
+    (read(STATUS) & 0x00c0_0000) == 0
+}
+
+@inline(always)
+priv fn send(word: u32) needs { std.Unsafe } {
+    let rest = word
+    while rest != 0 {
+        write(FIFO, rest & 255)
+        rest = rest >> 8
+    }
+}
+
+@overflow(wrap)
+pub fn main() -> u8 {
+    provide { pulse.Core, std.Unsafe } {
+        Core.mask()
+        write(FEED, 0x73)
+        // GPIO2 is a boot strap. Preload high (off) before driving it.
+        write(DISABLE, LED)
+        write(SET, LED)
+        write(PIN2, read(PIN2) & ~0x785) // GPIO source, push-pull, no IRQ/wake
+        write(MUX2, read(MUX2) & ~0x130) // function 0, preserve pulls
+        write(ENABLE, LED)
+
+        // Keep the ROM downloader's UART0 baud. Let its final reply drain.
+        // The first report is at 26 million cycles from this sample.
+        let last = Core.cycles()
+        while Core.cycles() - last < 6_000_000 {}
+        let offset = 4u32 // SET + 4 is the write-one-to-clear alias.
+        let window = 0u32
+        let reply = BLOO
+        while true {
+            if room() {
+                send(reply)
+                if reply == BLOO {
+                    write(FIFO, 68) // D
+                }
+                write(FIFO, 10)
+            }
+            while true {
+                let now = Core.cycles()
+                if now - last >= 26_000_000 {
+                    last = now
+                    // H0 or H1 reports the pad, not the output latch.
+                    reply = 0x3048 | ((read(LEVELS) & LED) << 6)
+                    write(SET + offset, LED)
+                    offset = offset ^ 4
+                    write(FEED, 0x73)
+                    break
+                }
+                if (read(STATUS) & 255) != 0 {
+                    window = (window << 8) | (read(FIFO) & 255)
+                    if window == 0x5049_4e47 { // PING
+                        reply = 0x474e_4f50 // PONG
+                        break
+                    }
+                }
+            }
+        }
+        0
+    }
+}

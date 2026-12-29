@@ -1,0 +1,108 @@
+namespace lxtarget
+
+// Target only pulse.main from Blood 0.0.25. No instructions are patched
+// after register allocation; no startup routine or entry wrapper is added.
+priv fn once(s: str, old: str, new: str) -> str {
+    assert s.split(old).len() == 2
+    s.replace(old, new)
+}
+
+priv fn front(ir: str) -> str {
+    let text = ""
+    for line in ir.lines() {
+        if line.starts_with("target datalayout = ") {
+            text.push("target datalayout = \"e-m:e-p:32:32-v1:8:8-i64:64-i128:128-n32\"")
+        } else if line.starts_with("attributes #0 = ") {
+            assert line.contains("\"target-cpu\"=\"generic\"") && line.contains("+simd128")
+            text.push("attributes #0 = { nounwind }")
+        } else if line.starts_with("define ") && line.contains("@blood$$std.ffi.") {
+            text.push(once(line, " inlinehint ", " alwaysinline "))
+        } else { text.push(line) }
+        text.push("\n")
+    }
+    text = once(text, "target triple = \"wasm32-unknown-unknown\"", "target triple = \"xtensa-esp-unknown-elf\"")
+    text = once(text, "define hidden fastcc noundef i8 @blood$$pulse_pulse.main$$",
+                      "define dso_local noundef i8 @blood$$pulse_pulse.main$$")
+    text = once(text, "() align 64 #0 {", "() align 4 #0 {")
+    // Only std.ffi word operations used by this program. An ordinary
+    // Blood pointer access is not generally volatile.
+    text = once(text, "load i32, ptr %clp_2, align 4", "load volatile i32, ptr %clp_2, align 4")
+    once(text, "store i32 %r_3, ptr %csp_2, align 4", "store volatile i32 %r_3, ptr %csp_2, align 4")
+}
+
+priv const DOWN: str = "    ADJCALLSTACKDOWN 0, 0, implicit-def dead $$sp, implicit $$sp\n"
+priv const UP: str = "    ADJCALLSTACKUP 0, 0, implicit-def dead $$sp, implicit $$sp\n"
+
+// Identify a marker by its own literal and call, never by call order.
+// Reuse LLVM's virtual result register. CCOUNT is supplied by hardware,
+// not a program definition: IMPLICIT_DEF generates no machine code.
+priv fn select(body: str, id: str, op: str) -> str {
+    let load = " = L32R %const.$id :: (load (s32) from constant-pool)\n"
+    let pair = body.split(load)
+    assert pair.len() == 2
+    let head = pair[0].split(DOWN)
+    let tmp = head[head.len() - 1].clone()
+    assert tmp.starts_with("    %") && tmp.ends_with(":ar") && !tmp.contains("\n")
+    let reg = tmp.trim().split(":")[0]
+    let call = "    CALLX0 killed $reg, csr_xtensa, implicit-def dead $$a0, implicit-def $$sp"
+    let prefix = "$DOWN$tmp$load$call"
+    if op == "__lx106_rsil15" {
+        return once(body, "$prefix\n$UP", "$tmp = RSIL 15\n")
+    }
+    assert op == "__lx106_ccount"
+    let src = "$prefix, implicit-def $$a2\n$UP"
+    let after = body.split(src)
+    assert after.len() == 2
+    let dst = after[1].split(" = COPY $$a2\n")[0]
+    assert dst.starts_with("    %") && dst.ends_with(":ar") && !dst.contains("\n")
+    once(body, "$src$dst = COPY $$a2\n", "    $$ccount = IMPLICIT_DEF\n$dst = RSR $$ccount\n")
+}
+
+// The pinned Xtensa MIR reader cannot reload target-specific call pool
+// entries. Remove only the two marker kinds and compact all integer IDs.
+priv fn machine(mir: str) -> str {
+    let halves = mir.split("constants:\n")
+    assert halves.len() == 2
+    let top = once(halves[0], "adjustsStack:    true", "adjustsStack:    false")
+    top = once(top, "hasCalls:        true", "hasCalls:        false")
+    top = once(top, "{ noreturn nounwind \"target-cpu\"=\"esp8266\"", "{ naked noreturn nounwind \"target-cpu\"=\"esp8266\"")
+    let split = halves[1].split("machineFunctionInfo: {}\n")
+    assert split.len() == 2
+    let body = split[1].clone()
+    let pool = ""
+    let key = "  - id:              "
+    let entries = split[0].split(key)
+    assert entries[0].is_empty()
+    let old = 0u64
+    let next = 0u64
+    for item in entries {
+        if item.is_empty() { continue }
+        let rows = item.split("\n")
+        let id = rows[0].clone()
+        assert id == "$old" && rows[2] == "    alignment:       4"
+        let value = rows[1].split("    value:           ")[1].clone()
+        if rows[3] == "    isTargetSpecific: true" {
+            body = select(body, id, value)
+        } else {
+            assert rows[3] == "    isTargetSpecific: false" && value.starts_with("i32 ")
+            pool.push("$key$next\n${rows[1]}\n${rows[2]}\n${rows[3]}\n")
+            body = body.replace("%const.$id ", "%const.$next ")
+            next += 1
+        }
+        old += 1
+    }
+    assert !body.contains("CALL") && !body.contains("$$sp")
+    assert body.split(" = RSIL 15\n").len() == 2 && body.split(" = RSR $$ccount\n").len() == 4
+    "${top}constants:\n${pool}machineFunctionInfo: {}\n$body"
+}
+
+pub fn main() fails { std.sys.IoError, std.Malformed } {
+    provide { std.sys.Host } {
+        let args = std.os.args()
+        assert args.len() == 1
+        let src = std.sys.Stdio.read_all_bytes(1024 * 1024)?.to_str()?
+        let result = if args[0] == "front" { front(src) }
+            else { assert args[0] == "machine"; machine(src) }
+        std.sys.Stdio.write_out(result)?
+    }
+}

@@ -63,3 +63,8 @@ node_modules/
 !/firmware/c6boot/store/ram.ld
 !/docs/firstlight/witness.json
 !/docs/firstlight/signal.json
+!/firmware/lx106/ram.ld
+!/tests/lx106/replay.c
+!/docs/esp8266/payload.json
+!/docs/esp8266/pulse.map
+!/docs/esp8266/symbols.txt

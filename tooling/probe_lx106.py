@@ -1,10 +1,10 @@
 """M0: link one Blood function at a synthetic address. No board image or serial I/O."""
 import hashlib
 import os
-from pathlib import Path
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 if not os.environ.get("ESP_LLVM"):
     raise SystemExit("Set ESP_LLVM to the Espressif bin directory")
@@ -19,12 +19,37 @@ def require(ok, reason):
         raise SystemExit(reason)
 
 
-def run(*args, cwd=None):
-    result = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+def run(*args, cwd=None, source=None):
+    result = subprocess.run(args, cwd=cwd, input=source, text=True, capture_output=True, check=False)
     # Some llc builds accept an unknown CPU with exit status zero.
     if result.returncode or result.stderr:
         raise SystemExit(f"{args}: exit {result.returncode}\n{result.stderr}{result.stdout}")
     return result.stdout.strip()
+
+
+def check_versions():
+    require(run("blood", "--version") == "blood 0.0.25 (store vintage #e480e909)", "Need Blood 0.0.25")
+    for tool in ("opt", "llvm-as"):
+        require("LLVM version 19.1.7" in run(tool, "--version"), f"Need {tool} 19.1.7")
+    require("esp-22.1.4_20260825" in run(ESP / "clang", "--version"), "Wrong Espressif Clang")
+    require("Espressif LLVM version 22.1.4" in run(ESP / "llc", "--version"), "Wrong Espressif llc")
+    for tool in ("ld", "nm", "objdump"):
+        require("2.44-3+6+b2" in run(GNU + tool, "--version"), f"Wrong LX106 {tool}")
+
+
+def target_headers():
+    cc = (ESP / "clang", "-cc1", "-triple", "xtensa-esp-unknown-elf", "-target-cpu",
+          "esp8266", "-x", "c", os.devnull)
+    macros = run(*cc, "-dM", "-E").splitlines()
+    for key in ("__XTENSA_EL__ 1", "__XTENSA_CALL0_ABI__ 1",
+                 "__XCHAL_HAVE_WINDOWED 0", "__SIZEOF_POINTER__ 4"):
+        require("#define " + key in macros, "Unexpected target: " + key)
+    # Ask the vendor frontend for the layout of an empty translation unit.
+    layout = run(*cc, "-emit-llvm", "-o", "-")
+    targets = [line for line in layout.splitlines() if line.startswith("target ")]
+    require(len(targets) == 2 and targets[1] == 'target triple = "xtensa-esp-unknown-elf"',
+            "Unexpected target headers")
+    return targets
 
 
 def lower(text):
@@ -32,18 +57,9 @@ def lower(text):
     # default machine ABI, without Blood's Wasm #0 CPU/feature attributes.
     match, = re.finditer(
         r"^define internal fastcc noundef i32 @(blood\$lxprobe_lxprobe\.fold\$[0-9a-f]{32})"
-        r"\(i32 noundef %arg_0\)[^\n]* #0 \{\n[^{}]*^\}", text, re.M)
+        r"\(i32 noundef %arg_0\)[^\n]* #0 \{\n[^{}]*^\}", text, re.MULTILINE)
     fn = match[0].replace("internal fastcc ", "dso_local ").replace(" #0 {", " {")
-    cc = (ESP / "clang", "-cc1", "-triple", "xtensa-esp-unknown-elf", "-target-cpu",
-          "esp8266", "-x", "c", os.devnull)
-    macros = run(*cc, "-dM", "-E").splitlines()
-    for key in ("__XTENSA_CALL0_ABI__ 1", "__XCHAL_HAVE_WINDOWED 0", "__SIZEOF_POINTER__ 4"):
-        require("#define " + key in macros, "Unexpected target: " + key)
-    # Ask the vendor frontend for the layout of an empty translation unit.
-    layout = run(*cc, "-emit-llvm", "-o", "-")
-    targets = [line for line in layout.splitlines() if line.startswith("target ")]
-    require(len(targets) == 2 and targets[1] == 'target triple = "xtensa-esp-unknown-elf"',
-            "Unexpected target headers")
+    targets = target_headers()
     Path("probe.ll").write_text("\n".join(['source_filename = "lxprobe"', *targets, fn, ""]))
     return match[1]
 
@@ -51,12 +67,7 @@ def lower(text):
 def build(out):
     out.mkdir(parents=True, exist_ok=False)
     os.chdir(out)
-    require(run("blood", "--version") == "blood 0.0.25 (store vintage #e480e909)", "Need Blood 0.0.25")
-    for tool in ("opt", "llvm-as"):
-        require("LLVM version 19.1.7" in run(tool, "--version"), f"Need {tool} 19.1.7")
-    require("esp-22.1.4_20260825" in run(ESP / "clang", "--version"), "Wrong Espressif Clang")
-    require("Espressif LLVM version 22.1.4" in run(ESP / "llc", "--version"), "Wrong Espressif llc")
-    require("2.44-3+6+b2" in run(GNU + "ld", "--version"), "Wrong LX106 binutils")
+    check_versions()
     cmd = ("blood", "build", "lxprobe.main", "--release")
     run(*cmd, "-o", out / "host", cwd=SOURCE)
     run(out / "host")
@@ -78,7 +89,7 @@ def build(out):
     Path("symbols.txt").write_text(symbols + "\n")
     dis = run(GNU + "objdump", "-d", "--start-address=0x1004", "--stop-address=0x1012", "smoke.elf")
     Path("disassembly.txt").write_text(dis + "\n")
-    ops = re.findall(r"^\s*[0-9a-f]+:\s+[0-9a-f]+\s+(\S+)", dis, re.M)
+    ops = re.findall(r"^\s*[0-9a-f]+:\s+[0-9a-f]+\s+(\S+)", dis, re.MULTILINE)
     require(ops == ["srli", "xor", "l32r", "xor", "ret.n"], "Unexpected LX106 instructions")
     run(GNU + "objcopy", "-O", "binary", "-j", ".text", "smoke.elf", "span.bin")
     for name in ("probe.o", "smoke.elf", "span.bin"):

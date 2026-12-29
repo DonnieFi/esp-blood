@@ -8,7 +8,7 @@ No serial port, flash, GPIO or radio is involved.
 | Epic | Branch | What counts |
 |---|---|---|
 | M0 · Compiler | `esp8266/m0-feasibility` | Reproducible LX106 function, link map and disassembly below. |
-| M1 · Payload | `esp8266/m1-payload` | Two clean, identical RAM images. Audit every instruction, literal, stub, gap and framing byte, plus IRAM, DRAM, stack and flash use. |
+| M1 · Payload | `esp8266/m1-payload` | [Two clean, identical RAM images](payload.md). Audit every instruction, literal, stub, gap and framing byte, plus IRAM, DRAM, stack and flash use. |
 | M2 · Bench | `esp8266/m2-bench` | With approval: identify the board, verify two complete backups, prefer RAM download, capture boot and application UART, check watchdog stability and witness the LED. |
 
 ## Which compiler works?
@@ -49,7 +49,8 @@ replace the host tools with it. Key input archives:
 | Input | SHA-256 |
 |---|---|
 | [Blood Linux x86-64](https://github.com/anomalyco/blood/releases/download/v0.0.25/blood-0.0.25-linux-x86_64.tar.gz) | `0c5e90877eda2a174500dbe02f37b35b0c5e771a7e60919b3eb42cb517fd7e84` |
-| Debian `llvm-19` 1:19.1.7-3+b1 amd64 (with libLLVM19) | `0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb` |
+| Debian `llvm-19` 1:19.1.7-3+b1 amd64 | `0b1b7263f4f45e261099240fdbf00fc14b42b88410fd829e041bf83ea45866cb` |
+| Debian `libllvm19` 1:19.1.7-3+b1 amd64 | `db0d614d61345ca710fb73e75105f1ec6e38898fa7b3aa99fa7eb7d8b0a11d57` |
 | [Espressif Clang 22.1.4 Linux x86-64](https://github.com/espressif/llvm-project/releases/tag/esp-22.1.4_20260825) · `clang-esp-22.1.4_20260825-x86_64-linux-gnu.tar.xz` | `4700ed4eb331d70d2e8b0846a233b299f43f958d2ab824ce886764d8bd6eb0a1` |
 | [Debian binutils-xtensa-lx106 2.44-3+6+b2](https://deb.debian.org/debian/pool/main/b/binutils-xtensa/binutils-xtensa-lx106_2.44-3+6+b2_amd64.deb) | `434f0712a0ea19f96fe09a55a3e943a4960408802e8e6031e2c162f6bbb0b235` |
 
@@ -104,7 +105,7 @@ linked C, assembly startup, ROM calls or padding in that 18-byte span.
 ELF headers, file alignment and symbol tables are not instructions.
 There is **no firmware footprint or UART capture** for this test.
 
-## Next gate
+## Decision for [M1](payload.md)
 
 Prefer the same IR path for M1. Specify hardware behavior in Blood;
 make volatile access, instruction selection and any startup exception

@@ -1,0 +1,31 @@
+
+Discarded input sections
+
+ .note.GNU-stack
+                0x00000000        0x0 pulse.o
+ .xtensa.info   0x00000000       0x38 pulse.o
+
+Memory Configuration
+
+Name             Origin             Length             Attributes
+iram             0x40100000         0x00008000         xr
+*default*        0x00000000         0xffffffff
+
+Linker script and memory map
+
+
+.text           0x40100000      0x154
+ *(.literal)
+ .literal       0x40100000       0x40 pulse.o
+                0x40100040                        code_begin = .
+ *(.text)
+ .text          0x40100040      0x112 pulse.o
+                0x40100040                blood$pulse_pulse.main$e4ca803696a44241ff3bff3e7fca66c6
+                0x40100152                        code_end = .
+                0x40100154                        . = ALIGN (0x4)
+ *fill*         0x40100152        0x2
+
+/DISCARD/
+ *(.note.GNU-stack)
+LOAD pulse.o
+OUTPUT(pulse.elf elf32-xtensa-le)

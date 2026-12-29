@@ -1,0 +1,6 @@
+Package {
+    name: "pulse"
+    version: "0.1.0"
+    entry: "pulse.main"
+    ffi: Ffi { symbols: ["__lx106_rsil15", "__lx106_ccount"] }
+}
