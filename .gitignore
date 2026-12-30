@@ -5,6 +5,7 @@
 !/LICENSE
 !*.md
 !*.blood
+!/runtime/health/package.lock
 !*.sh
 !*.py
 !*.tear.test.mjs

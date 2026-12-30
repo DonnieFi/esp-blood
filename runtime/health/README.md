@@ -3,6 +3,16 @@
 The [Blood-source service replay](../service-rv32/README.md) replaces
 the assembly entry and exchange. The original control follows.
 
+Put [Blood 0.0.25](https://github.com/anomalyco/blood/releases/tag/v0.0.25)
+first on `PATH` for both setup and testing. The test-only dependency
+`pkg/verify` is locked to that release. From the repository root, populate
+the cache once while online before running offline.
+
+```sh
+blood --version
+(cd runtime/health && blood pkg fetch)
+```
+
 From the repository root with the [First Light toolchain and local
 blood-esp checkout](../../docs/firstlight/README.md#reproduce-it):
 
@@ -11,6 +21,12 @@ blood-esp checkout](../../docs/firstlight/README.md#reproduce-it):
 python3 -B tests/health_rv32.py "$BE"
 python3 -B tests/runtime_rv32.py "$BE"  # separate parent clock probe
 ```
+
+The host suite compares the supervisor with an independent model across
+1,000 seeded traces of 24 steps each. A second property checks seven invalid
+handoffs. A negative control widens the deadline and checks that the same
+model detects a service decision at the exclusive limit. This samples the
+host policy without running a verifier on the board.
 
 The host tests call [the Blood policy](supervisor.blood) directly. The RV32
 test lowers the same package with the pinned retargeter and links only the
