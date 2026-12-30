@@ -1,0 +1,125 @@
+namespace healthprobe
+
+@derive(Copy)
+priv struct HealthModel {
+    last: Sample
+    service_baseline: Sample
+    limit: u32
+    armed: bool
+}
+
+priv fn HealthModel.new() -> HealthModel {
+    let zero = Sample { tick: 0, scheduler: 0, worker: 0, faults: 0 }
+    HealthModel { last: zero, service_baseline: zero, limit: 0, armed: false }
+}
+
+priv fn HealthModel.arm(mut m: HealthModel, base: Sample) {
+    m.last = base
+    m.service_baseline = base
+    m.limit = base.tick + 20
+    m.armed = true
+}
+
+priv fn HealthModel.poll(mut m: HealthModel, sample: Sample) -> u32 {
+    if !m.armed || sample.faults != 0 || sample.tick >= m.limit ||
+        sample.tick <= m.last.tick || sample.tick - m.service_baseline.tick >= 5 ||
+        sample.scheduler < m.last.scheduler || sample.worker < m.last.worker {
+        m.armed = false
+        return DENY
+    }
+    let changed = sample.scheduler != m.last.scheduler || sample.worker != m.last.worker
+    let service = sample.tick - m.service_baseline.tick >= 3 && changed &&
+        sample.scheduler > m.service_baseline.scheduler && sample.worker > m.service_baseline.worker
+    m.last = sample
+    if service {
+        m.service_baseline = sample
+        return SERVICE
+    }
+    WAIT
+}
+
+@derive(Copy)
+priv struct TraceVerdict {
+    matches: bool
+    deadline_mismatch: bool
+}
+
+priv fn compare_trace(mut tape: std.Tape, widened_deadline: bool) -> TraceVerdict {
+    let s = Supervisor {}
+    let model = HealthModel.new()
+    let current = Sample { tick: 0, scheduler: 0, worker: 0, faults: 0 }
+    let h = Handoff { status: 7, remaining: 20, period: 3, deadline: 5 }
+    let initialized = reinit(mut s, h, current) == WAIT
+    model.arm(current)
+    if widened_deadline { s.deadline += 1 }
+    let boundary = Sample { tick: 5, scheduler: 1, worker: 1, faults: 0 }
+    let expected = model.poll(boundary)
+    let actual = observe(mut s, boundary)
+    let verdict = TraceVerdict {
+        matches: initialized && actual == expected,
+        deadline_mismatch: initialized && expected == DENY && actual == SERVICE,
+    }
+    if reinit(mut s, h, current) != WAIT { verdict.matches = false }
+    model.arm(current)
+    for _ in 0..24 {
+        if tape.uint_span(0, 7) == 0 {
+            current.faults = 0
+            if reinit(mut s, h, current) != WAIT { verdict.matches = false }
+            model.arm(current)
+        } else {
+            let clock = tape.uint_span(0, 4)
+            if clock == 0 && current.tick > 0 { current.tick -= 1 }
+            else { current.tick += (clock % 3).to_u32() }
+            let scheduler = tape.uint_span(0, 4)
+            if scheduler == 0 && current.scheduler > 0 { current.scheduler -= 1 }
+            else if scheduler > 2 { current.scheduler += 1 }
+            let worker = tape.uint_span(0, 4)
+            if worker == 0 && current.worker > 0 { current.worker -= 1 }
+            else if worker > 2 { current.worker += 1 }
+            current.faults = if tape.uint_span(0, 15) == 0 { 1 } else { 0 }
+            let want = model.poll(current)
+            if observe(mut s, current) != want { verdict.matches = false }
+        }
+    }
+    verdict
+}
+
+test "sampled progress traces match an independent health model" {
+    verify.property(name: "health_traces", seed: 8128, trials: 1000) { mut tape =>
+        compare_trace(mut tape, false).matches
+    }
+}
+
+test "invalid handoffs deny and revoke an existing grant" {
+    verify.property(name: "invalid_handoffs", seed: 163, trials: 128) { mut tape =>
+        let tick = tape.uint_span(0, 100).to_u32()
+        let good = Sample { tick, scheduler: 1, worker: 1, faults: 0 }
+        let ok = true
+        for kind in 0..7 {
+            let s = Supervisor {}
+            let h = Handoff { status: 7, remaining: 20, period: 3, deadline: 5 }
+            if reinit(mut s, h, good) != WAIT { ok = false }
+            let bad = good
+            if kind == 0 { h.status = 6 }
+            else if kind == 1 { h.period = 0 }
+            else if kind == 2 { h.deadline = 3 }
+            else if kind == 3 { h.remaining = 5 }
+            else if kind == 4 { h.remaining = 0x80000000 }
+            else if kind == 5 { bad.tick = 0xfffffff0 }
+            else { bad.faults = 1 }
+            if reinit(mut s, h, bad) != DENY { ok = false }
+            let progress = Sample { tick: tick + 3, scheduler: 2, worker: 2, faults: 0 }
+            if observe(mut s, progress) != DENY { ok = false }
+        }
+        ok
+    }
+}
+
+test "deadline mutation is detected by the property" {
+    let proof = verify.check(name: "exclusive_deadline", seed: 71, trials: 32) { mut tape =>
+        let result = compare_trace(mut tape, true)
+        result.matches || !result.deadline_mismatch
+    }
+    verify.breaks("deadline inclusive", proof, op: .Some("property"),
+        kind: .Some(.Custom("falsified"))).assert_caught()
+}
